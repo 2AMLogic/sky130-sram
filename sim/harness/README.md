@@ -22,7 +22,8 @@ re-derive it.
 | `corners.py` | The classic five MOS process corners (`tt`/`ff`/`ss`/`fs`/`sf`) as the default corner set, plus the PVT-grid arithmetic (`Corner`, `PvtPoint`, `build_grid`, `supply_points`, `resolve_corners`) and the `sabotage()` negative control. |
 | `toolchain.py` | Toolchain pin/drift checking against `sim/toolchain.json` (PDK version, ngspice floor, Python floor). Fully generic already — no block-specific content. |
 | `testbench.py` | The `tb.json` manifest schema: netlist-fragment discipline (forbidden directives and reserved PVT parameter names the harness owns), `checks` validation, `netlist_provenance` semantics. Fully generic already. |
-| `runner.py` | `compose_deck()` — assembles one complete ngspice deck from a testbench fragment, the resolved PDK's models, and one PVT point's corner sections. `run_point()` / `run_grid()` execute it and parse measurements. |
+| `runner.py` | `compose_deck()` — assembles one complete ngspice deck from a testbench fragment, the resolved PDK's models, and one PVT point's corner sections, refusing a section the model library does not define; an optional `seed` emits `.options seed=<n>` for one Monte Carlo sample. `run_point()` / `run_grid()` execute it and parse measurements. |
+| `montecarlo.py` | Mismatch Monte Carlo deck generation: a plan of N seeded samples of one PVT point under the config's mismatch corner (`tt_mm` here), the per-sample seed derivation, and the sample decks' composition, writing and single-sample execution. Every threshold (sample floor, supply, temperature) is read from `sim/pdk.json`. |
 | `evidence.py` | `BaseExtensions` — an open, unstructured evidence-record extension slot (`extra` dict + `notes`), so a fresh block has a working evidence path before it has ratified its own schema. |
 | `report.py` | Record-id minting (`<YYYYMMDD>-<HHMMSS>-<short-sha>`) and exclusive reservation of the record's `corners/<record-id>/` evidence bundle (raw per-point logs and composed decks, `INCOMPLETE` until the record is written), grid summaries, per-axis sensitivity, spec-check evaluation, and an append-only Markdown writer. |
 | `strict_json.py` | The `object_pairs_hook` both file loaders (`tb.json`, `toolchain.json`) decode through, refusing an object that declares the same key twice — the stdlib decoder would otherwise silently keep only the last value. Fully generic already — no block-specific content. |
@@ -43,7 +44,14 @@ This core deliberately does not know:
   open PDKs' ngspice model libraries use exactly these section names for the
   MOS family; if this PDK's do not, edit the `sections` tuples on
   `corners.CORNERS`' built-in entries — that is the one PDK-specific edit
-  most blocks need before their first run.
+  most blocks need before their first run. Whatever is registered,
+  `corners.check_sections()` (run by `runner.compose_deck()`) refuses a
+  section the resolved model library does not define, so a wrong name is
+  an error before any simulator runs. This block's own registrations — the
+  five sky130 sections and the `tt_mm` mismatch section — are at the bottom
+  of `corners.py` (`register_sky130()`), and its supply and temperature
+  bounds are read from `sim/pdk.json` (`corners.pvt_axes()`), not from the
+  generic `DEFAULT_*` constants.
 - **Block-specific corners.** A capacitor-dominated block (e.g. a SAR ADC's
   CDAC) or a resistor/BJT-dominated one (e.g. a bandgap) needs corners this
   core does not define. Call `corners.register_corner()` /
@@ -97,6 +105,12 @@ stderr and exits 1. A recorded run still writes its error record first.
   symlink resolution) against the cwd at discovery time, so a relative root
   such as `PDK_ROOT=../pdks` keeps working when ngspice runs in its own
   workdir. The `.include`/`.lib` lines in the deck are always absolute.
+  This block's file also carries the keys `corners.pvt_axes()` and
+  `montecarlo.make_plan()` read — `nominal_supply_v`, `supply_tolerance` and
+  `temperatures_c` (the PVT axes) and a `monte_carlo` object (`corner`,
+  `temperature_c`, `min_samples`, `base_seed`) — so a ratified bound is a
+  config edit; every one of them is required and validated, and none has a
+  default in the code.
 - `sim/pdk.local.json` — optional, git-ignored, same shape, overrides
   `pdk.json` per-machine.
 - `sim/toolchain.json` — optional. `{"pdk_version": "...",
@@ -195,6 +209,26 @@ malformed manifest) *before* the PDK is resolved, any simulator worker
 starts, or any evidence is written. `selftest` additionally needs at least
 two corners with different model sections, since one corner cannot show that
 corner switching takes effect.
+
+### Mismatch Monte Carlo decks (one seeded deck per sample)
+
+A Monte Carlo sample is one deck, exactly as a PVT point is one deck:
+`montecarlo.make_plan(config, n=...)` takes N samples of one PVT point under
+the `sim/pdk.json` `monte_carlo` corner (`tt_mm` here, which sets
+`mc_mm_switch=1` so every MOS instance draws its own `AGAUSS` offset), and
+`compose_decks()` / `write_decks()` render them through `compose_deck()`.
+The samples differ only in `.options seed=<n>`: each seed is derived from
+the plan's `base_seed`, the corner id and the sample index
+(`montecarlo.derive_seed()`, the shape `gf180-sram` uses), so the same plan
+always composes the same decks, a retained deck replays its sample, and
+without a seed ngspice would draw anew on every run.
+
+`n` below the configured `min_samples` is refused unless `pilot=True` says
+the run is not evidence. A manifest `options` entry that sets `seed=` itself
+is refused with a sample seed, the way a `params` collision is. The module
+does not run a whole plan — a grid of samples belongs to the batch
+simulation path, never a local loop — but `run_sample()` simulates one
+sample, for a debug probe or a smoke test.
 
 ### Toolchain preflight (`run` and `selftest`)
 
