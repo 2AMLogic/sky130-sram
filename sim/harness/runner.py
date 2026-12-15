@@ -4,8 +4,11 @@ GENERIC CORE: :func:`compose_deck` assembles a complete, self-contained
 ngspice deck from a testbench's netlist *fragment* (see testbench.py) plus
 the PDK models and corner sections for one :class:`corners.PvtPoint`. Every
 line the harness itself owns (models, corner ``.lib`` sections, ``.temp``,
-the ``.control`` measurement block) is generated here; the fragment supplies
-only the circuit. :func:`run_point` / :func:`run_grid` invoke ngspice on the
+the Monte Carlo ``.options seed``, the ``.control`` measurement block) is
+generated here; the fragment supplies only the circuit. A corner whose
+sections the PDK's model library does not define is refused
+(:func:`corners.check_sections`), so a wrong section name never reaches a
+simulator. :func:`run_point` / :func:`run_grid` invoke ngspice on the
 composed deck and parse its ``print`` output back into named measurements.
 
 EXTENSION POINT -- ``extra_subckts``: a callable ``(pdk) -> list[str]`` a
@@ -16,6 +19,13 @@ PDK-variant-specific MIM capacitor model to a stable subckt name a CDAC
 testbench can instantiate without hardcoding a metal-stack assumption. A
 block with no such need passes nothing; the generic core never assumes one
 exists.
+
+EXTENSION POINT -- ``seed``: one seeded deck is one Monte Carlo sample.
+:func:`compose_deck` and :func:`run_point`` take an optional simulator seed
+and emit ``.options seed=<n>`` (the only line that makes an ``AGAUSS`` /
+``GAUSS`` draw reproducible), and ``run_point``'s ``artifact_id`` names the
+sample's deck and log. The per-sample seeds and the sample count come from
+montecarlo.py, not from here.
 """
 
 from __future__ import annotations
@@ -31,7 +41,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from collections.abc import Callable
 
-from .corners import PvtPoint, check_unique_artifact_ids
+from .corners import PvtPoint, check_sections, check_unique_artifact_ids
 from .pdk import Pdk
 from .testbench import (
     _reserved_param_message,
@@ -59,6 +69,15 @@ _ERROR_RE = re.compile(
 # explicit `quit N` in the control block exits N. Only 0 is success; there is
 # no documented benign nonzero exit, so none is whitelisted.
 ACCEPTED_EXIT_CODES = frozenset({0})
+
+# `.options seed=<n>` (ngspice-47, verified 2026-12-15): the same seed
+# reproduces an AGAUSS draw bit for bit, a different seed gives a different
+# one, and no seed at all gives a new draw on every run. Seeds up to 2**31 - 1
+# were verified; larger values are refused rather than trusted.
+SEED_MIN = 1
+SEED_MAX_EXCLUSIVE = 2**31
+
+_SEED_OPTION_RE = re.compile(r"^\s*seed\s*=", re.IGNORECASE)
 
 ExtraSubckts = Callable[[Pdk], list[str]]
 
@@ -94,12 +113,30 @@ def ngspice_version() -> str:
     return out.strip().splitlines()[0] if out.strip() else "unknown"
 
 
+def _check_seed(seed: int, tb: Testbench) -> None:
+    """Refuse a seed ngspice cannot take, and a manifest ``options`` entry that
+    sets the simulator seed itself (it would compete with the sample's)."""
+    valid_type = isinstance(seed, int) and not isinstance(seed, bool)
+    if not valid_type or not SEED_MIN <= seed < SEED_MAX_EXCLUSIVE:
+        raise ValueError(
+            f"Monte Carlo seed must be an integer with {SEED_MIN} <= seed < {SEED_MAX_EXCLUSIVE}, "
+            f"got {seed!r}"
+        )
+    for option in tb.options:
+        if _SEED_OPTION_RE.match(option):
+            raise ValueError(
+                f"{tb.name}: manifest options entry {option!r} sets the simulator seed, which "
+                f"competes with the Monte Carlo sample seed {seed}; leave the seed to the harness"
+            )
+
+
 def compose_deck(
     tb: Testbench,
     pdk: Pdk,
     point: PvtPoint,
     num_threads: int = 0,
     extra_subckts: ExtraSubckts | None = None,
+    seed: int | None = None,
 ) -> str:
     """Build the complete, self-contained ngspice deck for one PVT point.
 
@@ -114,11 +151,16 @@ def compose_deck(
 
     ``extra_subckts`` -- see the module docstring's EXTENSION POINT.
 
+    ``seed`` -- the simulator seed for one Monte Carlo sample: emitted as
+    ``.options seed=<n>`` and named in the deck header. ``None`` (a plain
+    PVT point) emits neither.
+
     Composition refuses competing definitions of the harness-owned PVT
     parameters from either side: a ``params`` collision or a fragment
     top-level ``.param`` assignment to a reserved name (product#287)
     raises here as well as at manifest load, so a hand-built Testbench
-    cannot bypass the validation.
+    cannot bypass the validation. It also refuses a corner section the
+    PDK's model library does not define (:class:`corners.UnknownSectionError`).
     """
     for key in reserved_param_collisions(tb.params):
         raise ValueError(f"{tb.name}: {_reserved_param_message(key)}")
@@ -127,10 +169,17 @@ def compose_deck(
     # checked here as well so a hand-built Testbench cannot bypass the
     # load-time validation.
     validate_fragment_param_ownership(tb)
+    check_sections(point.corner, pdk.model_lib)
+    if seed is not None:
+        _check_seed(seed, tb)
     lines: list[str] = [
         f"* {tb.name} @ {point.corner_id} -- GENERATED by sim/harness, do not edit",
         f"* corner={point.corner.name} ({point.corner.description})",
         f"* temp={point.temp_c} C  vdd={point.vdd} V  pdk={pdk.variant}@{pdk.version}",
+    ]
+    if seed is not None:
+        lines.append(f"* monte-carlo seed={seed}")
+    lines += [
         "",
         "* ---- PVT parameters -------------------------------------------------",
         f".param vdd_nom={tb.nominal_supply_v!r}",
@@ -153,6 +202,8 @@ def compose_deck(
         "",
         f".temp {point.temp_c!r}",
     ]
+    if seed is not None:
+        lines.append(f".options seed={seed}")
     for option in tb.options:
         lines.append(f".options {option}")
 
@@ -255,6 +306,8 @@ def run_point(
     log_dir: Path | None = None,
     num_threads: int = 0,
     extra_subckts: ExtraSubckts | None = None,
+    seed: int | None = None,
+    artifact_id: str | None = None,
 ) -> PointResult:
     """Simulate one PVT point. Never raises for simulation failure.
 
@@ -268,15 +321,22 @@ def run_point(
     parameters and control block), and the result's ``deck`` names that
     retained copy. ``log_dir`` defaults to ``workdir`` so a throwaway run
     does not touch the evidence tree.
+
+    ``seed`` and ``artifact_id`` serve one Monte Carlo sample (see
+    montecarlo.py): the seed goes into the deck as ``.options seed=<n>``,
+    and ``artifact_id`` -- instead of the PVT point's ``corner_id`` -- names
+    the deck and log files, so N samples of one point do not overwrite
+    each other.
     """
     workdir = absolute_path(workdir)
     log_dir = workdir if log_dir is None else absolute_path(log_dir)
     workdir.mkdir(parents=True, exist_ok=True)
     log_dir.mkdir(parents=True, exist_ok=True)
-    deck_path = workdir / f"{point.corner_id}.spice"
-    log_path = log_dir / f"{point.corner_id}.log"
+    artifact_id = artifact_id or point.corner_id
+    deck_path = workdir / f"{artifact_id}.spice"
+    log_path = log_dir / f"{artifact_id}.log"
     deck_text = compose_deck(
-        tb, pdk, point, num_threads=num_threads, extra_subckts=extra_subckts
+        tb, pdk, point, num_threads=num_threads, extra_subckts=extra_subckts, seed=seed
     )
     deck_path.write_text(deck_text)
     kept_deck = deck_path

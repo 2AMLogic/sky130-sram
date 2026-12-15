@@ -1,0 +1,29 @@
+{
+  "_comment": [
+    "Committed PDK and PVT defaults for this repo; read by sim/harness (pdk.py,",
+    "corners.py, montecarlo.py). Environment variables win over this file, and",
+    "sim/pdk.local.json (git-ignored) wins over both.",
+    "  name / default_variant / model_lib / search_roots  pdk.py: the sky130A",
+    "                install and the library whose .lib sections the corners select.",
+    "  nominal_supply_v, supply_tolerance, temperatures_c",
+    "                the block's PVT axes (corners.pvt_axes). Spec bounds, so they",
+    "                live here: a ratified change is a config edit, not a code edit.",
+    "  monte_carlo  the local-mismatch Monte Carlo defaults (montecarlo.py): the",
+    "                library section with per-instance mismatch (tt_mm), the",
+    "                temperature it runs at, the minimum sample count an evidence",
+    "                run needs, and the base seed every per-sample seed derives from."
+  ],
+  "name": "sky130",
+  "default_variant": "sky130A",
+  "model_lib": "libs.tech/ngspice/sky130.lib.spice",
+  "search_roots": [],
+  "nominal_supply_v": 1.8,
+  "supply_tolerance": 0.10,
+  "temperatures_c": [-40.0, 27.0, 125.0],
+  "monte_carlo": {
+    "corner": "tt_mm",
+    "temperature_c": 27.0,
+    "min_samples": 200,
+    "base_seed": 20261215
+  }
+}
