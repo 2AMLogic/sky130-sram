@@ -1,0 +1,72 @@
+name: CI
+
+on:
+  pull_request:
+  merge_group:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  hygiene:
+    name: Repo hygiene
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Python syntax and tests, JSON, placeholders, README status fence
+        run: python3 scripts/check_repo_hygiene.py
+
+  signoff:
+    name: klt signoff
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - name: Item 10 attestation drift gate (a drift means re-mint, see signoff/README.md)
+        run: >-
+          uvx --from "klayout-tools==$(cat signoff/klt-version)" klt signoff
+          --attest 10 --inventory signoff/item10.json
+          --check signoff/item10.envelope.json
+      - name: Grade the block manifest (below T1 an honest verdict exits 3)
+        run: |
+          set +e
+          uvx --from "klayout-tools==$(cat signoff/klt-version)" klt signoff \
+            --manifest signoff/block-manifest.json --format json > signoff-report.json
+          status=$?
+          set -e
+          if [ "$status" -eq 0 ]; then
+            echo "tier: T1"
+            exit 0
+          fi
+          if [ "$status" -ne 3 ]; then
+            echo "klt signoff failed with exit $status (invalid manifest or grader error)"
+            exit 1
+          fi
+          jq -r '"tier: none -- T1 \(.t1_met_count)/\(.t1_item_count) items met",
+                 (.items[] | select(.tier == "T1") | "  [\(.status)] #\(.id) \(.reason // "")")' \
+            signoff-report.json
+          jq -e --slurpfile m signoff/block-manifest.json '
+            [$m[0].evidence | keys[] | sub("\\.(analog|digital)$"; "")] as $cited
+            | [.items[] | select(.tier == "T1" and .status == "met") | .id | tostring] as $met
+            | ($cited - $met) | length == 0' signoff-report.json > /dev/null \
+            || { echo "an evidence key in the manifest matches no met T1 item (typo, unlisted item, or evidence that did not grade met)"; exit 1; }
+          jq -e '[.items[] | select(.tier == "T1" and .status != "met")
+                   | select(.reason | IN("no_evidence", "evidence_not_klt_native") | not)] | length == 0' \
+            signoff-report.json > /dev/null \
+            || { echo "an unmet T1 item is not honestly absent (stale, unreadable, wrong kind or failing evidence)"; exit 1; }

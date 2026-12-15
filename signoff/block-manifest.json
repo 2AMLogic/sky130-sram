@@ -1,0 +1,12 @@
+{
+  "_comment": "pdk is informational only: klt signoff grades block, kind and evidence (see signoff/README.md).",
+  "block": "sky130-sram",
+  "kind": "analog",
+  "pdk": "sky130",
+  "evidence": {
+    "10": {
+      "file": "signoff/item10.envelope.json",
+      "content_hash": "sha256:aaab3b3221488509b80c06bf5d0ee8586c9af5771c8bd7f0ba19a14180585aec"
+    }
+  }
+}
