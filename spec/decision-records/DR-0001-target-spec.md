@@ -55,13 +55,13 @@ files in `VLSIDA/OpenRAM` at branch `stable`, and the committed records of
 
 ## Public comparison
 
-### The PDK-shipped OpenRAM macro, the only public SRAM datasheet on this PDK
+### PDK-shipped OpenRAM macros
 
 `sky130A` ships `libs.ref/sky130_sram_macros`: OpenRAM-generated 1 kB and
 2 kB macros, all **dual-port `1rw1r`** (one read/write port and one read-only
-port, 8T cells). The 1 kB `32 × 256` member is the nearest public relative of
-this macro, and its Liberty and LEF are the comparison point for every
-number in this spec.
+port, 8T cells). The two published 256-word × 32-bit macros provide Liberty
+and LEF reference values. Their [published views](https://github.com/VLSIDA/sky130_sram_macros/tree/965df150c754fe2b3f93a0bd1f9883eb114279b2)
+identify the timing arcs and operating corners.
 
 | Quantity | `sky130_sram_1kbyte_1rw1r_32x256_8` (current) | `sram_1rw1r_32_256_8_sky130` (earlier generation) |
 |---|---|---|
@@ -71,44 +71,62 @@ number in this spec.
 | `CLK` to `DOUT` (cell delay) | 0.339 to 0.484 ns | 0.339 to 0.654 ns; the TT 1.8 V 100 °C file reads 5.919 to 7.834 ns |
 | Setup / hold | 0.103 ns / −0.056 ns | 0.165 ns / −0.052 ns |
 | Min pulse width, minimum period | 0.8955 ns, 1.791 ns | 0.0535 to 0.9405 ns (derived as half the access time in the older OpenRAM), period twice that |
-| Leakage | 9.516 µW = 5.29 µA at 1.8 V | 9.512 µW = 5.28 µA |
+| Standby leakage at TT / 25 °C / 1.8 V | Analytical model, both ports disabled on a 1RW1R macro: 9.516 µW = 5.29 µA | Modeled 1RW1R Liberty value: 9.512 µW = 5.28 µA |
 | Output load range | 0.00172 to 0.02756 pF | same |
 | Timing convention | inputs `setup_rising`; read data a `falling_edge` arc from `clk0` | same |
 
-Four things follow for this spec, and each is recorded so no reviewer has to
-re-derive it:
+This macro adopts the signal names and control polarities. It uses `CLK`,
+`CSB`, `WEB`, `WMASK`, `ADDR`, `DIN` and `DOUT`, with `CSB` and `WEB`
+active low and `WMASK` active high. The output timing contract is defined
+in [the spec](../target-spec.md#organization-and-interface).
 
-- **No single-port datasheet exists.** The upstream repository carries a
-  single-port configuration `sky130_sram_1kbyte_1rw_32x256_8` (256 words ×
-  32 bits, byte write, "useful for RISC-V processor main memory") but commits
-  no output for it: no LEF, no Liberty, no GDS. The public numbers are
-  dual-port numbers, so they bound this macro loosely and from the wrong
-  topology. The `Area` target (≤ 0.18 mm²) sits between the two public
-  dual-port figures (0.168 and 0.191 mm²) and is expected to be loose for a
-  single-port 6T array, which needs no second word line, no second access
-  device and no second port's periphery.
-- **The public timing data is nominal-corner data.** The repository's shared
-  configuration sets `nominal_corner_only = True`. The seven-corner files of
-  the earlier generation are what a 45-corner characterization has to beat on
-  coverage, not match; the 5.9 ns 100 °C outlier in that set is recorded here
-  as a reason this repo characterizes every corner itself.
-- **The public power figures are not a usable bound.** The current file's
-  `clk0` internal power is 9.589 in the same corner where the earlier
-  generation reads 17.3 to 24.9, and its 100 °C file reads 1.44: the two
-  shipped generations disagree by more than an order of magnitude, and the
-  values mix an access energy with a characterization period. Leakage,
-  which both generations agree on to 0.4 %, is the one power figure taken as
-  a comparison point.
-- **The interface names match.** `clk0 csb0 web0 wmask0 addr0 din0 dout0`
-  is the naming the DRAFT table and issue #1 chose (`CLK CSB WEB WMASK ADDR
-  DIN DOUT`). The macro keeps it, upper-cased, with the port number dropped.
-  This adopts the public macro's polarity convention as well: `CSB` and
-  `WEB` active low, `WMASK` active high.
+### Single-port area benchmark
 
-The 2 kB `32 × 512` (0.2845 mm², 17.37 µm² per bit) and 1 kB `8 × 1024`
-(0.2033 mm²) members show the same per-bit scale: 17 to 25 µm² per bit for a
-dual-port macro with heavy periphery. The 0.12 mm² stretch (14.65 µm² per
-bit) is below every public sky130 figure, which is what makes it a stretch.
+The [AUCOHL DFFRAM OpenRAM benchmark](https://github.com/AUCOHL/DFFRAM/blob/4191be8037f4430859e8ce612e1e0be76e4236fa/benchmarks/openram/README.md#single-port-1rw)
+generated a sky130 OpenRAM 1RW layout with 256 words × 32 bits and four
+byte enables. Its GDS boundary and matching LEF measure 480.995 × 223.055 µm
+(0.1073 mm²). The behavioral model passed readback with all 16 masks covered.
+The layout produced 657 KLayout DRC markers. The published single-port
+results establish physical area and behavioral read/write operation.
+
+The 0.18 mm² ceiling allows another 0.0727 mm² (about 68 %) over that
+footprint. This is a planning allowance for a logic-rule 6T array and its
+periphery, power routing, and spacing or routing changes needed to meet DRC
+and LVS. The 0.12 mm² stretch leaves about 12 % above the same benchmark
+and gives the layout effort a tighter target. Both bounds are graded on
+the completed DRC-clean, LVS-matched layout.
+
+### Timing on a common reference
+
+The current published 1RW1R macro's 1.791 ns minimum period (about 558 MHz),
+0.103 ns setup and −0.056 ns hold are analytical TT / 25 °C / 1.8 V entries.
+The setup and hold tables cover clock and input slews up to 0.040 ns. The
+earlier model covers seven corners and includes a 5.9 ns falling-edge arc
+at TT / 100 °C, reinforcing the need to characterize this macro across all
+45 corners.
+
+OpenRAM captures the address on the rising edge and launches the read on
+the falling edge. At TT / 25 °C / 1.8 V, a 0.040 ns clock slew and a
+27.56 fF output load, the published falling-edge to `DOUT` arc is 0.484 ns.
+At 100 MHz and 50 % duty cycle the capture-to-output delay is therefore
+5.000 ns + 0.484 ns = 5.484 ns at that published point. This macro's 5.0 ns
+target starts at the rising capture edge. The 27.56 fF load and typical PVT
+point match condition A. Its 0.282 ns slew lies outside the published grid.
+A numerical comparison at condition A needs both macros evaluated at
+the same slew, load, PVT point and clock period, with access time measured
+from address capture. The public analytical data provide no matched
+`f_MAX`, `t_AA`, `t_su` or `t_h` for that condition.
+
+### Power evidence
+
+The published clock internal-power entries do not isolate read and write
+accesses, and AUCOHL's mixed workload does not report separate per-access
+energies. The 15 pJ read and 30 pJ full-mask write bounds are design budgets
+pending separate standby-subtracted measurements under the spec's
+alternating-data workload at condition A. The [published datasheet](https://github.com/VLSIDA/sky130_sram_macros/blob/965df150c754fe2b3f93a0bd1f9883eb114279b2/sky130_sram_1kbyte_1rw1r_32x256_8/sky130_sram_1kbyte_1rw1r_32x256_8.html)
+gives 5.29 µA as an analytical standby value for a 1RW1R macro with both
+ports disabled (`csb0 = csb1 = 1`). This macro's 5 µA target is for a 1RW
+macro with its single port disabled.
 
 ### The PDK's SRAM primitives
 
@@ -216,12 +234,11 @@ reads from a README's `## Target specification (...)` table.
 
 - **`t_AA` ≤ 5.0 ns, `t_su` ≤ 0.50 ns, `t_h` ≤ 0.10 ns.** At 100 MHz the
   consumer's budget is 10 ns per cycle; the macro may take no more than half
-  of it, leaving 5 ns for logic and the clock tree. The public dual-port
-  macro needs 0.34 to 0.65 ns at 25 °C; its slowest public corner is the
-  outlier file, so the public data does not bound the slow corner, and 5.0 ns
-  is set to leave a factor of several over a well-designed sense path.
-  Setup and hold are set to the order the public macros report (0.10 to
-  0.17 ns setup, negative hold) with margin for a sampled input register.
+  of it from the rising address-capture edge, leaving 5 ns for logic and
+  the clock tree. The setup and hold budgets leave room for the sampled
+  input register. The [public analytical entries](#timing-on-a-common-reference)
+  give nominal reference points; the specification grades all four timing
+  rows at condition A across 45 corners.
 - **Write margin ≥ 50 mV.** The sibling specs grade a driver-inclusive
   `V_trip − V_DRV`; `sg13g2-sram` at 1.2 V uses a 25 mV guard band on a
   25 mV grid. At 1.8 V this spec keeps the 25 mV grid and doubles the band
@@ -275,7 +292,7 @@ reads from a README's `## Target specification (...)` table.
 | Sense amplifier | Latch type with precharged inputs, one per bit | The conventional choice for a 6T single-port array at 1.8 V; its offset is the statistical row. |
 | Write path | Write driver per bit, bitlines precharged to `VDD` | Standard for 6T; the write-margin row is defined against it. |
 | Timing control | Self-timed, word-line pulse never shorter than 2.0 ns | The control's design (replica column or delay line) is left to the periphery issue; the spec fixes only the external contract, the minimum pulse and the row's energy. |
-| Clock convention | Inputs sampled on the rising `CLK` edge; `DOUT` a `rising_edge` arc | The `sky130_fd_sc_hd` convention every consumer's static timing analysis already uses. The public OpenRAM macros report reads as a `falling_edge` arc; this macro does not follow them there. |
+| Clock convention | A read starts on the rising `CLK` edge that samples its address. `DOUT` is valid within `t_AA` of that edge. | The same `rising_edge` drives the behavioural model and the Liberty read arc. The [A/B read and masked-write sequence](../target-spec.md#organization-and-interface) specifies the edge-by-edge behavior. |
 | `DOUT` behaviour | Held from a read until the next read; unchanged by writes and deselected cycles | The `gf180-sram` contract. The public macro's model leaves `dout` undefined after a write; holding the last read value costs nothing and is what a consumer wants. |
 
 The alternative `256 × 32` without a multiplexer is the fallback if the
@@ -440,8 +457,10 @@ empty silicon, reaches the bounding box.
   specs do for power. Not chosen: issue #1 asks for active-energy rows and
   the DRAFT table already gates leakage. The bounds are labelled as the
   least anchored in the spec so a reviewer can weigh them.
-- **Relax `Area` to the public dual-port figure.** Not needed: the DRAFT
-  target already sits between the two public figures.
+- **Set the area ceiling to 0.1073 mm².** The single-port benchmark makes
+  that a useful footprint reference. The 0.18 mm² ceiling and 0.12 mm²
+  stretch leave room for the logic-rule implementation and physical
+  signoff, as described in [the area comparison](#single-port-area-benchmark).
 
 ## Spec lines affected
 

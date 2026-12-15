@@ -1,14 +1,8 @@
-// sram_256x32 -- behavioural (functional-only) Verilog model TEMPLATE of the
+// sram_256x32 -- behavioural (functional-only) Verilog model of the
 // 256 x 32 single-port synchronous SRAM macro (sky130-sram issue #7).
 //
-// TEMPLATE, not a ratified interface. The port names follow issue #1's draft
-// (CLK, CEB, WEB, WMASK[3:0], ADDR[7:0], DIN[31:0], DOUT[31:0]; CEB is that
-// draft's CEB/CSB either/or) plus VDD and VSS, and stay provisional until
-// spec/target-spec.md is ratified: views/check_pinlist.py fails if this
-// header, the pin table in views/README.md, the spec, the LEF abstract or the
-// Liberty view name a pin the others do not -- so a ratified change lands in
-// this header and that table together, and the validator shows whatever else
-// still disagrees.
+// The interface follows spec/target-spec.md. views/check_pinlist.py compares
+// this header with the spec, the views README, and any LEF or Liberty views.
 // Written after 2AMLogic/gf180-sram's views/sram_256x32.v (issue #468 there),
 // with that macro's active-low per-bit WEN replaced by this spec's 4-byte
 // write mask.
@@ -16,9 +10,9 @@
 // Behaviour, all explicit:
 //   * one 256 x 32 memory array and one registered read port; nothing happens
 //     between rising CLK edges
-//   * CEB    chip enable, active low. CEB = 1 at a rising edge is an idle
+//   * CSB    chip select, active low. CSB = 1 at a rising edge is an idle
 //           cycle: nothing is written and DOUT keeps its value
-//   * WEB    write enable, active low, sampled with CEB at each rising CLK
+//   * WEB    write enable, active low, sampled with CSB at each rising CLK
 //           edge: WEB = 0 writes DIN into the word at ADDR, WEB = 1 reads
 //           that word
 //   * WMASK  per-byte write mask, active HIGH: WMASK[b] = 1 writes byte b of
@@ -28,7 +22,7 @@
 //   * DOUT   X before the first read; takes the word at ADDR at the rising
 //           edge that accepts a read; holds it across later writes and idle
 //           cycles (no write-through)
-//   * no reset pin: the consumer holds CEB high during reset
+//   * no reset pin: the consumer holds CSB high during reset
 //
 // Scope: functional only, NO timing -- no specify block, no delays, no
 // setup/hold checks. Not evidence for any spec row and not a substitute for
@@ -42,7 +36,7 @@
 
 module sram_256x32 (
     input  wire        CLK,
-    input  wire        CEB,
+    input  wire        CSB,
     input  wire        WEB,
     input  wire [3:0]  WMASK,
     input  wire [7:0]  ADDR,
@@ -62,7 +56,7 @@ module sram_256x32 (
     wire [31:0] byte_mask = {{8{WMASK[3]}}, {8{WMASK[2]}}, {8{WMASK[1]}}, {8{WMASK[0]}}};
 
     always @(posedge CLK) begin
-        if (!CEB) begin
+        if (!CSB) begin
             if (!WEB) begin
                 // bytes under a low mask bit keep their value; with WMASK all
                 // low this assigns the word its own value -- the no-op write

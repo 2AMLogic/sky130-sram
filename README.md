@@ -60,7 +60,7 @@ matrices; the decisions behind the rows are in
 | Parameter | Target | Stretch | Binding corner |
 |---|---|---|---|
 | Organization | 256 words × 32 bits (8,192 bits / 1 KiB), single-port synchronous with a 4-byte write mask; one bank, 128 rows × 64 columns, 2:1 column multiplexer | — | — |
-| Interface | `CLK`, `CSB`, `WEB`, `WMASK[3:0]`, `ADDR[7:0]`, `DIN[31:0]`, `DOUT[31:0]`, `VDD`, `VSS`; inputs sampled on the rising `CLK` edge, read data on `DOUT` one cycle later and held until the next read | — | — |
+| Interface | `CLK`, `CSB`, `WEB`, `WMASK[3:0]`, `ADDR[7:0]`, `DIN[31:0]`, `DOUT[31:0]`, `VDD`, `VSS`; each read appears on `DOUT` within `t_AA` of the rising `CLK` edge that samples it, and holds until the next read result | — | — |
 | Supply and temperature | 1.8 V ± 10 % (1.62 / 1.80 / 1.98 V), single `VDD` rail, −40 °C to 125 °C | — | — |
 | PVT corner set | 45 corners: `tt ss ff sf fs` × −40 / 25 / 125 °C × 1.62 / 1.80 / 1.98 V, all reported | — | — |
 | Clock frequency (`f_MAX`) | ≥ 100 MHz (`T_clk` ≤ 10 ns) at every corner, post-layout | ≥ 180 MHz (`T_clk` ≤ 5.56 ns) | `ss` / 125 °C / 1.62 V (predicted) |
@@ -71,8 +71,8 @@ matrices; the decisions behind the rows are in
 | Read static noise margin (read SNM) | > 0 V at every corner; ≥ 6σ under local mismatch at every statistical corner (`N` ≥ 200 draws per corner) | — | `sf` / 125 °C / 1.62 V (predicted) |
 | Write margin | ≥ 50 mV driver-inclusive (`V_trip − V_DRV`) at every corner with a 2.0 ns word-line pulse; ≥ 6σ under local mismatch at every statistical corner (`N` ≥ 200 draws per corner) | — | `fs` / 125 °C / 1.62 V (predicted) |
 | Sense-amplifier differential margin | input-referred offset σ ≤ 15 mV at `tt` / 25 °C / 1.80 V, and µ + 6σ ≤ 100 mV at every statistical corner (`N` ≥ 200 draws per corner, seeded negative control) | σ ≤ 10 mV; µ + 6σ ≤ 60 mV | every statistical corner graded (predicted) |
-| Read energy | ≤ 15 pJ per read access at `tt` / 25 °C / 1.80 V, alternating-data pattern | ≤ 8 pJ | `tt` / 25 °C / 1.80 V (defined condition) |
-| Write energy | ≤ 30 pJ per write cycle at `tt` / 25 °C / 1.80 V, alternating-data pattern, all four bytes unmasked | ≤ 16 pJ | `tt` / 25 °C / 1.80 V (defined condition) |
+| Read energy | ≤ 15 pJ per read access at `tt` / 25 °C / 1.80 V, alternating-data pattern (design budget pending a matched measurement) | ≤ 8 pJ | `tt` / 25 °C / 1.80 V (defined condition) |
+| Write energy | ≤ 30 pJ per write cycle at `tt` / 25 °C / 1.80 V, alternating-data pattern, all four bytes unmasked (design budget pending a matched measurement) | ≤ 16 pJ | `tt` / 25 °C / 1.80 V (defined condition) |
 | Standby leakage current | ≤ 5 µA at `tt` / 25 °C / 1.80 V with `CSB` high and `CLK` static | ≤ 2 µA | `tt` / 25 °C / 1.80 V (defined condition) |
 | Integration views (`views/`) | `.lib` timing and power at all 45 corners, `.lef` abstract, behavioural Verilog model, `klt erc` supply specification | — | — |
 | Area | ≤ 0.18 mm² (≤ 21.97 µm² per bit), the bounding box of the DRC-clean, LVS-matched layout | ≤ 0.12 mm² (≤ 14.65 µm² per bit) | — |

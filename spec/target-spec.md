@@ -61,7 +61,7 @@ verbatim into `README.md`; keep the two tables identical row for row.
 | Parameter | Target | Stretch | Binding corner | Class | Tag |
 |---|---|---|---|---|---|
 | Organization | 256 words × 32 bits (8,192 bits / 1 KiB), single-port synchronous with a 4-byte write mask; one bank, 128 rows × 64 columns, 2:1 column multiplexer | — | — | `define` | [DR-0001] |
-| Interface | `CLK`, `CSB`, `WEB`, `WMASK[3:0]`, `ADDR[7:0]`, `DIN[31:0]`, `DOUT[31:0]`, `VDD`, `VSS`; inputs sampled on the rising `CLK` edge, read data on `DOUT` one cycle later and held until the next read | — | — | `define` | [DR-0001] |
+| Interface | `CLK`, `CSB`, `WEB`, `WMASK[3:0]`, `ADDR[7:0]`, `DIN[31:0]`, `DOUT[31:0]`, `VDD`, `VSS`; each read appears on `DOUT` within `t_AA` of the rising `CLK` edge that samples it, and holds until the next read result | — | — | `define` | [DR-0001] |
 | Supply and temperature | 1.8 V ± 10 % (1.62 / 1.80 / 1.98 V), single `VDD` rail, −40 °C to 125 °C | — | — | `define` | [DR-0001] |
 | PVT corner set | 45 corners: `tt ss ff sf fs` × −40 / 25 / 125 °C × 1.62 / 1.80 / 1.98 V, all reported | — | — | `define` | [P] |
 | Clock frequency (`f_MAX`) | ≥ 100 MHz (`T_clk` ≤ 10 ns) at every corner, post-layout | ≥ 180 MHz (`T_clk` ≤ 5.56 ns) | `ss` / 125 °C / 1.62 V (predicted) | `pvt` post-layout | [DR-0001] |
@@ -72,8 +72,8 @@ verbatim into `README.md`; keep the two tables identical row for row.
 | Read static noise margin (read SNM) | > 0 V at every corner; ≥ 6σ under local mismatch at every statistical corner (`N` ≥ 200 draws per corner) | — | `sf` / 125 °C / 1.62 V (predicted) | `stat` | [DR-0001] |
 | Write margin | ≥ 50 mV driver-inclusive (`V_trip − V_DRV`) at every corner with a 2.0 ns word-line pulse; ≥ 6σ under local mismatch at every statistical corner (`N` ≥ 200 draws per corner) | — | `fs` / 125 °C / 1.62 V (predicted) | `stat` | [DR-0001] |
 | Sense-amplifier differential margin | input-referred offset σ ≤ 15 mV at `tt` / 25 °C / 1.80 V, and µ + 6σ ≤ 100 mV at every statistical corner (`N` ≥ 200 draws per corner, seeded negative control) | σ ≤ 10 mV; µ + 6σ ≤ 60 mV | every statistical corner graded (predicted) | `stat` | [P] |
-| Read energy | ≤ 15 pJ per read access at `tt` / 25 °C / 1.80 V, alternating-data pattern | ≤ 8 pJ | `tt` / 25 °C / 1.80 V (defined condition) | `pvt` post-layout | [P] |
-| Write energy | ≤ 30 pJ per write cycle at `tt` / 25 °C / 1.80 V, alternating-data pattern, all four bytes unmasked | ≤ 16 pJ | `tt` / 25 °C / 1.80 V (defined condition) | `pvt` post-layout | [P] |
+| Read energy | ≤ 15 pJ per read access at `tt` / 25 °C / 1.80 V, alternating-data pattern (design budget pending a matched measurement) | ≤ 8 pJ | `tt` / 25 °C / 1.80 V (defined condition) | `pvt` post-layout | [P] |
+| Write energy | ≤ 30 pJ per write cycle at `tt` / 25 °C / 1.80 V, alternating-data pattern, all four bytes unmasked (design budget pending a matched measurement) | ≤ 16 pJ | `tt` / 25 °C / 1.80 V (defined condition) | `pvt` post-layout | [P] |
 | Standby leakage current | ≤ 5 µA at `tt` / 25 °C / 1.80 V with `CSB` high and `CLK` static | ≤ 2 µA | `tt` / 25 °C / 1.80 V (defined condition) | `pvt` post-layout | [DR-0001] |
 | Integration views (`views/`) | `.lib` timing and power at all 45 corners, `.lef` abstract, behavioural Verilog model, `klt erc` supply specification | — | — | `define` | [DR-0001] |
 | Area | ≤ 0.18 mm² (≤ 21.97 µm² per bit), the bounding box of the DRC-clean, LVS-matched layout | ≤ 0.12 mm² (≤ 14.65 µm² per bit) | — | `layout` | [DR-0001] |
@@ -128,11 +128,12 @@ Every `pvt` row is measured with this model, named **condition A**:
 - `CLK` with a 50 % duty cycle at the period the row names;
 - no bond-pad, package, electrostatic-discharge or board model.
 
-27.56 fF is the largest output load the PDK-shipped OpenRAM macro is
-characterized for, so a figure measured under condition A is comparable
-with that macro's Liberty data; 0.282 ns is an index point of the
-`sky130_fd_sc_hd` Liberty transition grid, so the macro's own Liberty tables
-contain the spec condition as a table entry rather than an interpolation.
+27.56 fF matches the largest output load in the PDK-shipped OpenRAM macro's
+Liberty tables. Its slew grid ends at 0.040 ns. The 0.282 ns slew comes from
+the `sky130_fd_sc_hd` transition grid and is an explicit index in this
+macro's own Liberty tables. A matched timing comparison at condition A
+requires new OpenRAM characterization at that slew (see
+[`DR-0001`](decision-records/DR-0001-target-spec.md#timing-on-a-common-reference)).
 
 ## Row definitions
 
@@ -146,9 +147,8 @@ write driver and sense amplifier. `WMASK[3:0]` is active high per byte:
 leaves its byte unchanged. The DRAFT table fixed the external organization;
 the physical split is decided in `DR-0001` ("Topology selection").
 
-The pin list and the cycle behaviour follow the PDK-shipped OpenRAM macro's
-naming (`clk0 csb0 web0 wmask0 addr0 din0 dout0`), upper-cased, with the
-numbered port dropped because this macro has one port:
+The signal names and control polarities follow the PDK-shipped OpenRAM macro
+(`clk0 csb0 web0 wmask0 addr0 din0 dout0`), upper-cased and without port numbers.
 
 | Pin | Direction | Width | Meaning |
 |---|---|---|---|
@@ -158,14 +158,24 @@ numbered port dropped because this macro has one port:
 | `WMASK` | input | 4 | byte write mask, active high; ignored on a read |
 | `ADDR` | input | 8 | word address |
 | `DIN` | input | 32 | write data |
-| `DOUT` | output | 32 | read data; valid `t_AA` after the sampling edge of a read, held until the next read; a write or a deselected cycle does not change it |
-| `VDD`, `VSS` | power | 1 each | the single supply rail and ground |
+| `DOUT` | output | 32 | read data, valid within `t_AA` of the rising edge that samples its address and held until the next read result. Writes and deselected cycles preserve it. |
+| `VDD` | inout | 1 | the single power supply rail |
+| `VSS` | inout | 1 | ground |
 
-A read returns the addressed word one cycle after it is sampled; there is
-no write-through. The behavioural Verilog model under `views/` is the
-executable form of this contract, and the transistor-level macro is checked
-against it by co-simulating the same functional pattern through both
-([integration views](#integration-views)).
+The rising edge that samples a read also starts its `t_AA` interval.
+The functional Verilog model updates `DOUT` at that edge. In hardware,
+`DOUT` settles within `t_AA`. For example, at 100 MHz under condition A
+with `CSB = 0` on every edge:
+
+| Rising edge | Sampled operation | Expected result |
+|---|---|---|
+| 0 ns | Read address A (`WEB = 1`) | A's word appears on `DOUT` by 5 ns. |
+| 10 ns | Read address B (`WEB = 1`) | B's word appears on `DOUT` by 15 ns. |
+| 20 ns | Write address B (`WEB = 0`, `WMASK = 0101` binary) | Bytes 0 and 2 take their new values. Bytes 1 and 3 and the previous `DOUT` value are preserved. |
+| 30 ns | Read address B (`WEB = 1`) | B's updated word appears on `DOUT` by 35 ns. |
+
+Co-simulation checks the transistor-level macro and the behavioural model
+against the same functional sequence ([integration views](#integration-views)).
 
 ### Timing rows
 
@@ -257,13 +267,14 @@ array-level consequence is recorded in `DR-0001`.
 
 ### Power rows
 
-- **Read energy** and **write energy**: the energy drawn from `VDD` for one
-  access, the time integral of the supply current over the access cycle less
-  the standby current times the cycle length, averaged over the
-  alternating-data pattern (every read or write changes every bit of the
-  word), under condition A at `tt` / 25 °C / 1.80 V. A write cycle writes all
-  four bytes. Both energies are also recorded at every corner; only the
-  defined condition is graded.
+- **Read energy** and **write energy**: the standby-subtracted energy drawn
+  from `VDD` over one access cycle, calculated as
+  `VDD × ∫(I_supply − I_standby) dt`. Average reads and writes separately
+  over the alternating-data pattern (every access changes every bit of the
+  word) under condition A at `tt` / 25 °C / 1.80 V. A write cycle writes all
+  four bytes. The 15 pJ and 30 pJ limits are design budgets pending matched
+  per-access measurements. Both energies are recorded at every corner and
+  graded at the defined typical condition.
 - **Standby leakage**: the `VDD` current with `CSB` high, `CLK` held low,
   every other input held at a valid logic level and `DOUT` unloaded, at
   `tt` / 25 °C / 1.80 V. Recorded at every corner; only the defined condition
@@ -275,7 +286,7 @@ All views are generated by this repo's own flow from the committed netlist
 and layout, never copied from the PDK-shipped macros.
 
 - **Liberty** (`.lib`), one file per PVT corner, 45 files, named in the
-  `sky130_fd_sc_hd` order (`tt_25C_1v80`, `ss_m125C_1v62`, `ff_m40C_1v98`,
+  `sky130_fd_sc_hd` order (`tt_25C_1v80`, `ss_125C_1v62`, `ff_m40C_1v98`,
   and so on). NLDM tables for `CLK` to `DOUT` (`rising_edge`, non-unate) and
   for the output transitions, with `input_net_transition` indices 0.010,
   0.023, 0.053, 0.122, 0.282, 0.651, 1.500 ns and
