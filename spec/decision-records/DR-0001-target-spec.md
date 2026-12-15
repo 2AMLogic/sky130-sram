@@ -1,0 +1,502 @@
+# DR-0001: Target specification of the 256 × 32 sky130 6T SRAM macro
+
+- **Status**: proposed
+- **Date**: 2026-12-15
+- **Decided by**: Builder agent, issue #1 (the drafting party). Per `CLAUDE.md`
+  the ratification act is the merge of the pull request carrying this record
+  after the independent EE review and the market review of its head and the
+  operator's ratification; this record does not ratify itself, and a new push
+  restarts the reviews.
+- **Decides**: every row of [`spec/target-spec.md`](../target-spec.md), the
+  table `README.md` carries, and the design decisions behind them: the
+  topology, the PDK devices and metals, and what is adopted from the sibling
+  SRAM repos.
+- **Related**: `CLAUDE.md` (ratification route, no-relaxation rule,
+  full-array honesty rule, friction protocol); `2AMLogic/sky130-sram-compiler`
+  (the generator this fixed macro is the reference instance of);
+  `2AMLogic/gf180-sram` and `2AMLogic/sg13g2-sram` (the SRAM siblings whose
+  methodology is reused).
+
+## Context
+
+`README.md` opened this repo with a DRAFT target table of eight rows and
+marked every row `DRAFT` until issue #1 closed. Nothing is designed, simulated
+or drawn yet: `design/`, `sim/`, `layout/` and `views/` hold scaffolding only.
+Every later row of work (bitcell characterization, array assembly, DRC and
+LVS, views) is graded against this table, so until it is ratified every
+verdict in the repo is provisional by construction.
+
+The DRAFT table fixed the organization, the supply and temperature range, the
+frequency target and stretch, the 6σ statistical requirement, the sample
+count, the leakage and area bounds and the deliverable views. It left five
+things the issue names open, and this record decides them:
+
+1. the macro's synchronous interface and the banking and multiplexing
+   architecture;
+2. the bitcell: which devices, under which rules, at which ratios;
+3. the numeric bounds of the rows the DRAFT table named without a number
+   (setup, hold, access time, read and write energy, sense-amplifier margin)
+   and the two area bounds as separate rows;
+4. the corner matrix and the statistical matrix;
+5. the boundary with the compiler repo and the adopt-or-keep decision for
+   each sibling methodology.
+
+Three public sources anchor the numbers, read on 2026-12-15 and cited below
+by identity, not by location: the `sky130A` PDK at open_pdks
+`f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7`, the OpenRAM sky130 technology
+files in `VLSIDA/OpenRAM` at branch `stable`, and the committed records of
+`2AMLogic/sky130-sram-compiler`.
+
+## Public comparison
+
+### The PDK-shipped OpenRAM macro, the only public SRAM datasheet on this PDK
+
+`sky130A` ships `libs.ref/sky130_sram_macros`: OpenRAM-generated 1 kB and
+2 kB macros, all **dual-port `1rw1r`** (one read/write port and one read-only
+port, 8T cells). The 1 kB `32 × 256` member is the nearest public relative of
+this macro, and its Liberty and LEF are the comparison point for every
+number in this spec.
+
+| Quantity | `sky130_sram_1kbyte_1rw1r_32x256_8` (current) | `sram_1rw1r_32_256_8_sky130` (earlier generation) |
+|---|---|---|
+| Organization | 256 words × 32 bits, 4-byte write mask, 1rw1r | same |
+| LEF size | 479.78 × 397.5 µm = 0.1907 mm², 23.28 µm² per bit | 376.48 × 446.235 µm = 0.1680 mm², 20.51 µm² per bit |
+| Liberty corners | TT, 1.8 V, 25 °C only | 7: FF / SS / TT at 1.8 V 25 °C; TT at 1.7 V, 1.9 V, 0 °C, 100 °C |
+| `CLK` to `DOUT` (cell delay) | 0.339 to 0.484 ns | 0.339 to 0.654 ns; the TT 1.8 V 100 °C file reads 5.919 to 7.834 ns |
+| Setup / hold | 0.103 ns / −0.056 ns | 0.165 ns / −0.052 ns |
+| Min pulse width, minimum period | 0.8955 ns, 1.791 ns | 0.0535 to 0.9405 ns (derived as half the access time in the older OpenRAM), period twice that |
+| Leakage | 9.516 µW = 5.29 µA at 1.8 V | 9.512 µW = 5.28 µA |
+| Output load range | 0.00172 to 0.02756 pF | same |
+| Timing convention | inputs `setup_rising`; read data a `falling_edge` arc from `clk0` | same |
+
+Four things follow for this spec, and each is recorded so no reviewer has to
+re-derive it:
+
+- **No single-port datasheet exists.** The upstream repository carries a
+  single-port configuration `sky130_sram_1kbyte_1rw_32x256_8` (256 words ×
+  32 bits, byte write, "useful for RISC-V processor main memory") but commits
+  no output for it: no LEF, no Liberty, no GDS. The public numbers are
+  dual-port numbers, so they bound this macro loosely and from the wrong
+  topology. The `Area` target (≤ 0.18 mm²) sits between the two public
+  dual-port figures (0.168 and 0.191 mm²) and is expected to be loose for a
+  single-port 6T array, which needs no second word line, no second access
+  device and no second port's periphery.
+- **The public timing data is nominal-corner data.** The repository's shared
+  configuration sets `nominal_corner_only = True`. The seven-corner files of
+  the earlier generation are what a 45-corner characterization has to beat on
+  coverage, not match; the 5.9 ns 100 °C outlier in that set is recorded here
+  as a reason this repo characterizes every corner itself.
+- **The public power figures are not a usable bound.** The current file's
+  `clk0` internal power is 9.589 in the same corner where the earlier
+  generation reads 17.3 to 24.9, and its 100 °C file reads 1.44: the two
+  shipped generations disagree by more than an order of magnitude, and the
+  values mix an access energy with a characterization period. Leakage,
+  which both generations agree on to 0.4 %, is the one power figure taken as
+  a comparison point.
+- **The interface names match.** `clk0 csb0 web0 wmask0 addr0 din0 dout0`
+  is the naming the DRAFT table and issue #1 chose (`CLK CSB WEB WMASK ADDR
+  DIN DOUT`). The macro keeps it, upper-cased, with the port number dropped.
+  This adopts the public macro's polarity convention as well: `CSB` and
+  `WEB` active low, `WMASK` active high.
+
+The 2 kB `32 × 512` (0.2845 mm², 17.37 µm² per bit) and 1 kB `8 × 1024`
+(0.2033 mm²) members show the same per-bit scale: 17 to 25 µm² per bit for a
+dual-port macro with heavy periphery. The 0.12 mm² stretch (14.65 µm² per
+bit) is below every public sky130 figure, which is what makes it a stretch.
+
+### The PDK's SRAM primitives
+
+- **No bitcell primitive.** `sky130_fd_pr` offers `nfet`, `pfet`, capacitors,
+  resistors, inductors, diodes and bipolar devices; `sky130_fd_sc_hd` carries
+  no SRAM or register-file cell. There is no foundry bitcell to instantiate.
+- **SRAM device models without a layout primitive.** The combined ngspice
+  library includes SPICE models named as SRAM devices
+  (`sky130_fd_pr__special_nfet_latch`, `special_pfet_latch`,
+  `special_nfet_pass`), but `sky130_fd_pr` ships no LEF, GDS or magic view
+  for them, and OpenRAM's sky130 technology file sizes its foundry cell from
+  them (inverter NMOS 0.205 µm, PMOS 0.09 µm, access 0.135 µm at L = 0.15 µm:
+  a cell ratio of 1.52 and a pull-up ratio of 0.44) only under a
+  non-disclosed rule deck that file keys on an `NDA_PDK_ROOT` variable.
+  Devices that small are below the 0.36 µm contacted-transistor width of the
+  public logic rules. The foundry cell is therefore not drawable, not
+  DRC-checkable and not LVS-checkable with the public PDK, and is not an
+  option for this repo.
+- **A public "custom cell" that is not a bitcell design.** The same OpenRAM
+  technology file ships `sky130_custom_cell`: six standard `nfet_01v8` and
+  `pfet_01v8` devices, every one 0.42 µm × 0.15 µm, so cell ratio 1 and
+  pull-up ratio 1. It proves that 0.42 × 0.15 µm standard devices are legal
+  under the public rules; it is not a sizing to copy, as the sibling record
+  below shows (a ratio-1 cell reads 0.131 V at its worst corner).
+- **Mismatch.** `sw_mm_vth0` is 3.356 mV·µm for `nfet_01v8` and 5.856 mV·µm
+  for `pfet_01v8`, applied as a threshold shift proportional to
+  1/√(W·L); the current-factor mismatch term in the model file is commented
+  out. Monte Carlo on this PDK is Vth-mismatch Monte Carlo, and every record
+  says so.
+- **Rules.** The `klt` sky130 deck at the installed build enforces 154 rules
+  and lists 347 it does not (among them `difftap.2` to `difftap.11`,
+  `nsdm.2` to `nsdm.6`, `poly.3` to `poly.7`, `licon.2`, `licon.4`, the
+  `via.3` enclosure rule and every density rule), and reports itself
+  unreleased. The open PDK has no SRAM rule set and no SRAM marker layer;
+  the array is drawn to the logic rules.
+
+### The sibling's recorded bitcell evidence on this PDK
+
+`2AMLogic/sky130-sram-compiler` has already characterized a logic-rule 6T
+cell on the same devices at the same pin (record
+`sim/bitcell/records/20261018-040941-91ba071.md`, 45 corners, pull-down
+0.84 µm, access 0.42 µm, pull-up 0.42 µm, all L = 0.15 µm: cell ratio 2,
+pull-up ratio 0.5). It is the sibling's evidence, not this repo's, and it
+predates this spec; it is cited because it is the only same-PDK measurement
+of the cell this spec requires.
+
+| Row | Sibling minimum | Corner | Monte Carlo (60 draws, that corner) |
+|---|---:|---|---|
+| Read SNM (largest inscribed square) | 0.2637 V | `sf` / 1.62 V / 125 °C | mean 0.2516 V, σ 0.0108 V, 23.2 mean-over-σ |
+| Hold SNM | 0.5532 V | `sf` / 1.62 V / 125 °C | mean 0.5421 V, σ 0.0124 V, 43.7 mean-over-σ |
+| Write trip (2 ns pulse, VDD/32 ladder) | 0.203 V | `fs` / 1.62 V / 125 °C | not run |
+
+Its binding corners are adopted as this spec's predicted binding corners for
+the three stability rows. Its Monte Carlo ran 60 draws at six points with no
+negative control and no `klt yield` report, which the sibling record says
+itself; it shows the 6σ row is reachable with a ratio-2 cell, not that it is
+met. Its 2 ns write pulse is adopted as this spec's write pulse.
+
+### Literature
+
+- Seevinck, List and Lohstroh, "Static-noise margin analysis of MOS SRAM
+  cells", IEEE JSSC 1987, doi:10.1109/jssc.1987.1052809: the butterfly-curve
+  static noise margin this spec's two SNM rows are defined by.
+- Pelgrom, Duinmaijer and Welbers, "Matching properties of MOS transistors",
+  IEEE JSSC 1989, doi:10.1109/jssc.1989.572629: the √(W·L) mismatch law the
+  PDK model implements, used below for the sense-amplifier bound.
+- Calhoun and Chandrakasan, "Static noise margin variation for sub-threshold
+  SRAM in 65-nm CMOS", IEEE JSSC 2006, doi:10.1109/jssc.2006.873215: the
+  mean-over-σ way of expressing SNM under mismatch, which `klt yield`'s
+  sigma-to-spec reports with a confidence interval.
+- Guthaus, Stine, Ataei and Chen, "OpenRAM: an open-source memory compiler",
+  ICCAD 2016, doi:10.1145/2966986.2980098: the generator behind the
+  PDK-shipped macros.
+
+No public source reports a single-port 6T SRAM macro on sky130 with
+characterized margins, which is the gap this canary exists to fill and the
+reason the rows below are targets and not comparisons.
+
+## Decision
+
+### A. Ratification dispositions, row by row
+
+Each DRAFT row maps to one or more rows of `spec/target-spec.md`. "Carried"
+means the DRAFT value is ratified without a numeric change. Rows marked
+**new bound** are this record's proposals for values the DRAFT table named
+without a number; they are ratified as targets with no "met" claim.
+
+| DRAFT row | Disposition |
+|---|---|
+| Organization | **Carried** (256 × 32, single port, 4-byte write mask). The physical split, 128 rows × 64 columns with a 2:1 column multiplexer, is added (section B). |
+| Supply (`VDD`) | **Carried**: 1.8 V ± 10 %, −40 °C to 125 °C. |
+| Clock frequency (`f_MAX`) | **Carried**: ≥ 100 MHz at every corner post-layout; stretch ≥ 180 MHz. The test condition is made explicit (functional suite, condition A). |
+| Read / hold / write static noise margin | **Split into three rows**, each carried: > 0 at every corner, ≥ 6σ under mismatch. The grading rule is made explicit (lower confidence bound, per corner). Write margin gains a numeric limit, **new bound**: ≥ 50 mV driver-inclusive. |
+| Sense-amplifier differential margin | **Carried** as N ≥ 200 draws with a seeded negative control; the row gains its missing numeric bound, **new bound**: σ ≤ 15 mV at the typical point and µ + 6σ ≤ 100 mV at every statistical corner. |
+| Standby leakage current | **Carried**: ≤ 5 µA at `tt` / 25 °C / 1.8 V; stretch ≤ 2 µA. Standby is defined (`CSB` high, `CLK` static). |
+| Integration views | **Carried**: `.lib`, `.lef`, behavioural Verilog, `klt erc` supply specification; the Liberty scope (45 corners, index ranges, constraint tables) is made explicit. |
+| Area | **Carried**: ≤ 0.18 mm²; stretch ≤ 0.12 mm²; expressed per bit as well. |
+| (not in DRAFT) | **New rows**: Interface; PVT corner set; access time `t_AA` ≤ 5.0 ns (stretch 2.5 ns); setup ≤ 0.50 ns (stretch 0.25 ns); hold ≤ 0.10 ns (stretch ≤ 0 ns); read energy ≤ 15 pJ (stretch 8 pJ); write energy ≤ 30 pJ (stretch 16 pJ); Area-Eff. |
+
+The issue names the two area rows `AREA` and `AREA-EFF`; they are written
+`Area` and `Area-Eff`, the row-name convention `klayout-tools`' canary ingest
+reads from a README's `## Target specification (...)` table.
+
+**Derivation of the new bounds**
+
+- **`t_AA` ≤ 5.0 ns, `t_su` ≤ 0.50 ns, `t_h` ≤ 0.10 ns.** At 100 MHz the
+  consumer's budget is 10 ns per cycle; the macro may take no more than half
+  of it, leaving 5 ns for logic and the clock tree. The public dual-port
+  macro needs 0.34 to 0.65 ns at 25 °C; its slowest public corner is the
+  outlier file, so the public data does not bound the slow corner, and 5.0 ns
+  is set to leave a factor of several over a well-designed sense path.
+  Setup and hold are set to the order the public macros report (0.10 to
+  0.17 ns setup, negative hold) with margin for a sampled input register.
+- **Write margin ≥ 50 mV.** The sibling specs grade a driver-inclusive
+  `V_trip − V_DRV`; `sg13g2-sram` at 1.2 V uses a 25 mV guard band on a
+  25 mV grid. At 1.8 V this spec keeps the 25 mV grid and doubles the band
+  to two steps. The sibling's recorded write trip never falls below 0.203 V
+  against a driver low level near ground, so the bound is a floor against a
+  failed or marginal write, not a design point.
+- **Sense-amplifier offset σ ≤ 15 mV, µ + 6σ ≤ 100 mV.** By the Pelgrom law
+  with the PDK constants, a pair of 2.0 × 0.15 µm devices differs in
+  threshold by 8.7 mV (NMOS) or 15.1 mV (PMOS) one sigma; 4.0 × 0.3 µm
+  devices by 4.3 or 7.6 mV. A latch sense amplifier built from devices of a
+  few square micrometres therefore lands near 10 to 15 mV one sigma, and the
+  10 mV stretch asks for the larger of those two sizings. 100 mV is the
+  conventional minimum bitline differential a 6T array commits to develop
+  before the sense amplifier is enabled; µ + 6σ ≤ 100 mV says the amplifier
+  must resolve that differential at six sigma, which is the sense half of
+  the sense-amplifier differential margin. The array half (the differential
+  is really there at every corner) is graded inside `t_AA`.
+- **Read energy ≤ 15 pJ, write energy ≤ 30 pJ.** A first-principles budget
+  for this array: a bitline of 128 standard-device cells is about 65 fF
+  (0.35 fF per contacted drain and about 0.1 fF per micrometre of wire), so
+  the full-swing discharge and recharge of 64 bitlines in a write costs
+  64 × 65 fF × (1.8 V)² ≈ 13.5 pJ, and dominates the write; the 32 output
+  loads under condition A cost 32 × 27.56 fF × (1.8 V)² ≈ 2.9 pJ; the
+  sense amplifiers, write drivers, word line, decoder and control add a few
+  pJ; a read develops only about 100 mV per bitline, about 0.4 pJ. The
+  budget gives about 6 pJ per read and about 20 pJ per write. The targets
+  are set at roughly 2.5× and 1.5× the budget. The public power figures
+  are not used (see above). These two bounds are the least anchored numbers
+  in this spec and are expected to be revisited by a decision record once a
+  measured value exists; until then they bind.
+- **Area-Eff.** See "Area-efficiency calibration" below.
+- **Statistical grading.** The DRAFT table's "6σ yield positive" is read as
+  `klt yield`'s `target_sigma: 6` with `target_sigma_scope: "per_corner"`:
+  the lower bound of the 95 % confidence interval of sigma-to-spec must
+  reach 6 at every statistical corner. At 200 draws a point estimate of
+  exactly 6.0σ gives a lower bound of 5.4σ (Bissell's interval), and a lower
+  bound of 6 needs about 6.6σ, so the floor sample count is a floor and the
+  campaign raises it when the data asks. No numeric yield per array is
+  ratified. For scale only: 6σ per bit at a normal tail is about 2 × 10⁻⁹
+  per bit, about 1.6 × 10⁻⁵ per 8,192-bit array if bits failed
+  independently, which they do not; the 6σ row is the requirement and this
+  sentence is not a yield claim.
+
+### B. Topology selection
+
+| Decision | Choice | Why |
+|---|---|---|
+| Bitcell | 6T, single port, custom-drawn from `sky130_fd_pr__nfet_01v8` and `sky130_fd_pr__pfet_01v8`, drawn to the logic design rules | The only drawable, DRC-checkable, LVS-checkable cell on the public PDK (see "The PDK's SRAM primitives"). The compiler repo made the same choice; a shared bitcell is what makes this macro the compiler's reference instance. |
+| Bitcell ratios | Not fixed here. The design starts at a cell ratio (pull-down over access) near 2 and a pull-up ratio (pull-up over pull-down) near 0.5, the sibling's characterized point, and the stability rows decide | The sibling record shows a ratio-2 cell holds 0.26 V read SNM at its worst corner where a ratio-1 cell holds 0.13 V. The exact widths are ratified by a later decision record once this repo's own characterization exists. |
+| Array organization | One bank, 128 rows × 64 columns, 2:1 column multiplexer | Halves the bitline length (128 cells instead of 256), which halves the bitline capacitance the cell must discharge and the read-disturb charge it must absorb; halves the word-line count and the row decoder's fan-out; and gives an array core near 1.1 in aspect ratio, which fits the periphery's pitch. The cost is the multiplexer's series resistance in the write path and its capacitance on every bitline, both of which the driver-inclusive write-margin row and the energy rows capture. |
+| Sense amplifier | Latch type with precharged inputs, one per bit | The conventional choice for a 6T single-port array at 1.8 V; its offset is the statistical row. |
+| Write path | Write driver per bit, bitlines precharged to `VDD` | Standard for 6T; the write-margin row is defined against it. |
+| Timing control | Self-timed, word-line pulse never shorter than 2.0 ns | The control's design (replica column or delay line) is left to the periphery issue; the spec fixes only the external contract, the minimum pulse and the row's energy. |
+| Clock convention | Inputs sampled on the rising `CLK` edge; `DOUT` a `rising_edge` arc | The `sky130_fd_sc_hd` convention every consumer's static timing analysis already uses. The public OpenRAM macros report reads as a `falling_edge` arc; this macro does not follow them there. |
+| `DOUT` behaviour | Held from a read until the next read; unchanged by writes and deselected cycles | The `gf180-sram` contract. The public macro's model leaves `dout` undefined after a write; holding the last read value costs nothing and is what a consumer wants. |
+
+The alternative `256 × 32` without a multiplexer is the fallback if the
+write margin cannot be met through the multiplexer; it is a decision record
+away, not a spec change, because the external organization does not move.
+
+### C. PDK device and metal choices
+
+- **Devices**: `sky130_fd_pr__nfet_01v8` and `sky130_fd_pr__pfet_01v8`
+  everywhere, L = 0.15 µm in the bitcell. No `special_*` SRAM device, no
+  3.3 V or 5 V device, no low-, medium- or high-threshold flavour. A second
+  device flavour would need its own decision record.
+- **Rules**: the logic rules of `sky130_fd_pr`, as the `klt` sky130 deck
+  enforces them and as the native PDK deck checks them. No `areaid.core`
+  SRAM marker on the array: the marker would relax rules this repo wants
+  checked, which is the compiler repo's recorded finding.
+- **Metals**: `li1` and `met1` inside the bitcell (bitlines vertical on
+  `met1`, cell-internal nodes on `li1`); word lines on `poly` in the cell
+  and on `met2` where they leave it; periphery on `met1` to `met3`; the
+  power ring and the global word-line trunk on `met4` and `met5`; macro
+  signal pins on `met4` and power pins on `met4` and `met5`, as the
+  PDK-shipped macro's LEF places them. Only layers the `klt` deck's enforced
+  rules cover are used, so every drawn width and space is checked.
+- **Mismatch sections**: the `tt_mm`, `ss_mm`, `ff_mm`, `sf_mm`, `fs_mm`
+  sections, mismatch on and process variation off, so the deterministic and
+  the statistical evidence are separable.
+
+### D. Corner matrices
+
+- **45 PVT corners**: five process corners × three temperatures × three
+  supplies, fully crossed. The DRAFT table named the supply and temperature
+  range; `gf180-sram` runs three process corners (27 points) and `sg13g2-sram`
+  runs five (45 points) because the two skew corners move read stability and
+  writability in opposite directions. The sibling's record confirms it on
+  this PDK: its read-SNM minimum sits on `sf` and its write-trip minimum on
+  `fs`. Five it is. 25 °C is the typical temperature (the PDK's Liberty
+  nominal, the public macros' characterization temperature, the SRAM
+  siblings' point, and the DRAFT row's own condition).
+- **20 statistical corners**: five process corners × {−40 °C, 125 °C} ×
+  {1.62 V, 1.98 V}, plus the typical point as a recorded reference. The
+  sibling ran Monte Carlo at the hot corner only because its deterministic
+  minima were all there; this spec sweeps both extremes so the statistical
+  minimum is not assumed to sit where the deterministic one does.
+- **N ≥ 200 draws per corner**, carried from the DRAFT table, with the
+  sample size raised until `klt yield` reports `sufficient`.
+
+### E. Sibling decisions: adopt or keep
+
+`CLAUDE.md` names `gf180-sram` and `sg13g2-sram` as the methodology to reuse.
+`gf180-sram` is the fleet's master for the PDK-independent half, and
+`sg13g2-sram` is its port; this repo takes from them by pinned reference
+when the first harness change lands, not by copying.
+
+| Item | Decision | Source |
+|---|---|---|
+| Margin definitions: hold SNM and read SNM as the largest inscribed square; write margin as `V_trip − V_DRV` | **Adopt** | both |
+| Write pulse for the bitcell write-margin bench | **Keep 2 ns** (gf180-sram's value; the sibling's sky130 record used it too; `sg13g2-sram`'s 1 ns is for 1.2 V) | `gf180-sram` |
+| Write-margin guard band | **Adopt the 25 mV grid, double the band to 50 mV** for the 1.8 V supply | `sg13g2-sram` |
+| Statistical treatment (Monte Carlo with seed, count, negative control, `klt yield`, combined with the corner matrix) | **Adopt** | both |
+| Numeric yield target | **Keep "none"**: 6σ per the DRAFT table, graded as sigma-to-spec; no yield percentage | `gf180-sram` |
+| Evidence record tree (`sim/<experiment>/records/`, `mc/` with samples, raw logs and yield reports) | **Adopt** the convention | `gf180-sram` |
+| Pin names and polarities | **Keep this repo's** (`CLK CSB WEB WMASK ADDR DIN DOUT`, byte-wide active-high mask), from the DRAFT table, issue #1 and the public macro; `gf180-sram`'s `CEN GWEN WEN[31:0]` per-bit mask is not adopted | this repo |
+| Read latency and `DOUT` hold behaviour | **Adopt** `gf180-sram`'s contract | `gf180-sram` |
+| Physical array split | **Keep this repo's** 128 × 64 with 2:1 (the compiler's mux range includes 2) | this repo |
+| Interface and views checks (LEF, Liberty and Verilog agree on pins) | **Adopt** the method when the views land | both |
+| Liberty clock-edge convention | **Keep** `sky130_fd_sc_hd`'s rising-edge convention | this PDK |
+
+### F. Boundary with `2AMLogic/sky130-sram-compiler`
+
+- The **compiler** owns the generator: any word count and bit width in its
+  range, column multiplexing of 1, 2, 4 and 8, pitch-matched periphery
+  generated per size, and the control logic's RTL flow. This repo does not
+  generate.
+- **This repo** owns one fixed instance, 256 words × 32 bits, carried to
+  transistor-level sign-off: bitcell margins across PVT and mismatch,
+  full-array post-layout timing, DRC and LVS on the complete array, and the
+  four integration views, each with its own recorded evidence.
+- The two share the **bitcell device choice and rules** (logic-rule 6T on
+  the 1.8 V devices) so that this macro can serve as the compiler's reference
+  instance; they do not share schematic or layout files until a later
+  decision pins one from the other.
+- Where this macro's measured results exist, the compiler may cite them as
+  the 256 × 32 reference; where the compiler's recorded bitcell evidence
+  exists, this repo may cite it as comparison, as above, and never as its
+  own evidence.
+
+### Area-efficiency calibration
+
+The `AREA-EFF` convention backs its bounds on `klt economy`'s fields. Run
+on the PDK-shipped 1 kB macro (GDS sha256
+`1424784045e30874cbef7669518cfa1eece6259407bdc39d8a807476416be439`,
+`klt` `0.10.6.dev29+gbc7d44747585`, KLayout 0.30.14), the installed tool
+reports `utilization` 1.0, `whitespace_fraction` 0.0 and no empty region:
+it counts the macro's top-level boundary rectangle and its blanket well and
+implant layers as drawn content, so for a macro that carries them the
+utilization and empty-region fields carry no information. This is a tool
+gap, to be filed at `2AMLogic/klayout-tools` per the friction protocol
+(described generically: a block that carries a full-bounding-box boundary or
+blanket well layer saturates the utilization and empty-region metrics).
+
+The spec therefore defines the `Area-Eff` metrics on a declared content
+layer set, `diff`, `tap`, `poly`, `li1`, `met1`, `met2`, `met3` and `met4`,
+and the layout harness computes them with KLayout. Measured that way on the
+same public macro: content union 79,719 µm² of a 190,713 µm² bounding box,
+**utilization 0.418**; dead margin 0.0 µm on all four edges; bounding box
+tight; the `areaid.core` array boundary covers 54,720 µm², 28.7 % of the
+macro. The utilization floor of 0.35 sits below that public figure by an
+amount that allows for a different internal layout, and the stretch of 0.45
+sits above it. The dead-margin bound of 2.0 µm and the tightness requirement
+are met by the public macro at zero and are set so that a power ring, not
+empty silicon, reaches the bounding box.
+
+## Alternatives considered
+
+- **Use the PDK-shipped OpenRAM macro instead of designing one.** Rejected:
+  it is a dual-port 8T macro characterized at one corner, marked
+  `dont_use` in its own Liberty, and it leaves this repo with nothing to
+  verify, which is the product. It stays the comparison point.
+- **Instantiate the foundry (Cypress) bitcell from the SPICE models.**
+  Rejected: its layout is not in the public PDK and its devices are below
+  the public logic rules, so a macro built on it could not be DRC-checked,
+  LVS-checked or fabricated from this repo's own layout.
+- **Adopt OpenRAM's public `sky130_custom_cell` sizing.** Rejected as a
+  design: every device 0.42 × 0.15 µm gives a cell ratio of 1, and the
+  sibling's exploration measured 0.131 V read SNM at the worst corner for
+  that ratio against 0.264 V for a ratio of 2.
+- **Fix the bitcell widths in this record.** Rejected: this repo has no
+  characterization of its own yet, and a size ratified before measurement
+  would be a guess with a ratification stamp. The spec constrains the
+  outcome (the three stability rows and the rules) and a later record fixes
+  the widths against this repo's own evidence.
+- **A 256 × 32 array with no column multiplexer.** Not chosen: a 256-cell
+  bitline doubles the capacitance the cell sees, the 256 word lines double
+  the decoder's fan-out, and a 32-column core is too narrow for the
+  periphery that must sit beside it. Kept as the fallback.
+- **A 64 × 128 array with a 4:1 multiplexer** (`gf180-sram`'s split). Not
+  chosen: at 100 MHz the shorter bitline buys nothing the spec needs, and a
+  4:1 multiplexer puts more resistance in the write path than the
+  driver-inclusive write margin should pay for.
+- **Dual-port 8T, matching the public macro.** Rejected: out of scope by
+  `README.md`; the single-port 6T cell is the harder verification problem
+  and the one the compiler needs characterized.
+- **A single worst PVT corner for the Monte Carlo.** Rejected for the
+  statistical matrix: the deterministic minimum and the statistical minimum
+  of a row can sit at different points, and the deterministic sweep cannot
+  show where the statistical one is. The 20-point extremes set costs 20 ×
+  200 bitcell simulations per row, which the batch fleet runs in minutes.
+- **Grade 6σ on the point estimate.** Rejected: `klt yield` gates a
+  `target_sigma` on the lower confidence bound, and a spec graded on the
+  point estimate would pass rows the evidence tool reports as failing.
+- **Three process corners (27 points), as `gf180-sram`.** Rejected: on this
+  PDK the sibling's own record puts the read-SNM minimum on one skew corner
+  and the write-trip minimum on the other.
+- **27 °C as the typical temperature, as the scaffolded harness defaults.**
+  Rejected: 25 °C is the PDK's Liberty nominal, the public macros'
+  characterization temperature, every SRAM sibling's point and the DRAFT
+  row's own condition; the harness constant is a one-line change, tracked as
+  an open item.
+- **Gate the energy rows as "recorded, no threshold"**, as both sibling
+  specs do for power. Not chosen: issue #1 asks for active-energy rows and
+  the DRAFT table already gates leakage. The bounds are labelled as the
+  least anchored in the spec so a reviewer can weigh them.
+- **Relax `Area` to the public dual-port figure.** Not needed: the DRAFT
+  target already sits between the two public figures.
+
+## Spec lines affected
+
+[`spec/target-spec.md`](../target-spec.md), in full: it is created by this
+record and every one of its 18 rows is decided here. In `README.md`: the
+`## Target specification (...)` heading loses its `DRAFT` marker and its
+table becomes a row-for-row copy of the spec's summary table; the
+"takes this target spec through review" paragraph becomes the ratification
+route; the `Status` block's `Design stage: spec` token does not move, since
+nothing has been designed. `spec/README.md` indexes the two files. Nothing
+under `design/`, `sim/`, `layout/`, `measurements/` or `views/` changes.
+
+## Consequences
+
+- **Every later verdict has a spec to be graded against**, and the
+  no-relaxation rule now bites: a row that the design cannot meet is closed
+  by changing the design or by a new decision record, never by editing this
+  table against a failing result.
+- **The bitcell characterization issue has a fixed target**: the three
+  stability rows at 45 corners and 20 statistical corners, with the
+  predicted binding corners named, so the first sweep either confirms them
+  or records where the minima really are.
+- **The harness must be adapted before the first recorded sweep**: the
+  typical-temperature constant, the `sim/pdk.json` pin and the `*_mm`
+  sections are prerequisites of the first evidence record, not of this spec.
+- **Full-array extraction becomes a requirement**, not an option: the
+  post-layout rows accept nothing less than the modeling boundary allows,
+  so the layout and extraction flow must handle 8,192 cells from its first
+  sign-off run.
+- **The 45-corner Liberty set is 45 characterization runs**, each across
+  seven transitions and four loads, plus constraint tables; the Liberty
+  issue inherits that cost.
+- **Two bounds are known to be weakly anchored** (read and write energy,
+  and the sense-amplifier offset's 100 mV reference). They bind until a
+  measured value exists; a reviewer who disagrees with them should say so
+  now, because later they cost a decision record.
+- **The tool gap in `klt economy`** means the `Area-Eff` row is checked by
+  this repo's harness rather than by the shared tool until the gap closes,
+  so its figures carry their method in every record.
+- **The boundary with the compiler is now written down**, so a reader of
+  either repo can tell which one owns a given question.
+
+## Open items
+
+This record deliberately does not decide:
+
+- **the bitcell widths** (cell ratio and pull-up ratio), which the
+  stability rows constrain and a later record ratifies against this repo's
+  own characterization;
+- **the sense-amplifier, write-driver, precharge and timing-control
+  schematics and sizes**;
+- **the array's word-line and bitline wire RC**, which the first extraction
+  measures and which may move the write margin or the energy rows' binding
+  corners;
+- **the native-deck DRC cross-check**: which of the 347 rules the curated
+  deck leaves unchecked actually bind on a dense array;
+- **current-factor mismatch**, which the pinned models do not carry; adding
+  an assumed term would be a decision record, and until then every Monte
+  Carlo record is labelled Vth-only;
+- **the `klt economy` saturation** on layouts that carry a boundary
+  rectangle, to be filed at `2AMLogic/klayout-tools`;
+- **the energy bounds and the 100 mV sense reference**, to be revisited
+  against the first measured values;
+- **whether this repo's bitcell is pinned from the compiler repo's or
+  drawn independently to the same device and rule choice**, which the
+  bitcell issue decides and records.
