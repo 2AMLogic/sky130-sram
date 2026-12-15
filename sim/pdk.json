@@ -19,10 +19,10 @@
   "search_roots": [],
   "nominal_supply_v": 1.8,
   "supply_tolerance": 0.10,
-  "temperatures_c": [-40.0, 27.0, 125.0],
+  "temperatures_c": [-40.0, 25.0, 125.0],
   "monte_carlo": {
     "corner": "tt_mm",
-    "temperature_c": 27.0,
+    "temperature_c": 25.0,
     "min_samples": 200,
     "base_seed": 20261215
   }

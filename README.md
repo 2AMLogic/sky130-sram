@@ -5,7 +5,7 @@ designed by AI agents driving
 [klayout-tools](https://github.com/2AMLogic/klayout-tools) and the open-source
 flow — xschem + ngspice, with layout, DRC, and LVS through klayout-tools.
 
-It provides a synchronous single-port static RAM macro on `sky130` (256 × 32-bit, 1 KiB baseline) verified end-to-end with transistor-level corner/mismatch SPICE, DRC/LVS, structural power-delivery ERC, and generated `.lib`/`.lef` views.
+The design target is a 256 × 32-bit (1 KiB) synchronous single-port SRAM. Signoff requires transistor-level corner and mismatch simulations, DRC, LVS, supply-connectivity ERC, characterized Liberty files and a LEF abstract.
 
 ## Status
 
@@ -30,8 +30,9 @@ Design stage: spec
      — describing what this repo has produced and recorded evidence for, never
      what it is aiming at. One token; not a range, not a hedge, not prose. -->
 
-**Specification phase.** The target spec below is ratified by `DR-0001`; nothing
-is designed yet, nothing has been taped out, and nothing has been measured.
+**Specification phase.** DR-0001 defines the targets below. The behavioural
+model exercises the digital interface. Physical characterization and signoff
+are pending.
 
 **Not being built yet:**
 - **Parameterized multi-configuration compiler.** This repository builds and verifies one concrete fixed macro geometry to full transistor-level sign-off (`2AMLogic/sky130-sram-compiler` owns the multi-size generator problem).
@@ -50,9 +51,8 @@ using sky130, not just this repo.
 
 ## Target specification (RATIFIED by DR-0001, see spec/decision-records/DR-0001-target-spec.md)
 
-Every figure is a target, not a measurement: nothing in this repo has been
-simulated or drawn yet. This table is a row-for-row copy of the summary table
-in [`spec/target-spec.md`](spec/target-spec.md), which carries each row's test
+Every figure below is a target. This table is a row-for-row copy of the
+summary table in [`spec/target-spec.md`](spec/target-spec.md), which carries each row's test
 condition, the external load model and the PVT and statistical corner
 matrices; the decisions behind the rows are in
 [`spec/decision-records/DR-0001-target-spec.md`](spec/decision-records/DR-0001-target-spec.md).
@@ -70,7 +70,7 @@ matrices; the decisions behind the rows are in
 | Hold static noise margin (hold SNM) | > 0 V at every corner; ≥ 6σ under local mismatch at every statistical corner (`N` ≥ 200 draws per corner) | — | `sf` / 125 °C / 1.62 V (predicted) |
 | Read static noise margin (read SNM) | > 0 V at every corner; ≥ 6σ under local mismatch at every statistical corner (`N` ≥ 200 draws per corner) | — | `sf` / 125 °C / 1.62 V (predicted) |
 | Write margin | ≥ 50 mV driver-inclusive (`V_trip − V_DRV`) at every corner with a 2.0 ns word-line pulse; ≥ 6σ under local mismatch at every statistical corner (`N` ≥ 200 draws per corner) | — | `fs` / 125 °C / 1.62 V (predicted) |
-| Sense-amplifier differential margin | input-referred offset σ ≤ 15 mV at `tt` / 25 °C / 1.80 V, and µ + 6σ ≤ 100 mV at every statistical corner (`N` ≥ 200 draws per corner, seeded negative control) | σ ≤ 10 mV; µ + 6σ ≤ 60 mV | every statistical corner graded (predicted) |
+| Sense-amplifier differential margin | both signed 6σ offset tails within the per-polarity input at enable and within ±100 mV at the 20 extremes and nominal TT (`N` ≥ 200 each, seeded negative control). At TT / 25 °C / 1.80 V, σ ≤ 15 mV | both tails within ±60 mV and the available input, nominal σ ≤ 10 mV | all 21 sense points graded |
 | Read energy | ≤ 15 pJ per read access at `tt` / 25 °C / 1.80 V, alternating-data pattern (design budget pending a matched measurement) | ≤ 8 pJ | `tt` / 25 °C / 1.80 V (defined condition) |
 | Write energy | ≤ 30 pJ per write cycle at `tt` / 25 °C / 1.80 V, alternating-data pattern, all four bytes unmasked (design budget pending a matched measurement) | ≤ 16 pJ | `tt` / 25 °C / 1.80 V (defined condition) |
 | Standby leakage current | ≤ 5 µA at `tt` / 25 °C / 1.80 V with `CSB` high and `CLK` static | ≤ 2 µA | `tt` / 25 °C / 1.80 V (defined condition) |

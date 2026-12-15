@@ -44,14 +44,14 @@ carried decision from a new proposal:
 | Class | Evidence |
 |---|---|
 | `define` | Fixed by this spec; checked structurally (netlist and model interface, LEF and Liberty syntax, the `klt erc` spec). No PVT sweep. |
-| `pvt` | Simulated at every one of the 45 PVT corners below with per-corner pass or fail and the binding corner recorded. `post-layout` rows use the parasitic model of the [modeling boundary](#parasitic-modeling-boundary). |
+| `pvt` | Measure and report all 45 PVT corners. Grade each corner covered by the row’s bound. Read energy, write energy and standby leakage have typical-only bounds. `post-layout` rows use the parasitic model of the [modeling boundary](#parasitic-modeling-boundary). |
 | `stat` | A `pvt` row that is also statistical: Monte Carlo evidence per [statistical corner matrix](#corner-matrices), graded by `klt yield`, combined with, never replacing, the 45-corner sweep. |
 | `layout` | Measured on the DRC-clean, LVS-matched layout. |
 
 **Binding corner** is a prediction from the generic behaviour of a 6T cell
 and a latch sense amplifier on a 1.8 V core process, not a measurement. The
-recorded binding corner of a row is the corner of its recorded minimum once a
-sweep exists, and that record supersedes this column.
+binding corner is the graded corner with the least margin to the limit once
+a sweep exists.
 
 ## Summary table
 
@@ -71,7 +71,7 @@ verbatim into `README.md`; keep the two tables identical row for row.
 | Hold static noise margin (hold SNM) | > 0 V at every corner; ≥ 6σ under local mismatch at every statistical corner (`N` ≥ 200 draws per corner) | — | `sf` / 125 °C / 1.62 V (predicted) | `stat` | [DR-0001] |
 | Read static noise margin (read SNM) | > 0 V at every corner; ≥ 6σ under local mismatch at every statistical corner (`N` ≥ 200 draws per corner) | — | `sf` / 125 °C / 1.62 V (predicted) | `stat` | [DR-0001] |
 | Write margin | ≥ 50 mV driver-inclusive (`V_trip − V_DRV`) at every corner with a 2.0 ns word-line pulse; ≥ 6σ under local mismatch at every statistical corner (`N` ≥ 200 draws per corner) | — | `fs` / 125 °C / 1.62 V (predicted) | `stat` | [DR-0001] |
-| Sense-amplifier differential margin | input-referred offset σ ≤ 15 mV at `tt` / 25 °C / 1.80 V, and µ + 6σ ≤ 100 mV at every statistical corner (`N` ≥ 200 draws per corner, seeded negative control) | σ ≤ 10 mV; µ + 6σ ≤ 60 mV | every statistical corner graded (predicted) | `stat` | [P] |
+| Sense-amplifier differential margin | both signed 6σ offset tails within the per-polarity input at enable and within ±100 mV at the 20 extremes and nominal TT (`N` ≥ 200 each, seeded negative control). At TT / 25 °C / 1.80 V, σ ≤ 15 mV | both tails within ±60 mV and the available input, nominal σ ≤ 10 mV | all 21 sense points graded | `stat` | [P] |
 | Read energy | ≤ 15 pJ per read access at `tt` / 25 °C / 1.80 V, alternating-data pattern (design budget pending a matched measurement) | ≤ 8 pJ | `tt` / 25 °C / 1.80 V (defined condition) | `pvt` post-layout | [P] |
 | Write energy | ≤ 30 pJ per write cycle at `tt` / 25 °C / 1.80 V, alternating-data pattern, all four bytes unmasked (design budget pending a matched measurement) | ≤ 16 pJ | `tt` / 25 °C / 1.80 V (defined condition) | `pvt` post-layout | [P] |
 | Standby leakage current | ≤ 5 µA at `tt` / 25 °C / 1.80 V with `CSB` high and `CLK` static | ≤ 2 µA | `tt` / 25 °C / 1.80 V (defined condition) | `pvt` post-layout | [DR-0001] |
@@ -85,9 +85,11 @@ verbatim into `README.md`; keep the two tables identical row for row.
 
 - **PDK**: `sky130A`, flavour `sky130_fd_pr`, open_pdks commit
   `f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7`, the pin the 2AM Logic sky130
-  canaries share. The identity is the open_pdks commit, never the install
-  location. The simulation harness pins it in `sim/pdk.json` when the first
-  testbench lands, and every record under `sim/` carries it.
+  canaries share. The simulation harness selects the model library in
+  `sim/pdk.json` and checks the install revision and ngspice version against
+  `sim/toolchain.json`. Each signoff record identifies the sized source
+  revision, bench and netlist hashes, PDK revision and tool versions.
+  Extracted runs also identify the layout and extraction deck used.
 - **Devices**: `sky130_fd_pr__nfet_01v8` and `sky130_fd_pr__pfet_01v8` only,
   for the bitcell and for the periphery. The PDK's `special_*` SRAM devices
   are not used ([`DR-0001`](decision-records/DR-0001-target-spec.md), "PDK
@@ -114,9 +116,8 @@ temperature **−40 °C to 125 °C**, swept at **−40 °C, 25 °C, 125 °C**. T
 typical point is `tt` / 25 °C / 1.80 V: the PDK's own Liberty nominal
 temperature, the temperature the PDK-shipped macros and the SRAM sibling
 repos are characterized at, and the condition the DRAFT table named for its
-leakage row, carried unchanged. The scaffolded harness under `sim/harness/`
-defaults to 27 °C as its typical point; its mandated-matrix constant is set
-to 25 °C for this block when the first testbench lands ([open items](#open-items-not-rows)).
+leakage row, carried unchanged. The default PVT grid and the nominal
+`tt_mm` campaign use 25 °C.
 
 ### External load model
 
@@ -141,8 +142,13 @@ requires new OpenRAM characterization at that slew (see
 
 **256 words × 32 bits**, single port, one bank. The physical array is
 **128 rows × 64 columns with a 2:1 column multiplexer**: `ADDR[6:0]` selects
-the word line, `ADDR[7]` selects which half of each bitline pair reaches the
-write driver and sense amplifier. `WMASK[3:0]` is active high per byte:
+one of 128 word lines. For each of the 32 data bits, `ADDR[7]` selects
+one of two **complete BL/BLB pairs** for that bit's sense amplifier and
+write driver. The mux connects BL and BLB from the same column and
+isolates the other pair from the driver. Verify the elaborated transistor netlist by tracing both
+mux choices for every bit on every word line. The two choices must reach
+distinct cells, retain BL/BLB polarity and cover all 8,192 cells exactly
+once across the 256 addresses. `WMASK[3:0]` is active high per byte:
 `WMASK[k] = 1` writes `DIN[8k+7:8k]` into the addressed word, a cleared bit
 leaves its byte unchanged. The DRAFT table fixed the external organization;
 the physical split is decided in `DR-0001` ("Topology selection").
@@ -179,9 +185,9 @@ against the same functional sequence ([integration views](#integration-views)).
 
 ### Timing rows
 
-All four timing rows are `post-layout` rows: measured on the full-array
-extracted netlist of the [modeling boundary](#parasitic-modeling-boundary),
-under condition A, at every one of the 45 corners.
+Measure all four timing rows under condition A at every one of the 45
+corners on the extracted circuit or a validated reduction. See the
+[parasitic modeling boundary](#parasitic-modeling-boundary).
 
 - **`f_MAX`**: the macro completes every pattern of the functional suite,
   checkerboard and inverse-checkerboard reads and writes through all four
@@ -192,27 +198,29 @@ under condition A, at every one of the 45 corners.
 - **`t_AA`**: delay from the 50 % crossing of the rising `CLK` edge that
   samples a read to the 50 % crossing of `DOUT`, taken over the latest of
   the 32 `DOUT` bits, both output transitions, for a full-swing data change
-  on every read.
+  on every read. Save the signed BL/BLB signal at sense enable in the same
+  runs for the [sense-margin check](#sense-amplifier-differential-margin).
 - **`t_su`**, **`t_h`**: the latest and earliest 50 % crossing of each
   input at which every pattern still passes, searched on a 10 ps grid, for
-  every input bus; the row value is the worst bus.
+  both input transitions on each pin in an operation that uses it. Record
+  the pass/fail bracket and report the worst pin and transition.
 - **Clock pulse width**: the macro is guaranteed for a 50 % duty clock at
   every period it passes `f_MAX` for; the Liberty files carry the measured
   minimum high and low pulse widths as `min_pulse_width` constraints.
 
 ### Stability rows
 
-The three 6T-cell rows are measured on the bitcell with the column load of
-its own position in the array (both bitlines precharged to `VDD`, word line
+Measure the three 6T-cell rows on this macro's sized bitcell with the
+column load of its own position in the array (both bitlines precharged to `VDD`, word line
 driven by the array's driver), pre-layout and again on the extracted bitcell.
 The margins are defined so that a bigger number is always better:
 
-- **Hold SNM**: the side of the largest square that fits between the two
-  inverter characteristics of the cross-coupled pair with the word line at
-  0 V (the butterfly-curve definition of Seevinck et al., 1987). The limit
-  is 0 V.
+- **Hold SNM**: with the word line at 0 V, fit a largest square in **each**
+  lobe of the two inverter transfer curves. Report the smaller side length
+  for each corner and mismatch draw (Seevinck et al., 1987). A missing
+  stable lobe or a margin of 0 V fails.
 - **Read SNM**: the same measurement with the word line at `VDD`, both
-  bitlines held at `VDD`. The limit is 0 V.
+  bitlines held at `VDD`. Grade the smaller lobe as for hold SNM.
 - **Write margin**: the driver-inclusive `V_trip − V_DRV` of the sibling
   specs. `V_trip` is the highest bitline low level, on a 25 mV grid, at
   which the selected cell flips and holds the new value within a **2.0 ns
@@ -226,19 +234,30 @@ The margins are defined so that a bigger number is always better:
 
 ### Sense-amplifier differential margin
 
-The sense amplifier is characterized alone, with the column load at its
-input. The **input-referred offset** `V_OS` of one draw is the bitline
-differential that makes that draw resolve each way with equal likelihood.
-The row has two bounds: the sample standard deviation at the typical point,
-and the 6σ upper bound at every statistical corner. 100 mV is the array's
-commitment: the minimum bitline differential present at the sense amplifier's
-enable time at every corner, post-layout. The macro-level check that the
-array delivers it is part of the `t_AA` evidence at every corner.
+Use a fixed terminal order, `d = V(BL) − V(BLB)`. At the loaded sense
+inputs, record the signed decision threshold `V_OS` for each mismatch draw
+by sweeping `d` across the transition between output decisions. An
+unresolved decision within the read deadline counts as a failed read.
 
-The **negative control** is a sense amplifier with a deliberately asymmetric
-input pair (one device drawn 10 % narrower) run through the same analysis
-with the same seed: the campaign is invalid unless the control is reported
-as failing its bound.
+At every one of the 45 PVT corners, the extracted read bench samples `d`
+at sense enable. Over the addressed cells and access patterns record
+`D+ = min(d)` for reads that require positive input and `D− = min(−d)`
+for reads that require negative input. Both minima must reach 100 mV.
+A reversed sign or a late differential fails even if `DOUT` later settles.
+
+Grade the signed offset distribution at each of the 20 statistical extremes
+and at `tt_mm` / 25 °C / 1.80 V. With sample mean µ and standard deviation σ,
+the upper tail µ + 6σ must be ≤ `min(D+, 100 mV)` and the lower tail
+µ − 6σ must be ≥ `−min(D−, 100 mV)`. Use the corresponding PVT read
+measurements for each limit. For stretch, reduce both offset caps to 60 mV.
+Apply the confidence gate below to the distance to **each** limit. At the
+nominal point also grade σ ≤ 15 mV (stretch ≤ 10 mV).
+
+For example, µ = −60 mV and σ = 10 mV give a lower tail of −120 mV.
+This fails the 100 mV cap even though the upper tail is 0 mV. For the seeded
+negative control, narrow one input device by 10 %, then repeat with the
+opposite device narrowed. Record the failed bound for each direction using
+the same seeds as the unmodified pair.
 
 ### Statistical grading
 
@@ -248,7 +267,7 @@ Every `stat` row is graded by a `klt yield` report per statistical corner:
   deterministic negative control: a seeded degradation of the row's own
   measurement, run through the same analysis with the same seed, that the
   analysis must report as failing (for the sense-amplifier row, the
-  asymmetric input pair described below);
+  asymmetric input pair described above);
 - `target_sigma: 6` with `target_sigma_scope: "per_corner"`, so the row
   passes only where the **lower bound of the 95 % confidence interval of
   sigma-to-spec** reaches 6 against the row's limit; the point estimate is
@@ -267,18 +286,25 @@ array-level consequence is recorded in `DR-0001`.
 
 ### Power rows
 
-- **Read energy** and **write energy**: the standby-subtracted energy drawn
-  from `VDD` over one access cycle, calculated as
-  `VDD × ∫(I_supply − I_standby) dt`. Average reads and writes separately
-  over the alternating-data pattern (every access changes every bit of the
-  word) under condition A at `tt` / 25 °C / 1.80 V. A write cycle writes all
-  four bytes. The 15 pJ and 30 pJ limits are design budgets pending matched
-  per-access measurements. Both energies are recorded at every corner and
-  graded at the defined typical condition.
-- **Standby leakage**: the `VDD` current with `CSB` high, `CLK` held low,
-  every other input held at a valid logic level and `DOUT` unloaded, at
-  `tt` / 25 °C / 1.80 V. Recorded at every corner; only the defined condition
-  is graded.
+Measure all three power rows on the extracted circuit at all 45 corners.
+The limits apply at `tt` / 25 °C / 1.80 V. Report the other 44 values for
+characterization.
+
+- **Read energy** and **write energy** use separate 10 ns, condition-A runs.
+  Alternate reads of two preloaded complementary words so every output
+  toggles. For writes, alternate complementary data to the same address
+  with all four bytes enabled. At periodic steady state integrate the
+  current **into** the macro supply pin over complete cycles including
+  precharge and recovery. For each workload subtract the same-corner idle
+  baseline and average over a whole number of two-cycle patterns:
+  `E/access = VDD × (∫ I_supply dt − I_standby × elapsed time) / accesses`.
+  Record the rail-current trace, integration window, idle baseline and the
+  per-read or per-write result. The 15 pJ read and 30 pJ write limits are
+  design budgets pending these measurements.
+- **Standby leakage** uses the settled current into `VDD` with `CSB` high,
+  `CLK` low, static logic levels on the other inputs and unloaded `DOUT`.
+  Record the stored pattern and pin levels. Use the same stored patterns
+  for the idle baseline of the corresponding energy run.
 
 ### Integration views
 
@@ -292,7 +318,7 @@ and layout, never copied from the PDK-shipped macros.
   0.023, 0.053, 0.122, 0.282, 0.651, 1.500 ns and
   `total_output_net_capacitance` indices 0.00172, 0.00689, 0.01378, 0.02756
   pF; `setup_rising` and `hold_rising` constraint tables for `ADDR`, `DIN`,
-  `CSB`, `WEB` and `WMASK` against `CLK` over 0.010, 0.500, 1.500 ns on both
+  `CSB`, `WEB` and `WMASK` against `CLK` over 0.010, 0.282, 0.500, 1.500 ns on both
   axes; `min_pulse_width` for `CLK`; internal power per arc for a read, a
   write and a deselected cycle; and `cell_leakage_power`. Each file is
   loaded by a Liberty parser and its timing entries at condition A agree with
@@ -301,7 +327,8 @@ and layout, never copied from the PDK-shipped macros.
   every pin of the interface table with its geometry on a routing layer a
   place-and-route tool can reach, and obstructions over the array and
   periphery. Pin names and widths match the Liberty files and the Verilog
-  model, which a script checks across the three views.
+  model. Cross-check their signal bits and supplies against the extracted
+  top-level ports, including the LEF pin shapes on the corresponding nets.
 - **Behavioural Verilog**: a synthesizable model with no timing constructs
   (timing lives in the Liberty files), implementing the interface contract
   above, checked against the transistor-level macro by co-simulation of the
@@ -318,7 +345,7 @@ and layout, never copied from the PDK-shipped macros.
 
 - **Area**: the bounding-box area of the macro's top cell in the final
   layout, reported in mm² and per bit. The README status line carries the
-  measured value.
+  measured value. Report it against the 0.18 mm² ceiling and 0.12 mm² stretch.
 - **Area-Eff**, following the `AREA-EFF` convention of
   `klayout-tools/docs/design-evidence-tiers.md`, with the metrics defined on
   a **declared content layer set** because the installed `klt economy`
@@ -326,7 +353,8 @@ and layout, never copied from the PDK-shipped macros.
   as drawn content and reports a utilization of 1.0 for a macro that carries
   them (`DR-0001`, "Area-efficiency calibration"):
   - content layer set: `diff`, `tap`, `poly`, `li1`, `met1`, `met2`, `met3`,
-    `met4`; implants, wells, `areaid` and boundary layers are excluded;
+    `met4`, `met5` (drawing purposes, including supply straps). Exclude
+    implants, wells, `areaid` and boundary layers;
   - **tightness 1.0**: the bounding box of the content layer set equals the
     macro's bounding box on all four sides;
   - **dead margin**: the width of the empty band between the content layer
@@ -334,8 +362,8 @@ and layout, never copied from the PDK-shipped macros.
   - **content utilization**: the area of the union of the content layer set
     divided by the bounding-box area, at least 0.35;
   - **largest empty region**: the largest connected region of the bounding
-    box not covered by the content layer set, at most 10 % of the bounding
-    box.
+    box not covered by the content layer set, strictly below 10 % of the
+    bounding-box area.
 
   The layout harness computes these with KLayout and records the method and
   the layer set with every figure; `klt economy` is cited for the same
@@ -368,14 +396,12 @@ Local mismatch Monte Carlo on the `*_mm` sections, per statistical row:
 - **Temperature**: −40 °C and 125 °C.
 - **Supply**: 1.62 V and 1.98 V.
 
-5 × 2 × 2 = **20 statistical corners**, plus `tt` / 25 °C / 1.80 V as a
-reference point that is recorded and not graded. The extremes are swept
-rather than the single worst deterministic corner because a row's
-deterministic minimum and its statistical minimum can sit at different PVT
-points, and the deterministic sweep cannot show that. Each statistical corner
-carries at least 200 draws per row, its own recorded seed, and its own
-`klt yield` report; the row passes only where every statistical corner
-passes.
+5 × 2 × 2 = **20 statistical corners** for each of hold SNM, read SNM,
+write margin and sense offset. Run the nominal `tt_mm` / 25 °C / 1.80 V
+point as well. It is a reference for the three bitcell rows and a **21st
+graded point for sense offset**, including its nominal σ bound. Use at least
+200 draws per row and point. Keep the draws, seed, control results and
+per-corner confidence report together. Each required point must pass.
 
 ## Parasitic modeling boundary
 
@@ -390,9 +416,13 @@ Evidence for a post-layout row is accepted from either:
 
 1. the full-array extracted netlist; or
 2. a reduced deck whose record documents how the bitline and wordline
-   parasitics of all 128 rows × 64 columns are represented, for example by
-   replacing the unselected columns with an equivalent RC load that is
-   calibrated against the full-array extraction at one corner and recorded.
+   parasitics of all 128 rows × 64 columns are represented, including the
+   half-selected columns. Compare the reduction with the full extraction
+   under identical stimulus and load at the limiting corners and transitions
+   for each reported metric. Record both values and their difference.
+   Charge the worst observed optimistic error against the reduced model's
+   margin to the limit. Use the full extraction when the error can change
+   the verdict or the reduction cannot reproduce the functional result.
 
 A reduced SPICE deck is never described as a full-array deck, and a result
 from one is never described as a full-array result. A record says which of
@@ -404,11 +434,14 @@ The macro meets this spec when all of the following hold:
 
 1. the layout is DRC-clean and LVS-matched on the full array under the
    `klt` sky130 deck at the recorded deck hash;
-2. every `pvt` row has a recorded value and a pass at every one of the 45
-   corners, with the binding corner recorded, and the post-layout rows are
-   measured under the modeling boundary above;
-3. every `stat` row has a passing `klt yield` report at every one of the 20
-   statistical corners, with the deterministic sweep beside it;
+2. all 45 PVT results are recorded under the row's test condition. Timing,
+   deterministic cell margins and both sense-input minima pass at all 45.
+   Read energy, write energy and standby leakage pass their nominal limits.
+   Post-layout results follow the modeling boundary above;
+3. all four statistical rows pass the per-corner confidence and negative
+   control gates at the 20 extremes. Sense offset also passes both tail
+   gates and its σ limit at nominal. The deterministic sweep accompanies
+   each report;
 4. every `define` row passes its structural check, and the four integration
    views exist, agree with each other and agree with the recorded
    measurements;
@@ -425,7 +458,6 @@ that says why.
 | Sense amplifier, write driver, precharge and timing-control sizing | open; constrained by the timing, stability and power rows | array and periphery issues |
 | Word-line and bitline wire RC | open; the 2:1 split's assumed bitline length is checked at first extraction | array layout issue |
 | Native-deck DRC cross-check | open; the curated `klt` deck enforces 154 of the PDK's rules and the first DRC run lists what the native deck checks that the curated one does not | first layout issue |
-| Harness typical temperature | open; `sim/harness/corners.py` sets `DEFAULT_TEMPERATURES_C` to −40 / 27 / 125 °C and the mandated-matrix check reads that constant, so it is set to 25 °C for this block before the first recorded sweep | first simulation-harness issue |
 | Current-factor mismatch | open; the pinned PDK models carry Vth mismatch only, so every Monte Carlo record is labelled Vth-only, and the assumption to add if that is ever closed is a decision record | `DR-0001` open items |
 | `klt economy` saturation on boundary-carrying layouts | open; the layout harness computes the Area-Eff metrics on the content layer set until `klt economy` can exclude annotation and blanket layers | first layout issue |
 

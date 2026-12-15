@@ -26,8 +26,11 @@
 ## Context
 
 `README.md` opened this repo with a DRAFT target table of eight rows and
-marked every row `DRAFT` until issue #1 closed. Nothing is designed, simulated
-or drawn yet: `design/`, `sim/`, `layout/` and `views/` hold scaffolding only.
+marked every row `DRAFT` until issue #1 closed. The repo has a functional
+Verilog model, a pin checker and a simulator harness. The sized transistor
+netlist, macro SPICE benches, layout stream and characterized physical views
+are outstanding. Issue #4 tracks those T1 deliverables. Target ratification
+supplies their acceptance conditions.
 Every later row of work (bitcell characterization, array assembly, DRC and
 LVS, views) is graded against this table, so until it is ratified every
 verdict in the repo is provisional by construction.
@@ -170,8 +173,8 @@ cell on the same devices at the same pin (record
 `sim/bitcell/records/20261018-040941-91ba071.md`, 45 corners, pull-down
 0.84 µm, access 0.42 µm, pull-up 0.42 µm, all L = 0.15 µm: cell ratio 2,
 pull-up ratio 0.5). It is the sibling's evidence, not this repo's, and it
-predates this spec; it is cited because it is the only same-PDK measurement
-of the cell this spec requires.
+predates this spec; it is cited because it characterizes a candidate sizing
+for this macro.
 
 | Row | Sibling minimum | Corner | Monte Carlo (60 draws, that corner) |
 |---|---:|---|---|
@@ -182,8 +185,11 @@ of the cell this spec requires.
 Its binding corners are adopted as this spec's predicted binding corners for
 the three stability rows. Its Monte Carlo ran 60 draws at six points with no
 negative control and no `klt yield` report, which the sibling record says
-itself; it shows the 6σ row is reachable with a ratio-2 cell, not that it is
-met. Its 2 ns write pulse is adopted as this spec's write pulse.
+itself. There were no write mismatch draws or loaded-driver measurements
+for this macro. The data motivate the candidate widths and 2 ns pulse.
+Signoff needs this macro's smaller butterfly lobe and lower of the two
+loaded write margins on each draw, with passing confidence and control
+reports for its own circuits.
 
 ### Literature
 
@@ -220,7 +226,7 @@ without a number; they are ratified as targets with no "met" claim.
 | Supply (`VDD`) | **Carried**: 1.8 V ± 10 %, −40 °C to 125 °C. |
 | Clock frequency (`f_MAX`) | **Carried**: ≥ 100 MHz at every corner post-layout; stretch ≥ 180 MHz. The test condition is made explicit (functional suite, condition A). |
 | Read / hold / write static noise margin | **Split into three rows**, each carried: > 0 at every corner, ≥ 6σ under mismatch. The grading rule is made explicit (lower confidence bound, per corner). Write margin gains a numeric limit, **new bound**: ≥ 50 mV driver-inclusive. |
-| Sense-amplifier differential margin | **Carried** as N ≥ 200 draws with a seeded negative control; the row gains its missing numeric bound, **new bound**: σ ≤ 15 mV at the typical point and µ + 6σ ≤ 100 mV at every statistical corner. |
+| Sense-amplifier differential margin | **Carried** as N ≥ 200 draws with a seeded negative control; the row gains its missing numeric bound, **new bound**: σ ≤ 15 mV at the typical point. Both signed tails must fit the available signal for their polarity and the ±100 mV cap at the 20 extremes and the typical point. |
 | Standby leakage current | **Carried**: ≤ 5 µA at `tt` / 25 °C / 1.8 V; stretch ≤ 2 µA. Standby is defined (`CSB` high, `CLK` static). |
 | Integration views | **Carried**: `.lib`, `.lef`, behavioural Verilog, `klt erc` supply specification; the Liberty scope (45 corners, index ranges, constraint tables) is made explicit. |
 | Area | **Carried**: ≤ 0.18 mm²; stretch ≤ 0.12 mm²; expressed per bit as well. |
@@ -245,30 +251,35 @@ reads from a README's `## Target specification (...)` table.
   to two steps. The sibling's recorded write trip never falls below 0.203 V
   against a driver low level near ground, so the bound is a floor against a
   failed or marginal write, not a design point.
-- **Sense-amplifier offset σ ≤ 15 mV, µ + 6σ ≤ 100 mV.** By the Pelgrom law
-  with the PDK constants, a pair of 2.0 × 0.15 µm devices differs in
-  threshold by 8.7 mV (NMOS) or 15.1 mV (PMOS) one sigma; 4.0 × 0.3 µm
-  devices by 4.3 or 7.6 mV. A latch sense amplifier built from devices of a
-  few square micrometres therefore lands near 10 to 15 mV one sigma, and the
-  10 mV stretch asks for the larger of those two sizings. 100 mV is the
-  conventional minimum bitline differential a 6T array commits to develop
-  before the sense amplifier is enabled; µ + 6σ ≤ 100 mV says the amplifier
-  must resolve that differential at six sigma, which is the sense half of
-  the sense-amplifier differential margin. The array half (the differential
-  is really there at every corner) is graded inside `t_AA`.
-- **Read energy ≤ 15 pJ, write energy ≤ 30 pJ.** A first-principles budget
-  for this array: a bitline of 128 standard-device cells is about 65 fF
-  (0.35 fF per contacted drain and about 0.1 fF per micrometre of wire), so
-  the full-swing discharge and recharge of 64 bitlines in a write costs
-  64 × 65 fF × (1.8 V)² ≈ 13.5 pJ, and dominates the write; the 32 output
-  loads under condition A cost 32 × 27.56 fF × (1.8 V)² ≈ 2.9 pJ; the
-  sense amplifiers, write drivers, word line, decoder and control add a few
-  pJ; a read develops only about 100 mV per bitline, about 0.4 pJ. The
-  budget gives about 6 pJ per read and about 20 pJ per write. The targets
-  are set at roughly 2.5× and 1.5× the budget. The public power figures
-  are not used (see above). These two bounds are the least anchored numbers
-  in this spec and are expected to be revisited by a decision record once a
-  measured value exists; until then they bind.
+- **Sense-amplifier offset.** With the pinned Pelgrom constants, the
+  threshold difference of two 2.0 × 0.15 µm devices has a calculated
+  standard deviation of 8.7 mV (NMOS) or 15.1 mV (PMOS). At 4.0 × 0.3 µm
+  the estimates are 4.3 and 7.6 mV. These device-pair estimates motivate
+  a **latch** σ budget of 15 mV at nominal and a stretch of 10 mV. Each
+  polarity must deliver at least 100 mV at sense enable at all 45 PVT
+  corners. The signed offset window uses the smaller of the delivered
+  signal and 100 mV in each direction (60 mV for stretch). Grade the
+  distance from the signed mean to each endpoint with the per-corner 6σ
+  confidence gate. A bias toward either output consumes margin.
+- **Read energy ≤ 15 pJ, write energy ≤ 30 pJ.** Assume 65 fF per bitline
+  (128 contacted drains at about 0.35 fF each plus wire capacitance) and
+  1.8 V precharge. Restoring one line after a droop ΔV draws approximately
+  `C_BL × VDD × ΔV` from the rail. With all four bytes enabled the mux
+  drives one line low in each of 32 selected pairs. Their full-swing
+  recharge costs about **6.74 pJ**. The 32 other cells on the asserted
+  word line see precharged, half-selected pairs. Their recharge adds
+  `32 × C_BL × VDD × ΔV_half`, about **0.37 pJ** if one line per pair
+  droops by 100 mV. Actual half-select droop depends on the write pulse
+  and precharge control.
+
+  On a read, one line in each of 64 pairs develops a signal. A 100 mV
+  swing on all 64 costs about **0.75 pJ** to restore. At condition A,
+  complementary reads charge an average of 16 external loads per cycle,
+  another **1.43 pJ**. Writes hold `DOUT`. These estimates cover only
+  the stated capacitances. Decoder, word-line, cell, sense-amplifier,
+  driver and control currents belong in the measured rail integral.
+  Both ceilings remain design budgets until separate read, write and
+  idle measurements exist.
 - **Area-Eff.** See "Area-efficiency calibration" below.
 - **Statistical grading.** The DRAFT table's "6σ yield positive" is read as
   `klt yield`'s `target_sigma: 6` with `target_sigma_scope: "per_corner"`:
@@ -287,8 +298,8 @@ reads from a README's `## Target specification (...)` table.
 | Decision | Choice | Why |
 |---|---|---|
 | Bitcell | 6T, single port, custom-drawn from `sky130_fd_pr__nfet_01v8` and `sky130_fd_pr__pfet_01v8`, drawn to the logic design rules | The only drawable, DRC-checkable, LVS-checkable cell on the public PDK (see "The PDK's SRAM primitives"). The compiler repo made the same choice; a shared bitcell is what makes this macro the compiler's reference instance. |
-| Bitcell ratios | Not fixed here. The design starts at a cell ratio (pull-down over access) near 2 and a pull-up ratio (pull-up over pull-down) near 0.5, the sibling's characterized point, and the stability rows decide | The sibling record shows a ratio-2 cell holds 0.26 V read SNM at its worst corner where a ratio-1 cell holds 0.13 V. The exact widths are ratified by a later decision record once this repo's own characterization exists. |
-| Array organization | One bank, 128 rows × 64 columns, 2:1 column multiplexer | Halves the bitline length (128 cells instead of 256), which halves the bitline capacitance the cell must discharge and the read-disturb charge it must absorb; halves the word-line count and the row decoder's fan-out; and gives an array core near 1.1 in aspect ratio, which fits the periphery's pitch. The cost is the multiplexer's series resistance in the write path and its capacitance on every bitline, both of which the driver-inclusive write-margin row and the energy rows capture. |
+| Bitcell ratios | Start characterization at W = 0.84 / 0.42 / 0.42 µm for pull-down / access / pull-up, all L = 0.15 µm. These candidate dimensions give pull-down/access = 2 and pull-up/pull-down = 0.5. | The sibling record shows a ratio-2 cell holds 0.26 V read SNM at its worst corner where a ratio-1 cell holds 0.13 V. The exact widths are ratified by a later decision record once this repo's own characterization exists. |
+| Array organization | One bank, 128 rows × 64 columns. For each of 32 data bits, `ADDR[7]` connects one of two complete BL/BLB pairs to its driver and sense amplifier. | Halves the bitline length (128 cells instead of 256), which halves the bitline capacitance the cell must discharge and the read-disturb charge it must absorb; halves the word-line count and the row decoder's fan-out; and gives an array core near 1.1 in aspect ratio, which fits the periphery's pitch. The cost is the multiplexer's series resistance in the write path and its capacitance on every bitline, both of which the driver-inclusive write-margin row and the energy rows capture. |
 | Sense amplifier | Latch type with precharged inputs, one per bit | The conventional choice for a 6T single-port array at 1.8 V; its offset is the statistical row. |
 | Write path | Write driver per bit, bitlines precharged to `VDD` | Standard for 6T; the write-margin row is defined against it. |
 | Timing control | Self-timed, word-line pulse never shorter than 2.0 ns | The control's design (replica column or delay line) is left to the periphery issue; the spec fixes only the external contract, the minimum pulse and the row's energy. |
@@ -332,7 +343,8 @@ away, not a spec change, because the external organization does not move.
   nominal, the public macros' characterization temperature, the SRAM
   siblings' point, and the DRAFT row's own condition).
 - **20 statistical corners**: five process corners × {−40 °C, 125 °C} ×
-  {1.62 V, 1.98 V}, plus the typical point as a recorded reference. The
+  {1.62 V, 1.98 V}. Also run nominal TT as a reference for the three
+  bitcell rows and a graded 21st point for both sense-offset tails and σ. The
   sibling ran Monte Carlo at the hot corner only because its deterministic
   minima were all there; this spec sweeps both extremes so the statistical
   minimum is not assumed to sit where the deterministic one does.
@@ -348,7 +360,7 @@ when the first harness change lands, not by copying.
 
 | Item | Decision | Source |
 |---|---|---|
-| Margin definitions: hold SNM and read SNM as the largest inscribed square; write margin as `V_trip − V_DRV` | **Adopt** | both |
+| Margin definitions: hold SNM and read SNM as the smaller of the two butterfly lobes’ inscribed-square sides; write margin as `V_trip − V_DRV` | **Adopt** | both |
 | Write pulse for the bitcell write-margin bench | **Keep 2 ns** (gf180-sram's value; the sibling's sky130 record used it too; `sg13g2-sram`'s 1 ns is for 1.2 V) | `gf180-sram` |
 | Write-margin guard band | **Adopt the 25 mV grid, double the band to 50 mV** for the 1.8 V supply | `sg13g2-sram` |
 | Statistical treatment (Monte Carlo with seed, count, negative control, `klt yield`, combined with the corner matrix) | **Adopt** | both |
@@ -396,14 +408,18 @@ full-bounding-box boundary or blanket well layer saturates the utilization
 and empty-region metrics).
 
 The spec therefore defines the `Area-Eff` metrics on a declared content
-layer set, `diff`, `tap`, `poly`, `li1`, `met1`, `met2`, `met3` and `met4`,
-and the layout harness computes them with KLayout. Measured that way on the
-same public macro: content union 79,719 µm² of a 190,713 µm² bounding box,
-**utilization 0.418**; dead margin 0.0 µm on all four edges; bounding box
-tight; the `areaid.core` array boundary covers 54,720 µm², 28.7 % of the
-macro. The utilization floor of 0.35 sits below that public figure by an
-amount that allows for a different internal layout, and the stretch of 0.45
-sits above it. The dead-margin bound of 2.0 µm and the tightness requirement
+layer set, `diff`, `tap`, `poly`, `li1` and `met1` through `met5`,
+including metal used for supply routing. The public GDS above has no
+`met5.drawing` shapes. In KLayout 0.30.14, recursively union the drawing
+shapes of the top cell on 65/20, 65/44 and 66/20 through 72/20. Subtract
+the merged union from the top-cell bounding box and take the largest
+merged polygon of the difference, counting its holes as excluded area.
+The content union covers 79,719.45 µm² of 190,712.55 µm² (**0.418**).
+Dead margin is 0 µm on all four edges. The largest connected empty region
+is 21,548.47 µm² (**11.30 %**). The proposed < 10 % limit is tighter
+than this reference. The `areaid.core` boundary covers 54,720 µm², 28.7 %
+of the macro. The 0.35 utilization floor allows for a different internal
+layout. The 0.45 stretch exceeds the public figure. The dead-margin bound of 2.0 µm and the tightness requirement
 are met by the public macro at zero and are set so that a power ring, not
 empty silicon, reaches the bounding box.
 
@@ -448,11 +464,9 @@ empty silicon, reaches the bounding box.
 - **Three process corners (27 points), as `gf180-sram`.** Rejected: on this
   PDK the sibling's own record puts the read-SNM minimum on one skew corner
   and the write-trip minimum on the other.
-- **27 °C as the typical temperature, as the scaffolded harness defaults.**
-  Rejected: 25 °C is the PDK's Liberty nominal, the public macros'
-  characterization temperature, every SRAM sibling's point and the DRAFT
-  row's own condition; the harness constant is a one-line change, tracked as
-  an open item.
+- **Typical temperature.** Use 25 °C for the harness PVT grid and nominal
+  mismatch run. It matches the PDK's Liberty nominal, the comparison macros,
+  the sibling SRAM specs and the leakage row.
 - **Gate the energy rows as "recorded, no threshold"**, as both sibling
   specs do for power. Not chosen: issue #1 asks for active-energy rows and
   the DRAFT table already gates leakage. The bounds are labelled as the
@@ -470,8 +484,10 @@ record and every one of its 18 rows is decided here. In `README.md`: the
 table becomes a row-for-row copy of the spec's summary table; the
 "takes this target spec through review" paragraph becomes the ratification
 route; the `Status` block's `Design stage: spec` token does not move, since
-nothing has been designed. `spec/README.md` indexes the two files. Nothing
-under `design/`, `sim/`, `layout/`, `measurements/` or `views/` changes.
+nothing has been designed. `spec/README.md` indexes the two files. The behavioural
+view exercises the pin and read-timing convention. The simulation config
+sets the nominal PVT and mismatch temperature to 25 °C and pins the PDK
+revision and ngspice floor tested with the harness.
 
 ## Consequences
 
@@ -483,9 +499,10 @@ under `design/`, `sim/`, `layout/`, `measurements/` or `views/` changes.
   stability rows at 45 corners and 20 statistical corners, with the
   predicted binding corners named, so the first sweep either confirms them
   or records where the minima really are.
-- **The harness must be adapted before the first recorded sweep**: the
-  typical-temperature constant, the `sim/pdk.json` pin and the `*_mm`
-  sections are prerequisites of the first evidence record, not of this spec.
+- **Statistical coverage** requires a DUT bench for each of the four rows
+  and all five `*_mm` sections. The existing `tt_mm` harness smoke test
+  exercises seed handling on a transistor fixture. The macro campaigns
+  remain open in the [T1 tracker](https://github.com/2AMLogic/sky130-sram/issues/4).
 - **Full-array extraction becomes a requirement**, not an option: the
   post-layout rows accept nothing less than the modeling boundary allows,
   so the layout and extraction flow must handle 8,192 cells from its first

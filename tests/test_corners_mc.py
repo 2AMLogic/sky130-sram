@@ -89,7 +89,6 @@ def write_experiment(root: Path, **manifest) -> Testbench:
     body = {
         "name": "fixture",
         "netlist": "frag.spice",
-        "temperatures_c": [-40, 27, 125],
         "measure": MEASURE,
         "checks": {"i_d": {"min": 0}},
     }
@@ -193,6 +192,7 @@ class ConfiguredAxesTest(TestCase):
         self.assertEqual(axes.nominal_supply_v, config["nominal_supply_v"])
         self.assertEqual(axes.supply_tolerance, config["supply_tolerance"])
         self.assertEqual(axes.temperatures_c, tuple(config["temperatures_c"]))
+        self.assertEqual(self.tb.temperatures_c, axes.temperatures_c)
 
     def test_missing_axis_is_a_config_error(self):
         config = committed_config()
@@ -366,9 +366,9 @@ class MonteCarloPlanTest(TestCase):
         self.assertEqual(
             [plan.sample_id(i) for i in range(plan.n)],
             [
-                "tt_mm_27c_1.80v_mc0000",
-                "tt_mm_27c_1.80v_mc0001",
-                "tt_mm_27c_1.80v_mc0002",
+                "tt_mm_25c_1.80v_mc0000",
+                "tt_mm_25c_1.80v_mc0001",
+                "tt_mm_25c_1.80v_mc0002",
             ],
         )
 
@@ -388,7 +388,7 @@ class MonteCarloDeckTest(TestCase):
                 self.assertIn(f"* monte-carlo seed={seed}", deck)
                 self.assertIn(f'.lib "{lib}" tt_mm', deck)
                 self.assertIn(".param vdd_val=1.8", deck)
-                self.assertIn(".temp 27.0", deck)
+                self.assertIn(".temp 25.0", deck)
                 self.assertEqual(deck.count(".options seed="), 1)
                 self.assertEqual(deck.count("\n.lib "), 1)
 
@@ -446,7 +446,7 @@ class MonteCarloDeckTest(TestCase):
         paths = montecarlo.write_decks(self.tb, self.pdk, plan, self.tmp / "mc")
         self.assertEqual(
             [p.name for p in paths],
-            [f"tt_mm_27c_1.80v_mc{i:04d}.spice" for i in range(4)],
+            [f"tt_mm_25c_1.80v_mc{i:04d}.spice" for i in range(4)],
         )
         self.assertEqual(
             [p.read_text() for p in paths],
@@ -515,7 +515,7 @@ class SmokeTest(unittest.TestCase):
             3,
             "identical instances did not draw independent mismatch",
         )
-        self.assertEqual(results[0].deck, "tt_mm_27c_1.80v_mc0000.spice")
+        self.assertEqual(results[0].deck, "tt_mm_25c_1.80v_mc0000.spice")
 
 
 if __name__ == "__main__":

@@ -253,11 +253,11 @@ selection error) than it did before.
 
 ### Recording a subset of the PVT matrix
 
-The mandated matrix is at least three process corners at -40/27/125 C and
-nominal supply +/-10 %, with every process/temperature/supply tuple present
-(`report.matrix_conformance`). A **recorded** `run` whose selected points
-fall short of that is refused — one-line `error:` naming the gaps, exit 2 —
-unless it carries a nonblank justification:
+The generic `report.matrix_conformance` check requires at least three process
+corners at −40/25/125 °C and nominal supply ±10 %, with every tuple present.
+The SRAM target spec requires all five process corners for signoff.
+If a recorded run falls short of the generic check, the harness exits 2
+and names the gaps unless the run carries a nonblank justification:
 
 ```
 python3 -m harness.cli run <experiment-slug> --corners tt,ff \
