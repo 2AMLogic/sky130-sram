@@ -372,9 +372,11 @@ reports `utilization` 1.0, `whitespace_fraction` 0.0 and no empty region:
 it counts the macro's top-level boundary rectangle and its blanket well and
 implant layers as drawn content, so for a macro that carries them the
 utilization and empty-region fields carry no information. This is a tool
-gap, to be filed at `2AMLogic/klayout-tools` per the friction protocol
-(described generically: a block that carries a full-bounding-box boundary or
-blanket well layer saturates the utilization and empty-region metrics).
+gap, filed at `2AMLogic/klayout-tools` as
+[#9940](https://github.com/2AMLogic/klayout-tools/issues/9940) per the
+friction protocol (described generically: a block that carries a
+full-bounding-box boundary or blanket well layer saturates the utilization
+and empty-region metrics).
 
 The spec therefore defines the `Area-Eff` metrics on a declared content
 layer set, `diff`, `tap`, `poly`, `li1`, `met1`, `met2`, `met3` and `met4`,
@@ -500,7 +502,7 @@ This record deliberately does not decide:
   an assumed term would be a decision record, and until then every Monte
   Carlo record is labelled Vth-only;
 - **the `klt economy` saturation** on layouts that carry a boundary
-  rectangle, to be filed at `2AMLogic/klayout-tools`;
+  rectangle, filed as `2AMLogic/klayout-tools#9940`;
 - **the energy bounds and the 100 mV sense reference**, to be revisited
   against the first measured values;
 - **whether this repo's bitcell is pinned from the compiler repo's or
