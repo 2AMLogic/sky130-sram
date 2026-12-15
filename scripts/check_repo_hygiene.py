@@ -47,7 +47,7 @@ DESIGN_STAGES = (
 )
 FILL_MARKER = ("<" + "!-- FILL:").encode("ascii")
 
-_MEASURED_AREA = re.compile(r"\d+(?:\.\d+)?\s+\S+")
+_MEASURED_AREA = re.compile(r"\d+(?:\.\d+)?\s+(?:[mnkuµμ]?m)(?:²|2|\^2)")
 _HEADING = re.compile(r"#{1,6}\s")
 _FENCE = "```"
 _TEST_PATTERN = "test_*.py"
@@ -83,6 +83,29 @@ def check_python_syntax(root: Path, tracked: list[str]) -> list[str]:
     return problems
 
 
+def _discovery_starts(root: Path, name: str) -> list[str]:
+    """Directories to run ``unittest`` discovery from, relative to ``root``.
+
+    Discovery from the source root only descends into packages, so a test
+    directory without ``__init__.py`` is discovered on its own, as its own
+    top-level directory.
+    """
+    start = root / name
+    starts = [name]
+    for path in sorted(start.rglob(_TEST_PATTERN)):
+        directory = path.parent
+        reachable = True
+        while directory != start:
+            if not (directory / "__init__.py").is_file():
+                reachable = False
+                break
+            directory = directory.parent
+        rel = path.parent.relative_to(root).as_posix()
+        if not reachable and rel not in starts:
+            starts.append(rel)
+    return starts
+
+
 def check_unit_tests(root: Path) -> tuple[list[str], list[str]]:
     problems: list[str] = []
     notes: list[str] = []
@@ -90,21 +113,29 @@ def check_unit_tests(root: Path) -> tuple[list[str], list[str]]:
         start = root / name
         if not start.is_dir() or not any(start.rglob(_TEST_PATTERN)):
             continue
-        proc = subprocess.run(
-            [sys.executable, "-m", "unittest", "discover", "-s", name, "-t", name, "-p", _TEST_PATTERN],
-            cwd=root,
-            capture_output=True,
-            text=True,
-        )
-        output = (proc.stdout + proc.stderr).strip()
-        if proc.returncode not in (0, _NO_TESTS_RAN):
-            problems.append(f"{name}/: unit tests failed (exit {proc.returncode}):\n{output}")
-        elif proc.returncode == _NO_TESTS_RAN:
-            notes.append(f"{name}: no tests ran")
-        else:
-            ran = _RAN_TESTS.search(output)
-            notes.append(f"{name}: {ran.group(0) if ran else 'ok'}")
+        for directory in _discovery_starts(root, name):
+            proc = subprocess.run(
+                [sys.executable, "-m", "unittest", "discover", "-s", directory, "-t", directory, "-p", _TEST_PATTERN],
+                cwd=root,
+                capture_output=True,
+                text=True,
+            )
+            output = (proc.stdout + proc.stderr).strip()
+            if proc.returncode not in (0, _NO_TESTS_RAN):
+                problems.append(f"{directory}/: unit tests failed (exit {proc.returncode}):\n{output}")
+            elif proc.returncode == _NO_TESTS_RAN:
+                if directory == name or not any((root / directory).glob(_TEST_PATTERN)):
+                    notes.append(f"{directory}: no tests ran")
+                else:
+                    problems.append(f"{directory}/: test modules present but no tests ran:\n{output}")
+            else:
+                ran = _RAN_TESTS.search(output)
+                notes.append(f"{directory}: {ran.group(0) if ran else 'ok'}")
     return problems, notes
+
+
+def _reject_constant(token: str) -> None:
+    raise ValueError(f"non-standard JSON number {token}")
 
 
 def check_json(root: Path, tracked: list[str]) -> list[str]:
@@ -118,7 +149,7 @@ def check_json(root: Path, tracked: list[str]) -> list[str]:
     ]
     for rel in targets:
         try:
-            json.loads((root / rel).read_bytes())
+            json.loads((root / rel).read_bytes(), parse_constant=_reject_constant)
         except (OSError, ValueError) as exc:
             problems.append(f"{rel}: invalid JSON: {exc}")
     return problems

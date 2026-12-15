@@ -50,22 +50,31 @@ jobs:
             --manifest signoff/block-manifest.json --format json > signoff-report.json
           status=$?
           set -e
+          if [ "$status" -ne 0 ] && [ "$status" -ne 3 ]; then
+            echo "klt signoff failed with exit $status (invalid manifest or grader error)"
+            exit 1
+          fi
+          # Every cited evidence key must be "N" or "N.<manifest kind>", name one
+          # item exactly once (no shadowed pair) and that item must grade met T1.
+          # This runs on both accepted exit codes, so a T1 verdict is checked too.
+          jq -e --slurpfile m signoff/block-manifest.json '
+            ($m[0].kind) as $kind
+            | ($m[0].evidence | keys) as $keys
+            | [.items[] | select(.tier == "T1" and .status == "met") | .id] as $met
+            | all($keys[]; test("^[0-9]+(\\.[a-z]+)?$"))
+              and ([$keys[] | capture("^(?<id>[0-9]+)(\\.(?<part>[a-z]+))?$")] as $p
+                | all($p[]; .part == null or .part == $kind)
+                and (($p | map(.id | tonumber)) as $ids | ($ids | length) == ($ids | unique | length))
+                and all($p[]; (.id | tonumber) as $i | any($met[]; . == $i)))' \
+            signoff-report.json > /dev/null \
+            || { echo "an evidence key in the manifest is malformed, names another partition, shadows another key, or matches no met T1 item"; exit 1; }
           if [ "$status" -eq 0 ]; then
             echo "tier: T1"
             exit 0
           fi
-          if [ "$status" -ne 3 ]; then
-            echo "klt signoff failed with exit $status (invalid manifest or grader error)"
-            exit 1
-          fi
           jq -r '"tier: none -- T1 \(.t1_met_count)/\(.t1_item_count) items met",
                  (.items[] | select(.tier == "T1") | "  [\(.status)] #\(.id) \(.reason // "")")' \
             signoff-report.json
-          jq -e --slurpfile m signoff/block-manifest.json '
-            [$m[0].evidence | keys[] | sub("\\.(analog|digital)$"; "")] as $cited
-            | [.items[] | select(.tier == "T1" and .status == "met") | .id | tostring] as $met
-            | ($cited - $met) | length == 0' signoff-report.json > /dev/null \
-            || { echo "an evidence key in the manifest matches no met T1 item (typo, unlisted item, or evidence that did not grade met)"; exit 1; }
           jq -e '[.items[] | select(.tier == "T1" and .status != "met")
                    | select(.reason | IN("no_evidence", "evidence_not_klt_native") | not)] | length == 0' \
             signoff-report.json > /dev/null \

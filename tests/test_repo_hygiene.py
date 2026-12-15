@@ -67,6 +67,9 @@ FENCE_DEFECTS = {
         fence(body=[AREA + " <= 0.18 mm²", STAGE + " spec"]),
         "'not yet measured' or a number with units",
     ),
+    "area value is a TBD with a number": (fence(body=[AREA + " 1 TBD", STAGE + " spec"]), "'not yet measured' or a number with units"),
+    "area value is two numbers": (fence(body=[AREA + " 123 456", STAGE + " spec"]), "'not yet measured' or a number with units"),
+    "area value has time units": (fence(body=[AREA + " 12 ns", STAGE + " spec"]), "'not yet measured' or a number with units"),
     "stage token off the ladder": (fence(body=[AREA + " " + UNMEASURED, STAGE + " layout-clean"]), "design stage must be exactly one of"),
     "stage is two tokens": (
         fence(body=[AREA + " " + UNMEASURED, STAGE + " spec schematic-sim"]),
@@ -94,7 +97,7 @@ class StatusFenceTests(unittest.TestCase):
         for stage in hygiene.DESIGN_STAGES:
             with self.subTest(stage):
                 self.assertEqual(hygiene.check_status_fence(fence(body=[AREA + " 1.059 mm²", STAGE + " " + stage])), [])
-        for area in ("1.059 mm²", "0.18 mm²", "12 µm²"):
+        for area in ("1.059 mm²", "0.18 mm²", "12 µm²", "12 μm²", "3 um2", "1.5 mm^2"):
             with self.subTest(area):
                 self.assertEqual(hygiene.check_status_fence(fence(body=[AREA + " " + area, STAGE + " spec"])), [])
 
@@ -180,6 +183,18 @@ class JsonTests(RepoCase):
         self.assertEqual(len(problems), 1)
         self.assertTrue(problems[0].startswith("signoff/broken.json: invalid JSON"), problems)
 
+    def test_non_standard_number_constants_are_rejected(self):
+        for constant in ("NaN", "Infinity", "-Infinity"):
+            for rel in ("layout/toolchain.json", "signoff/a.json", "flow/b.json"):
+                with self.subTest(constant=constant, rel=rel):
+                    self.track("layout/toolchain.json", "{}")
+                    self.track(rel, '{"value": %s}' % constant)
+                    problems = hygiene.check_json(self.root, self.tracked())
+                    self.assertEqual(len(problems), 1, problems)
+                    self.assertIn(f"{rel}: invalid JSON", problems[0])
+                    self.assertIn(constant, problems[0])
+                    self.track(rel, "{}")
+
     def test_missing_toolchain_pin_is_reported(self):
         self.assertEqual(hygiene.check_json(self.root, self.tracked()), ["layout/toolchain.json: required JSON document is not tracked"])
 
@@ -244,6 +259,27 @@ class UnitTestDiscoveryTests(RepoCase):
         problems, notes = hygiene.check_unit_tests(self.root)
         self.assertEqual(problems, [])
         self.assertTrue(notes[0].startswith("sim: Ran 1 test"), notes)
+
+
+    def test_failing_test_in_a_directory_without_package_marker_is_reported(self):
+        passing = "import unittest\n\nclass T(unittest.TestCase):\n    def test_passes(self):\n        self.assertTrue(True)\n"
+        self.track("verification/test_ok.py", passing)
+        self.track(
+            "verification/tests/test_bad.py",
+            "import unittest\n\nclass T(unittest.TestCase):\n    def test_fails(self):\n        self.fail('planted')\n",
+        )
+        problems, _ = hygiene.check_unit_tests(self.root)
+        self.assertEqual(len(problems), 1, problems)
+        self.assertTrue(problems[0].startswith("verification/tests/: unit tests failed"), problems)
+
+    def test_passing_test_in_a_directory_without_package_marker_runs(self):
+        self.track(
+            "verification/tests/test_ok.py",
+            "import unittest\n\nclass T(unittest.TestCase):\n    def test_passes(self):\n        self.assertTrue(True)\n",
+        )
+        problems, notes = hygiene.check_unit_tests(self.root)
+        self.assertEqual(problems, [])
+        self.assertIn("verification/tests: Ran 1 test", "\n".join(notes))
 
 
 class MainTests(RepoCase):
