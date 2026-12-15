@@ -331,6 +331,30 @@ class ButterflySnmTest(GraderTestCase):
                 previous = grade.value
         self.assertLess(previous, matched)
 
+    def test_value_does_not_depend_on_which_curve_is_passed_first(self):
+        a = [(0, 1), (0.25, 0.75), (1, 0)]
+        b = [(0, 1), (0.25, 1), (0.75, 0), (1, 0)]
+        collinear = [(0, 1), (0.25, 0.75), (0.5, 0.5), (1, 0)]
+        for name, first, second in (
+            ("a, b", a, b),
+            ("b, a", b, a),
+            ("a with a collinear knot, b", collinear, b),
+        ):
+            with self.subTest(order=name):
+                grade = graders.butterfly_snm(first, second, min_v=0.1)
+                self.assertIsNotNone(grade.value, grade.reason)
+                self.assertTrue(grade.passed, grade.reason)
+                self.assertAlmostEqual(grade.value, 0.125, delta=EXACT)
+
+    def test_coincident_curves_fail_the_measurement_without_a_bound(self):
+        a = [(0, 1), (0.25, 0.75), (1, 0)]
+        for bound in (None, 0.1):
+            with self.subTest(min_v=bound):
+                grade = graders.butterfly_snm(a, a, min_v=bound)
+                self.assertIsNone(grade.value)
+                self.assertFalse(grade.passed)
+                self.assertIn("coincide", grade.reason)
+
     def test_planted_pairs_that_do_not_latch_fail_the_measurement(self):
         low_gain = DEAD_CELL
         for name, curve_a, curve_b in (
@@ -448,6 +472,23 @@ class DynamicSnmTest(GraderTestCase):
         self.assertIn("smallest disturbance amplitude 0 V", grade.reason)
         self.assertEqual(grade.detail["retained"], "0000000000")
         self.assertNotIn("saturated", grade.detail)
+
+    def test_a_trace_not_in_the_stored_state_at_pulse_start_fails_the_measurement(self):
+        settings = {
+            "stored_state": 1,
+            "pulse_start_s": 0.0,
+            "pulse_width_s": 1.0,
+            "recovery_window_s": 1.0,
+            "resolved_v": 0.8,
+        }
+        trace = [(0.0, -1.2), (1.0, -1.2), (2.0, 1.2)]
+        grade = graders.dynamic_snm([(0.0, trace), (0.6, trace)], **settings, min_v=0.5)
+        self.assertIsNone(grade.value)
+        self.assertFalse(grade.passed)
+        self.assertIn("pulse start", grade.reason)
+        self.assertIn("0 V", grade.reason)
+        self.assertIn("0.6 V", grade.reason)
+        self.assertEqual(grade.detail["uninitialised_amplitudes_v"], [0.0, 0.6])
 
     def test_non_monotone_retention_fails_the_measurement(self):
         patchy = [disturbance(a) for a in AMPLITUDES]
@@ -780,6 +821,12 @@ class SaOffsetTest(GraderTestCase):
         self.assertTrue(grade.passed, grade.reason)
         self.assertEqual(grade.detail["decisions"], "0000?11")
         self.assertEqual(grade.detail["bracket_v"], [0.0, 0.01])
+
+    def test_unresolved_samples_inside_the_bracket_are_not_skipped(self):
+        samples = [(-0.020, -1.2), (0.008, 0.0), (0.020, 1.2)]
+        grade = graders.sa_offset(samples, resolve_v=0.5, max_abs_v=0.005)
+        self.assertAlmostEqual(grade.value, 0.008, delta=EXACT)
+        self.assertFalse(grade.passed)
 
     def test_a_negative_offset_keeps_its_sign(self):
         grade = graders.sa_offset(offset_sweep(-0.006), resolve_v=0.5, max_abs_v=0.01)

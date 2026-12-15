@@ -157,6 +157,8 @@ _TIME_SLACK = 1e-9
 _VTC_RISE_FRACTION = 1e-9
 _EDGE_ROOT_FRACTION = 1e-3
 _ROOT_MERGE_FRACTION = 0.005
+# Composition residual, as a fraction of the sweep, below which two curves coincide.
+_COINCIDENT_FRACTION = 1e-9
 
 
 class GraderError(ValueError):
@@ -461,6 +463,23 @@ def _vtc(samples: object, what: str) -> list[tuple[float, float]]:
     return curve
 
 
+def _composition_residuals(
+    a: Sequence[tuple[float, float]], b: Sequence[tuple[float, float]]
+) -> tuple[list[float], list[float]]:
+    """The sweep points and residuals ``f_B(f_A(x)) - x`` of the composed
+    curve. The composition is piecewise linear, and its breakpoints are A's
+    knots and every ``x`` where A's output passes a knot of B, so those are
+    the points sampled: the result does not depend on which curve is A, nor
+    on collinear knots."""
+    points = {x for x, _ in a}
+    for (x0, y0), (x1, y1) in pairwise(a):
+        for knot, _ in b:
+            if y0 != y1 and min(y0, y1) < knot < max(y0, y1):
+                points.add(x0 + (x1 - x0) * (knot - y0) / (y1 - y0))
+    xs = sorted(points)
+    return xs, [_interp(b, _interp(a, x)) - x for x in xs]
+
+
 def _fixed_points(
     a: Sequence[tuple[float, float]], b: Sequence[tuple[float, float]]
 ) -> list[float]:
@@ -470,23 +489,23 @@ def _fixed_points(
     ``_EDGE_ROOT_FRACTION`` of the output span at either end of the sweep is
     kept even without a sign change, and roots closer than
     ``_ROOT_MERGE_FRACTION`` of the sweep are one."""
-    h = [_interp(b, y) - x for x, y in a]
+    xs, h = _composition_residuals(a, b)
     roots = []
-    for i in range(len(a) - 1):
-        x0, h0 = a[i][0], h[i]
-        x1, h1 = a[i + 1][0], h[i + 1]
+    for i in range(len(xs) - 1):
+        x0, h0 = xs[i], h[i]
+        x1, h1 = xs[i + 1], h[i + 1]
         if h0 == 0.0:
             roots.append(x0)
         elif (h0 > 0.0) != (h1 > 0.0):
             roots.append(x0 + (x1 - x0) * h0 / (h0 - h1))
     if h[-1] == 0.0:
-        roots.append(a[-1][0])
+        roots.append(xs[-1])
     y_span = max(y for _, y in a) - min(y for _, y in a)
     edge = max(y_span * _EDGE_ROOT_FRACTION, 1e-6)
-    if abs(h[0]) <= edge and (not roots or roots[0] != a[0][0]):
-        roots.insert(0, a[0][0])
-    if abs(h[-1]) <= edge and (not roots or roots[-1] != a[-1][0]):
-        roots.append(a[-1][0])
+    if abs(h[0]) <= edge and (not roots or roots[0] != xs[0]):
+        roots.insert(0, xs[0])
+    if abs(h[-1]) <= edge and (not roots or roots[-1] != xs[-1]):
+        roots.append(xs[-1])
     merge = max((a[-1][0] - a[0][0]) * _ROOT_MERGE_FRACTION, 1e-9)
     merged = []
     for root in roots:
@@ -521,6 +540,19 @@ def butterfly_snm(curve_a: Samples, curve_b: Samples, *, min_v: float | None = N
     a = _vtc(curve_a, "curve_a")
     b = _vtc(curve_b, "curve_b")
     bound = _bound("min", min_v, "min_v")
+    xs, residuals = _composition_residuals(a, b)
+    if max(abs(r) for r in residuals) <= max(xs[-1] - xs[0], 1e-9) * _COINCIDENT_FRACTION:
+        return _finish(
+            "butterfly_snm",
+            None,
+            "V",
+            bound,
+            reason=(
+                "the paired curves compose to the identity over the whole sweep (f_B(f_A(x)) = x "
+                "everywhere): the two curves coincide, so there is no butterfly lobe to measure"
+            ),
+            detail={"fixed_points_v": []},
+        )
     roots = _fixed_points(a, b)
     detail: dict[str, object] = {"fixed_points_v": roots}
     if len(roots) < 3:
@@ -590,7 +622,11 @@ def dynamic_snm(
     rows.sort(key=lambda row: row[0])
     _distinct(rows, "disturbance amplitude")
     amplitudes = [row[0] for row in rows]
-    retained = [polarity * _interp(curve, recovered) >= resolved for _, curve in rows]
+    uninitialised = [polarity * _interp(curve, start) < resolved for _, curve in rows]
+    retained = [
+        not bad and polarity * _interp(curve, recovered) >= resolved
+        for bad, (_, curve) in zip(uninitialised, rows)
+    ]
     detail: dict[str, object] = {
         "amplitudes_v": amplitudes,
         "retained": _flags(retained),
@@ -600,6 +636,23 @@ def dynamic_snm(
         "pulse_width_s": width,
         "recovery_window_s": recovery,
     }
+    if any(uninitialised):
+        bad_amps = [amp for amp, bad in zip(amplitudes, uninitialised) if bad]
+        detail["uninitialised_amplitudes_v"] = bad_amps
+        return _finish(
+            "dynamic_snm",
+            None,
+            "V",
+            bound,
+            reason=(
+                "the cell does not hold the requested state at the pulse start "
+                f"({_num(start)} s) in the trace of the "
+                f"{', '.join(_num(amp) + ' V' for amp in bad_amps)} disturbance"
+                f"{'s' if len(bad_amps) != 1 else ''}: the disturbance was not applied to "
+                f"a cell storing {state}"
+            ),
+            detail=detail,
+        )
     first_lost = _first(retained, False)
     if first_lost == 0:
         return _finish(
@@ -853,9 +906,13 @@ def sa_offset(
             ),
             detail=detail,
         )
-    (x0, y0), (x1, y1) = rows[last_zero], rows[first_one]
+    # The decisions only bracket the crossing; locate it on the sampled
+    # segments inside the bracket, so unresolved samples are not skipped.
+    segment = next(i for i in range(last_zero, first_one) if rows[i][1] < 0.0 <= rows[i + 1][1])
+    (x0, y0), (x1, y1) = rows[segment], rows[segment + 1]
     offset = x0 + (x1 - x0) * (0.0 - y0) / (y1 - y0)
-    detail["bracket_v"] = [x0, x1]
+    detail["bracket_v"] = [rows[last_zero][0], rows[first_one][0]]
+    detail["crossing_segment_v"] = [x0, x1]
     return _finish(
         "sa_offset",
         offset,
