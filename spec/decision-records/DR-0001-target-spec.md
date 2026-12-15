@@ -1,12 +1,18 @@
 # DR-0001: Target specification of the 256 × 32 sky130 6T SRAM macro
 
-- **Status**: proposed
+- **Status**: RATIFIED
+- **What the status line means**: this line was set to `RATIFIED` in the
+  ratifying pull request, before any review was requested, per `CLAUDE.md`
+  ("ratification is a merged PR, and the status line merges with it"). The
+  ratification act is the merge of that pull request after the independent EE
+  review and the market review of its head and the operator's ratification
+  (`2am/ratification`); until the merge every row this record decides is a
+  proposal, and a new push restarts the reviews. The record was opened at
+  `Status: proposed` in the same pull request's first commit.
 - **Date**: 2026-12-15
-- **Decided by**: Builder agent, issue #1 (the drafting party). Per `CLAUDE.md`
-  the ratification act is the merge of the pull request carrying this record
-  after the independent EE review and the market review of its head and the
-  operator's ratification; this record does not ratify itself, and a new push
-  restarts the reviews.
+- **Decided by**: Builder agent, issue #1 (the drafting party only; the
+  ratification act is described above, and this record does not ratify
+  itself).
 - **Decides**: every row of [`spec/target-spec.md`](../target-spec.md), the
   table `README.md` carries, and the design decisions behind them: the
   topology, the PDK devices and metals, and what is adopted from the sibling

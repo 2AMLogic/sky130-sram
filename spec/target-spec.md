@@ -1,13 +1,14 @@
 # Target spec: sky130 6T SRAM macro
 
-- **Status**: **PROPOSED**, not ratified. [`DR-0001`](decision-records/DR-0001-target-spec.md)
-  carries these rows at `Status: proposed`. Per `CLAUDE.md` ratification is a
-  merged pull request and the status line merges with it: this record is
-  marked `RATIFIED` in the ratifying pull request before any review is
-  requested, and ratification needs the independent EE review and the market
-  review of that pull request's head, then the operator's ratification
-  (`2am/ratification`). Until that merge every row below is a proposal; a new
-  push restarts the reviews.
+- **Status**: **RATIFIED**
+- **What the status line means**: [`DR-0001`](decision-records/DR-0001-target-spec.md)
+  carries these rows and its own status line was set to `RATIFIED` in the
+  ratifying pull request before any review was requested, per `CLAUDE.md`
+  (ratification is a merged pull request, and the status line merges with
+  it). The ratification act is the merge of that pull request after the
+  independent EE review and the market review of its head and the operator's
+  ratification (`2am/ratification`). Until the merge every row below is a
+  proposal; a new push restarts the reviews.
 - **Date**: 2026-12-15 (drafted, issue #1)
 - **Block kind**: `analog` (T1 evidence-tier kind; every partition of this
   macro is characterized by SPICE, there is no RTL or synthesized partition)
