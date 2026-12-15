@@ -42,7 +42,7 @@ from collections import defaultdict
 from pathlib import Path
 
 from . import HARNESS_VERSION, UPSTREAM_PATTERN
-from .corners import DEFAULT_SUPPLY_TOLERANCE, DEFAULT_TEMPERATURES_C
+from .corners import supply_points
 from .evidence import BaseExtensions
 from .pdk import Pdk
 from .runner import PointResult
@@ -532,6 +532,13 @@ def reconcile_results(points, results) -> dict:
 def matrix_conformance(tb: Testbench, points) -> dict:
     """Is this run the full PVT matrix, or a subset?
 
+    The matrix is the one the block config mandates (``tb.mandated_axes``,
+    the ``sim/pdk.json`` axes :func:`testbench.load` captured): every
+    configured temperature and supply rail, at least
+    :data:`MIN_PROCESS_CORNERS` processes, and every process/temperature/
+    supply tuple present. A manifest may request a narrower grid, but that
+    run is a subset however complete it is on its own axes.
+
     A block's evidence convention should require the "corner matrix run"
     field to state the full matrix unless the record states why a subset was
     used; this returns what is missing so the caller can insist on a written
@@ -541,13 +548,9 @@ def matrix_conformance(tb: Testbench, points) -> dict:
     supplies = {round(p.vdd, 6) for p in points}
     process = {p.corner.name for p in points}
 
-    required_temps = {round(t, 6) for t in DEFAULT_TEMPERATURES_C}
-    nominal = tb.nominal_supply_v
-    required_supplies = {
-        round(nominal * (1.0 - DEFAULT_SUPPLY_TOLERANCE), 6),
-        round(nominal, 6),
-        round(nominal * (1.0 + DEFAULT_SUPPLY_TOLERANCE), 6),
-    }
+    axes = tb.mandated_axes
+    required_temps = {round(t, 6) for t in axes.temperatures_c}
+    required_supplies = set(supply_points(axes.nominal_supply_v, axes.supply_tolerance))
 
     missing: list[str] = []
     if not required_temps <= temps:

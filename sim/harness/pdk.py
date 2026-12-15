@@ -158,8 +158,11 @@ def _expand(path: str) -> Path:
     return Path(os.path.abspath(os.path.expandvars(os.path.expanduser(path))))
 
 
-def _load_config(sim_dir: Path) -> dict:
-    """Merge ``sim/pdk.json`` with ``sim/pdk.local.json`` (local wins)."""
+def load_config(sim_dir: Path) -> dict:
+    """The block's effective ``sim/pdk.json``: merged with ``pdk.local.json``
+    (local wins). The one reader of the config file -- :func:`find_pdk` and
+    :func:`testbench.load` both resolve their keys from this, so a block's
+    PDK and its PVT axes can never come from different files."""
     config: dict = {}
     for name in (CONFIG_FILENAME, LOCAL_CONFIG_FILENAME):
         candidate = sim_dir / name
@@ -187,7 +190,7 @@ def _is_valid_variant_dir(path: Path, model_lib_rel: str) -> bool:
 def find_pdk(sim_dir: Path | None = None) -> Pdk:
     """Locate a PDK install, or raise :class:`PdkNotFound` / :class:`PdkConfigError`."""
     sim_dir = sim_dir or SIM_DIR
-    config = _load_config(sim_dir)
+    config = load_config(sim_dir)
 
     name = _require_config(config, "name", sim_dir)
     model_lib_rel = _require_config(config, "model_lib", sim_dir)

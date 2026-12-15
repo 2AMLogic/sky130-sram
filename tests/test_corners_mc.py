@@ -20,7 +20,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / "sim"))
 
-from harness import corners, montecarlo, runner
+from harness import corners, montecarlo, report, runner
 from harness import pdk as pdk_mod
 from harness.corners import Corner, PvtPoint, build_grid, resolve_corners
 from harness.pdk import Pdk, PdkConfigError, PdkNotFound
@@ -83,8 +83,38 @@ def committed_config() -> dict:
     return json.loads(PDK_JSON.read_text())
 
 
-def write_experiment(root: Path, **manifest) -> Testbench:
-    """A loaded Testbench (real manifest loader) over :data:`FRAGMENT`."""
+#: The manifest keys that name the PVT axes.
+PVT_KEYS = ("nominal_supply_v", "supply_tolerance", "temperatures_c")
+
+
+def off_default_config() -> dict:
+    """The committed config with every PVT axis moved off the generic
+    ``corners.DEFAULT_*`` literal, so a fallback to the literal is tellable
+    from a read of the config. The rails are exact to two decimals (1.14 /
+    1.20 / 1.26 V) so the conformance report names them unambiguously."""
+    return {
+        **committed_config(),
+        "nominal_supply_v": 1.2,
+        "supply_tolerance": 0.05,
+        "temperatures_c": [0, 30, 90],
+    }
+
+
+def write_sim_config(root: Path, config: dict) -> Path:
+    """A temporary ``sim/`` directory whose ``pdk.json`` is ``config``."""
+    root.mkdir(parents=True, exist_ok=True)
+    (root / "pdk.json").write_text(json.dumps(config))
+    return root
+
+
+def write_experiment(
+    root: Path, sim_dir: Path | None = None, omit: tuple[str, ...] = (), **manifest
+) -> Testbench:
+    """A loaded Testbench (real manifest loader) over :data:`FRAGMENT`.
+
+    ``omit`` drops those keys from the manifest, so each falls back to the
+    block config in ``sim_dir`` (the committed ``sim/`` when ``None``).
+    """
     root.mkdir(parents=True, exist_ok=True)
     body = {
         "name": "fixture",
@@ -94,9 +124,11 @@ def write_experiment(root: Path, **manifest) -> Testbench:
         "checks": {"i_d": {"min": 0}},
     }
     body.update(manifest)
+    for key in omit:
+        body.pop(key, None)
     (root / "tb.json").write_text(json.dumps(body))
     (root / "frag.spice").write_text(FRAGMENT)
-    return load(root)
+    return load(root, sim_dir=sim_dir)
 
 
 def write_pdk(root: Path) -> Pdk:
@@ -244,6 +276,162 @@ class ConfiguredAxesTest(TestCase):
             corners.supply_points(axes.nominal_supply_v, axes.supply_tolerance),
             [1.14, 1.2, 1.26],
         )
+
+
+class ConfiguredManifestPvtTest(TestCase):
+    """An omitted PVT key follows the block's ``sim/pdk.json``, never the
+    generic literal, and the mandated matrix is judged against that config."""
+
+    def setUp(self):
+        super().setUp()
+        self.axes = corners.pvt_axes(off_default_config())
+        self.sim = write_sim_config(self.tmp / "sim", off_default_config())
+
+    def configured_grid(self):
+        return build_grid(
+            resolve_corners(["tt", "ff", "ss"]),
+            self.axes.temperatures_c,
+            corners.supply_points(self.axes.nominal_supply_v, self.axes.supply_tolerance),
+        )
+
+    def test_omitted_keys_follow_the_block_config(self):
+        for key in PVT_KEYS:
+            with self.subTest(omitted=key):
+                tb = write_experiment(self.tmp / f"omit-{key}", sim_dir=self.sim, omit=(key,))
+                self.assertEqual(getattr(tb, key), getattr(self.axes, key))
+        tb = write_experiment(self.tmp / "omit-all", sim_dir=self.sim, omit=PVT_KEYS)
+        self.assertEqual(
+            (tb.nominal_supply_v, tb.supply_tolerance, tb.temperatures_c),
+            (1.2, 0.05, (0.0, 30.0, 90.0)),
+        )
+        self.assertEqual(tb.mandated_axes, self.axes)
+        deck = runner.compose_deck(
+            tb, self.pdk, PvtPoint(corner=corners.CORNERS["tt"], temp_c=30.0, vdd=1.26)
+        )
+        self.assertIn(".param vdd_val=1.26", deck)
+        self.assertIn(".param vdd_nom=1.2", deck)
+        self.assertIn(".temp 30.0", deck)
+
+    def test_explicit_manifest_values_still_win(self):
+        tb = write_experiment(
+            self.tmp / "explicit",
+            sim_dir=self.sim,
+            nominal_supply_v=1.5,
+            supply_tolerance=0.1,
+            temperatures_c=[-40, 27],
+        )
+        self.assertEqual(
+            (tb.nominal_supply_v, tb.supply_tolerance, tb.temperatures_c),
+            (1.5, 0.1, (-40.0, 27.0)),
+        )
+        mixed = write_experiment(
+            self.tmp / "mixed", sim_dir=self.sim, nominal_supply_v=1.5, omit=("supply_tolerance",)
+        )
+        self.assertEqual(
+            (mixed.nominal_supply_v, mixed.supply_tolerance, mixed.temperatures_c),
+            (1.5, 0.05, (-40.0, 27.0, 125.0)),
+        )
+
+    def test_an_invalid_explicit_value_is_refused_not_replaced_by_the_config(self):
+        for key, value in (
+            ("nominal_supply_v", 0),
+            ("nominal_supply_v", True),
+            ("supply_tolerance", 1),
+            ("temperatures_c", []),
+            ("temperatures_c", "27"),
+        ):
+            with self.subTest(key=key, value=value):
+                self.assertRefused(
+                    ValueError,
+                    f"'{key}'",
+                    write_experiment,
+                    self.tmp / f"bad-{key}-{type(value).__name__}",
+                    sim_dir=self.sim,
+                    **{key: value},
+                )
+
+    def test_a_config_missing_an_axis_is_refused_at_load(self):
+        config = off_default_config()
+        del config["supply_tolerance"]
+        sim = write_sim_config(self.tmp / "no-tolerance", config)
+        self.assertRefused(
+            ValueError,
+            "supply_tolerance",
+            write_experiment,
+            self.tmp / "x",
+            sim_dir=sim,
+            omit=("supply_tolerance",),
+        )
+
+    def test_matrix_conformance_judges_against_the_block_config(self):
+        tb = write_experiment(self.tmp / "omit-all", sim_dir=self.sim, omit=PVT_KEYS)
+        full = self.configured_grid()
+        self.assertEqual(len(full), 3 * 3 * 3)
+        conformance = report.matrix_conformance(tb, full)
+        self.assertTrue(conformance["full"])
+        self.assertEqual(conformance["missing"], [])
+        self.assertEqual(conformance["coverage"]["complete"], True)
+
+        generic = build_grid(
+            resolve_corners(["tt", "ff", "ss"]),
+            corners.DEFAULT_TEMPERATURES_C,
+            corners.supply_points(),
+        )
+        conformance = report.matrix_conformance(tb, generic)
+        self.assertFalse(conformance["full"])
+        self.assertIn("temperature: missing 0 C, 30 C, 90 C", conformance["missing"])
+        self.assertIn("supply: missing 1.14 V, 1.20 V, 1.26 V", conformance["missing"])
+
+    def test_a_grid_missing_a_configured_point_is_incomplete(self):
+        tb = write_experiment(self.tmp / "omit-all", sim_dir=self.sim, omit=PVT_KEYS)
+        hole = [
+            p
+            for p in self.configured_grid()
+            if (p.corner.name, p.temp_c, p.vdd) != ("ff", 30.0, 1.2)
+        ]
+        conformance = report.matrix_conformance(tb, hole)
+        self.assertFalse(conformance["full"])
+        self.assertEqual(len(conformance["missing"]), 1)
+        self.assertIn("tuples: 1 of 27", conformance["missing"][0])
+        self.assertIn("ff/30 C/1.20 V", conformance["missing"][0])
+        self.assertEqual(conformance["coverage"]["absent"], 1)
+
+    def test_an_explicit_narrower_manifest_is_a_subset_of_the_configured_matrix(self):
+        tb = write_experiment(self.tmp / "narrow", sim_dir=self.sim, temperatures_c=[30])
+        self.assertEqual(tb.temperatures_c, (30.0,))
+        self.assertEqual(tb.mandated_axes, self.axes)
+        grid = build_grid(
+            resolve_corners(["tt", "ff", "ss"]),
+            tb.temperatures_c,
+            corners.supply_points(tb.nominal_supply_v, tb.supply_tolerance),
+        )
+        conformance = report.matrix_conformance(tb, grid)
+        self.assertFalse(conformance["full"])
+        self.assertIn("temperature: missing 0 C, 90 C", conformance["missing"])
+        self.assertNotIn(
+            "supply: missing 1.14 V, 1.20 V, 1.26 V", conformance["missing"]
+        )
+
+    def test_the_committed_config_is_the_default(self):
+        axes = corners.pvt_axes(committed_config())
+        tb = write_experiment(self.tmp / "committed", omit=PVT_KEYS)
+        self.assertEqual(tb.mandated_axes, axes)
+        self.assertEqual(
+            (tb.nominal_supply_v, tb.supply_tolerance, tb.temperatures_c),
+            (axes.nominal_supply_v, axes.supply_tolerance, axes.temperatures_c),
+        )
+
+    def test_a_hand_built_testbench_mandates_its_own_axes(self):
+        tb = Testbench(
+            directory=self.tb.directory,
+            name="hand-built",
+            netlist=self.tb.netlist,
+            nominal_supply_v=1.2,
+            supply_tolerance=0.05,
+            temperatures_c=(0, 30, 90),
+        )
+        self.assertEqual(tb.mandated_axes, self.axes)
+        self.assertTrue(report.matrix_conformance(tb, self.configured_grid())["full"])
 
 
 class PvtDeckTest(TestCase):
