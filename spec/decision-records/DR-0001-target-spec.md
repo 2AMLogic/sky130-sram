@@ -122,14 +122,29 @@ from address capture. The public analytical data provide no matched
 
 ### Power evidence
 
-The published clock internal-power entries do not isolate read and write
+The OpenRAM clock internal-power entries do not isolate read and write
 accesses, and AUCOHL's mixed workload does not report separate per-access
 energies. The 15 pJ read and 30 pJ full-mask write bounds are design budgets
 pending separate standby-subtracted measurements under the spec's
-alternating-data workload at condition A. The [published datasheet](https://github.com/VLSIDA/sky130_sram_macros/blob/965df150c754fe2b3f93a0bd1f9883eb114279b2/sky130_sram_1kbyte_1rw1r_32x256_8/sky130_sram_1kbyte_1rw1r_32x256_8.html)
-gives 5.29 µA as an analytical standby value for a 1RW1R macro with both
-ports disabled (`csb0 = csb1 = 1`). This macro's 5 µA target is for a 1RW
-macro with its single port disabled.
+alternating-data workload at condition A.
+
+The Efabless EF_SRAM_1024x32 is a 4 KiB, single-port SKY130 reference.
+At TT, 25 °C and 1.8 V, its datasheet specifies 23.120 nA (0.02312 µA)
+with `EN` low and both power switches on. The separate 19 µA standby
+entry includes switching inputs. The leakage entry is the relevant comparison
+for our deselected macro with static inputs. The datasheet leaves the stored
+pattern unspecified. The 5.29 µA figure for the 1 KiB VLSIDA macro is an
+analytical value for a **dual-port** 1RW1R with both ports disabled.
+[Efabless DC specifications](https://github.com/efabless/EF_SRAM_1024x32/blob/a86a61eb81de4f2511a6c85665e8d5b87d09b6a6/README.md#dc-specifications) · [VLSIDA analytical datasheet](https://github.com/VLSIDA/sky130_sram_macros/blob/965df150c754fe2b3f93a0bd1f9883eb114279b2/sky130_sram_1kbyte_1rw1r_32x256_8/sky130_sram_1kbyte_1rw1r_32x256_8.html)
+
+We retain issue #1's 5 µA typical ceiling for a 100 MHz working memory.
+At 1.8 V this allocates 9 µW per powered bank. At the ceiling, the static
+energy for one 10 ns idle cycle between accesses is 0.09 pJ, or 0.6 % of
+the 15 pJ read budget. An integrator keeping the same bank idle for 1 ms
+must budget 9 nJ, about 216 times the 0.0416 nJ implied by Efabless's
+specified current. An integrator with less than 9 µW per bank available
+for retention needs the post-layout standby measurement, including the
+stored pattern and pin levels, to establish whether this macro fits.
 
 ### The PDK's SRAM primitives
 
