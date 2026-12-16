@@ -828,6 +828,15 @@ class SaOffsetTest(GraderTestCase):
         self.assertAlmostEqual(grade.value, 0.008, delta=EXACT)
         self.assertFalse(grade.passed)
 
+    def test_a_non_monotone_output_inside_the_bracket_fails_the_measurement(self):
+        samples = [(-0.020, -1.2), (-0.001, -0.05), (0.000, 0.02), (0.009, -0.03), (0.020, 1.2)]
+        grade = graders.sa_offset(samples, resolve_v=0.5, max_abs_v=0.005)
+        self.assertIsNone(grade.value)
+        self.assertFalse(grade.passed)
+        self.assertIn("changes sign 3 times", grade.reason)
+        self.assertEqual(grade.detail["decisions"], "0???1")
+        self.assertNotIn("crossing_segment_v", grade.detail)
+
     def test_a_negative_offset_keeps_its_sign(self):
         grade = graders.sa_offset(offset_sweep(-0.006), resolve_v=0.5, max_abs_v=0.01)
         self.assertAlmostEqual(grade.value, -0.006, delta=EXACT)

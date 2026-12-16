@@ -102,11 +102,16 @@ Sense-amplifier offset (``sa_offset``, V)
   side that rises for a positive input. Decision rule: the amplifier decides
   1 when ``vout >= resolve_v``, 0 when ``vout <= -resolve_v``, and nothing in
   between. The sweep must decide 0, then (optionally) nothing, then 1; the
-  input-referred offset is where ``vout`` crosses zero, interpolated between
-  the last 0 and the first 1 (``detail["bracket_v"]``, whose width is the
-  resolution: with both samples saturated it is the bracket's midpoint). A
-  positive offset means every input below it reads 0. The bound is on the
-  offset's magnitude, ``max_abs_v``.
+  input-referred offset is where ``vout`` crosses zero. The decisions only
+  bracket it: ``detail["bracket_v"]`` is ``[last 0, first 1]``. The crossing
+  is then located on the sampled segments inside that bracket, interpolating
+  linearly on the one segment where ``vout`` changes sign, so unresolved
+  samples between the decisions are never skipped;
+  ``detail["crossing_segment_v"]`` is that segment's ``[vin_lo, vin_hi]`` and
+  its width is the resolution. A bracket whose samples change sign more than
+  once (a non-monotone ``vout``) has no single offset and is a failed
+  measurement. A positive offset means every input below it reads 0. The
+  bound is on the offset's magnitude, ``max_abs_v``.
 
 Clock-to-response timing (``read_timing`` and ``write_timing``, s)
   Both measure from the active clock crossing (``clock_signal`` at
@@ -908,7 +913,23 @@ def sa_offset(
         )
     # The decisions only bracket the crossing; locate it on the sampled
     # segments inside the bracket, so unresolved samples are not skipped.
-    segment = next(i for i in range(last_zero, first_one) if rows[i][1] < 0.0 <= rows[i + 1][1])
+    changes = [
+        i for i in range(last_zero, first_one) if (rows[i][1] < 0.0) != (rows[i + 1][1] < 0.0)
+    ]
+    if len(changes) != 1:
+        return _finish(
+            "sa_offset",
+            None,
+            "V",
+            bound,
+            reason=(
+                f"the output differential changes sign {len(changes)} times inside the decision "
+                f"bracket {_num(rows[last_zero][0])} V .. {_num(rows[first_one][0])} V "
+                f"(decisions {decisions}): one offset is not defined"
+            ),
+            detail=detail,
+        )
+    segment = changes[0]
     (x0, y0), (x1, y1) = rows[segment], rows[segment + 1]
     offset = x0 + (x1 - x0) * (0.0 - y0) / (y1 - y0)
     detail["bracket_v"] = [rows[last_zero][0], rows[first_one][0]]
