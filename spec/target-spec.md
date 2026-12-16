@@ -100,8 +100,11 @@ verbatim into `README.md`; keep the two tables identical row for row.
   each of three parameters, each scaled by 1/√(W·L): threshold voltage
   (`vth0_slope` = 3.356 mV·µm), subthreshold offset (`voff`) and oxide
   thickness (`toxe`). The PDK's `pfet_01v8` mismatch file also carries
-  `toxe` and `nfactor` slopes next to `vth0` (`sw_mm_vth0` = 5.856 mV·µm); the
-  active PMOS term set is confirmed by a one-device `showmod` probe before the
+  `toxe` and `nfactor` slopes next to `vth0`. Every `pfet_01v8` bin at
+  L < 0.2 µm, which includes this macro's L = 0.15 µm pull-ups and latch
+  devices, binds `vth0_slope1` = 7.356 mV·µm; `vth0_slope` = 5.856 mV·µm binds
+  only the long-channel bins. (`nfet_01v8` binds `vth0_slope` = 3.356 mV·µm at
+  every geometry.) The active PMOS term set is confirmed by a one-device `showmod` probe before the
   first statistical record. The deck is therefore a **multi-parameter
   local-mismatch model, not a threshold-only one**, and its σ values do not
   map onto a single Vth σ. Every Monte Carlo record names the mismatch

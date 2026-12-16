@@ -93,12 +93,16 @@ def off_default_config() -> dict:
     ``corners.DEFAULT_*`` literal, so a fallback to the literal is tellable
     from a read of the config. The rails are exact to two decimals (1.14 /
     1.20 / 1.26 V) so the conformance report names them unambiguously."""
-    return {
+    config = {
         **committed_config(),
         "nominal_supply_v": 1.2,
         "supply_tolerance": 0.05,
         "temperatures_c": [0, 30, 90],
     }
+    # These fixtures exercise the supply and temperature axes with a 3-process
+    # grid; the pinned process axis is covered against the committed config.
+    config.pop("process_corners", None)
+    return config
 
 
 def write_sim_config(root: Path, config: dict) -> Path:
@@ -274,6 +278,22 @@ class ConfiguredAxesTest(TestCase):
         matrix = report.matrix_conformance(tb, points)
         self.assertFalse(matrix["full"])
         self.assertIn("supply: missing 1.95 V", matrix["missing"])
+
+    def test_27_corner_run_does_not_count_as_the_full_process_axis(self):
+        axes = corners.pvt_axes(committed_config())
+        self.assertEqual(axes.process_corners, ("tt", "ss", "ff", "sf", "fs"))
+        supplies = corners.supply_points(axes.nominal_supply_v, axes.supply_tolerance)
+        points = build_grid(resolve_corners(["tt", "ss", "ff"]), axes.temperatures_c, supplies)
+        self.assertEqual(len(points), 27)
+        matrix = report.matrix_conformance(self.tb, points)
+        self.assertFalse(matrix["full"])
+        self.assertIn("process: missing fs, sf", matrix["missing"])
+
+    def test_process_corners_must_be_names(self):
+        for value in ("tt", [1], [""], ["tt", "tt"]):
+            with self.subTest(value=value):
+                config = {**committed_config(), "process_corners": value}
+                self.assertRaises(corners.PvtConfigError, corners.pvt_axes, config)
 
     def test_a_different_tolerance_changes_the_rails(self):
         config = {

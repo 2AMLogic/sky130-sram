@@ -309,6 +309,9 @@ class PvtAxes:
     nominal_supply_v: float
     supply_tolerance: SupplyTolerance
     temperatures_c: tuple[float, ...]
+    #: Process sections the block's matrix must include, by corner name. Empty
+    #: means the config pins none and only a minimum count is checked.
+    process_corners: tuple[str, ...] = ()
 
 
 def _axis_number(value, where: str, source: str) -> float:
@@ -341,7 +344,8 @@ def parse_supply_tolerance(value: object, source: str) -> SupplyTolerance:
 def pvt_axes(config: Mapping[str, object], source: str = "sim/pdk.json") -> PvtAxes:
     """The PVT axes a block's ``sim/pdk.json`` states: ``nominal_supply_v`` (> 0),
     ``supply_tolerance`` (one fraction or a [lower, upper] pair) and ``temperatures_c``
-    (a non-empty array of numbers).
+    (a non-empty array of numbers). An optional ``process_corners`` array names
+    the process sections the matrix must include.
 
     Every key is required: a block's supply and temperature bounds are its
     specification, so they are read from the config rather than defaulted to
@@ -366,7 +370,17 @@ def pvt_axes(config: Mapping[str, object], source: str = "sim/pdk.json") -> PvtA
         )
     if not temperatures:
         raise PvtConfigError(f"{source}: 'temperatures_c' is empty; give at least one temperature")
+    processes = config.get("process_corners", [])
+    if not isinstance(processes, (list, tuple)) or not all(
+        isinstance(c, str) and c for c in processes
+    ):
+        raise PvtConfigError(
+            f"{source}: 'process_corners' must be a JSON array of corner names"
+        )
+    if len(set(processes)) != len(processes):
+        raise PvtConfigError(f"{source}: 'process_corners' repeats a corner name")
     return PvtAxes(
+        process_corners=tuple(processes),
         nominal_supply_v=nominal,
         supply_tolerance=tolerance,
         temperatures_c=tuple(
