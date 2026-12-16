@@ -174,24 +174,32 @@ stored pattern and pin levels, to establish whether this macro fits.
   pull-up ratio 1. It proves that 0.42 × 0.15 µm standard devices are legal
   under the public rules; it is not a sizing to copy, as the sibling record
   below shows (a ratio-1 cell reads 0.131 V at its worst corner).
-- **Mismatch.** The `tt_mm` deck is not threshold-only. The active
-  `nfet_01v8` model draws independent Gaussians for `vth0`
-  (3.356 mV·µm), `voff` and `toxe`, each scaled by 1/√(W·L); one device at
-  W = 0.42 µm, L = 0.15 µm, 25 °C shows `toxe` 4.148 nm in `tt` against
-  4.045 and 4.170 nm for `tt_mm` seeds 101 and 102, and `voff` −0.2075 V against
-  −0.2119 and −0.2610 V. The PDK's `pfet_01v8` mismatch file adds `toxe` and
-  `nfactor` slopes beside `vth0`. The PMOS threshold slope that binds depends
-  on channel length: `vth0_slope1` = 7.356 mV·µm for every bin at L < 0.2 µm
-  (all 31 such bins, including each L = 0.15 µm bin) and `vth0_slope` =
-  5.856 mV·µm only for the long-channel bins. A one-device probe (`tt_mm`, seed 101, 1.8 V,
-  `pfet_01v8` 1.26/0.15 µm) moves the drain current from 257.863 to
-  249.745 µA when `vth0_slope1` is zeroed and leaves it unchanged when
-  `vth0_slope` is zeroed. This macro's PMOS devices are at L = 0.15 µm, so
-  7.356 mV·µm is the constant in scope. The rest of the active PMOS term
-  set is confirmed by the same one-device probe. No current-factor (`u0`) term is
-  active. Each Monte Carlo record describes the active multi-parameter
-  model and names the mismatch library section selected by its simulation
-  deck.
+- **Mismatch.** At the pinned open_pdks revision, each `<corner>_mm`
+  section in `sky130.lib.spice` includes `corners/<corner>.spice`. Follow
+  its device includes to the corner-specific `__<corner>.pm3.spice` files
+  (via `__<corner>.corner.spice` for PMOS). The `vth0` expression in each
+  numbered `.model` bin selects a coefficient from the device's
+  `__mismatch.corner.spice` file. All five process corners give the same counts.
+
+  | Device | Bins using `vth0_slope` | Bins using `vth0_slope1` |
+  |---|---|---|
+  | `nfet_01v8` | 176 of 180 at 3.356 mV·µm | Bins 2, 155, 164 and 173 at 7.356 mV·µm |
+  | `pfet_01v8` | 72 of 108 at 5.856 mV·µm | 36 at 7.356 mV·µm, including all 24 bins with `lmin` < 0.2 µm and 12 with `lmin` ≥ 0.2 µm |
+
+  A diode-connected 8 × 5 µm NMOS selects bin 2. At `tt_mm`, seed 101,
+  25 °C and 1.8 V, its drain-current magnitude is 261.537 µA with the
+  default coefficients or with `vth0_slope` set to zero. Setting
+  `vth0_slope1` to zero gives 260.921 µA. With the same bias and seed at
+  27 °C, the diode-connected 1.26 × 0.15 µm PMOS gives 257.863 µA with
+  the defaults or with `vth0_slope` set to zero, and 249.745 µA with
+  `vth0_slope1` set to zero.
+
+  The threshold term is one of several local mismatch contributions. The
+  0.42 × 0.15 µm NMOS model also draws independent Gaussians for `toxe`
+  and `voff`. At 25 °C, `toxe` is 4.148 nm in `tt` and 4.045 and 4.170 nm
+  for `tt_mm` seeds 101 and 102. The corresponding `voff` values are
+  −0.2075, −0.2119 and −0.2610 V. The PMOS bins used in the sense-pair
+  estimates below have nonzero `toxe` and `nfactor` slopes as well.
 - **Rules.** The `klt` sky130 deck at the installed build enforces 154 rules
   and lists 347 it does not (among them `difftap.2` to `difftap.11`,
   `nsdm.2` to `nsdm.6`, `poly.3` to `poly.7`, `licon.2`, `licon.4`, the
@@ -284,23 +292,24 @@ reads from a README's `## Target specification (...)` table.
   to two steps. The sibling's recorded write trip never falls below 0.203 V
   against a driver low level near ground, so the bound is a floor against a
   failed or marginal write, not a design point.
-- **Sense-amplifier offset.** With the pinned Pelgrom constants
-  (`√2 · A_Vt / √(W·L)`; 3.356 mV·µm NMOS, 7.356 mV·µm PMOS at L = 0.15 µm),
-  the threshold difference of two 2.0 × 0.15 µm devices has a calculated
-  standard deviation of 8.7 mV (NMOS) or 19.0 mV (PMOS). At 4.0 × 0.3 µm
-  the estimates are 4.3 and 9.5 mV. These threshold-only hand estimates cover
-  one contribution to latch offset (the deck also varies `voff` and `toxe`).
-  The σ ≤ 15 mV bound at nominal (stretch 10 mV) is kept as a **latch**
-  budget, not a prediction, and the corrected figures constrain the design
-  rather than the bound. The 2.0 × 0.15 µm PMOS pair already exceeds 15 mV on
-  threshold alone, so it cannot meet the row. A PMOS input pair needs about
-  4.0 × 0.3 µm (9.5 mV, leaving about 11.6 mV in quadrature for the other
-  terms); the 10 mV stretch is reachable with a PMOS pair only at a still
-  larger area. An NMOS input pair meets both at 2.0 × 0.15 µm on threshold
-  alone. The bound is not relaxed. Each polarity must deliver at least
-  100 mV at sense enable at all 45 PVT corners. The signed offset window uses
-  the smaller of the delivered signal and 100 mV in each direction (60 mV
-  for stretch). Grade the distance from the signed mean to each endpoint
+- **Sense-amplifier offset.** For two matched, independently varying input
+  devices, the estimated standard deviation of their threshold difference is
+  `√2 · A_Vt / √(W·L)`. The 2.0 × 0.15 µm and 4.0 × 0.30 µm examples
+  select bins 35 and 24 respectively in each device model. Both bins use
+  3.356 mV·µm for NMOS and 7.356 mV·µm for PMOS. The smaller pair gives
+  8.7 mV (NMOS) or 19.0 mV (PMOS). The larger pair gives 4.3 or 9.5 mV,
+  respectively.
+
+  The nominal latch σ budget is 15 mV, with a 10 mV stretch. If the PMOS
+  threshold difference appears one-for-one at the latch input, 19.0 mV
+  already exceeds the nominal budget. At 9.5 mV the remaining rms allowance
+  for independent input-referred terms is `√(15² − 9.5²)` ≈ 11.6 mV,
+  or `√(10² − 9.5²)` ≈ 3.1 mV for stretch. Final sizing depends on the
+  measured offset distribution of the complete latch. Each polarity must
+  deliver at least 100 mV at sense enable at all 45 PVT corners.
+  The signed offset window uses the smaller of the delivered signal and
+  100 mV in each direction (60 mV for stretch). Grade the distance from
+  the signed mean to each endpoint
   with the per-corner 6σ confidence gate. A bias toward either output consumes margin.
 - **Read energy ≤ 15 pJ, write energy ≤ 30 pJ.** Assume 65 fF per bitline
   (128 contacted drains at about 0.35 fF each plus wire capacitance) and

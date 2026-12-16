@@ -94,22 +94,19 @@ verbatim into `README.md`; keep the two tables identical row for row.
   for the bitcell and for the periphery. The PDK's `special_*` SRAM devices
   are not used ([`DR-0001`](decision-records/DR-0001-target-spec.md), "PDK
   device and metal choices").
-- **Mismatch model**: the `*_mm` sections of the PDK's combined ngspice
-  library (`MC_MM_SWITCH = 1`, `MC_PR_SWITCH = 0`). At the pinned commit the
-  active `sky130_fd_pr__nfet_01v8` model draws an independent Gaussian for
-  each of three parameters, each scaled by 1/√(W·L): threshold voltage
-  (`vth0_slope` = 3.356 mV·µm), subthreshold offset (`voff`) and oxide
-  thickness (`toxe`). The PDK's `pfet_01v8` mismatch file also carries
-  `toxe` and `nfactor` slopes next to `vth0`. Every `pfet_01v8` bin at
-  L < 0.2 µm, which includes this macro's L = 0.15 µm pull-ups and latch
-  devices, binds `vth0_slope1` = 7.356 mV·µm; `vth0_slope` = 5.856 mV·µm binds
-  only the long-channel bins. (`nfet_01v8` binds `vth0_slope` = 3.356 mV·µm at
-  every geometry.) The active PMOS term set is confirmed by a one-device `showmod` probe before the
-  first statistical record. The deck is therefore a **multi-parameter
-  local-mismatch model, not a threshold-only one**, and its σ values do not
-  map onto a single Vth σ. Every Monte Carlo record names the mismatch
-  library section selected by its simulation deck, the PDK revision and
-  the seed. Identify the evidence as simulated draws from that model.
+- **Mismatch model**: the `*_mm` sections of the pinned ngspice library
+  enable local mismatch (`MC_MM_SWITCH = 1`, `MC_PR_SWITCH = 0`). For a
+  given W and L, read the threshold coefficient from the `vth0` expression
+  in the geometry bin selected by that process corner. For the candidate
+  bitcell and the two sense-pair examples in DR-0001, it is 3.356 mV·µm
+  for NMOS and 7.356 mV·µm for PMOS. Four NMOS bins use 7.356 mV·µm,
+  and 72 PMOS bins use 5.856 mV·µm. The NMOS model also varies `voff` and `toxe`.
+  At the example PMOS geometries it also varies `toxe` and `nfactor`.
+  Confirm the active terms for the chosen geometry with a one-device
+  `showmod` probe before the first statistical record. Every Monte Carlo
+  record describes the active mismatch model and identifies the simulated
+  library section, PDK revision and seed.
+  [Model files and bin counts in DR-0001](decision-records/DR-0001-target-spec.md#the-pdks-sram-primitives)
 - **Rules**: the standard `sky130_fd_pr` design rules as the `klt` curated
   sky130 deck enforces them (154 rules at deck content hash
   `sha256:4c9f613f8c991fb5bac882b4db0ee4a22cb6b8a6b8c93bc7e7869c2c8ceefc7a`,
