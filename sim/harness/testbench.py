@@ -80,6 +80,13 @@ offending value:
                        experiments declare ``evidence.record_kind =
                        "characterization"`` with ``data_provenance``
 
+PVT AXES omitted from a manifest take their values from ``sim/pdk.json``
+with any ``pdk.local.json`` overrides. Explicit manifest values are
+validated and take precedence. ``load`` captures the axes from ``sim/pdk.json``
+alone as ``Testbench.mandated_axes``. :func:`report.matrix_conformance`
+uses those axes to judge a run's coverage. An invalid axis or a missing
+required axis is reported at load time before any file is frozen.
+
 TOP-LEVEL KEYS are closed (:data:`MANIFEST_KEYS`): an unknown key such as
 ``temperaturs_c`` is rejected at load with the manifest path, the unknown
 fields and the supported keys. A block that deliberately extends the loader
@@ -111,7 +118,10 @@ from .corners import (
     DEFAULT_NOMINAL_SUPPLY_V,
     DEFAULT_SUPPLY_TOLERANCE,
     DEFAULT_TEMPERATURES_C,
+    PvtAxes,
+    pvt_axes,
 )
+from .pdk import CONFIG_FILENAME, LOCAL_CONFIG_FILENAME, PdkConfigError, SIM_DIR, read_config
 from .strict_json import no_duplicate_keys
 
 MANIFEST_NAME = "tb.json"
@@ -441,6 +451,13 @@ def valid_netlist_provenance(value: str) -> bool:
     )
 
 
+def _read_pvt_config(path: Path) -> dict:
+    try:
+        return read_config(path)
+    except PdkConfigError as exc:
+        raise ValueError(str(exc)) from exc
+
+
 @dataclass
 class Testbench:
     directory: Path
@@ -470,6 +487,16 @@ class Testbench:
     #: then. When set, composed decks include ``frozen_netlist``.
     frozen_netlist: Path | None = field(default=None, repr=False, compare=False)
     frozen_manifest: Path | None = field(default=None, repr=False, compare=False)
+    #: The mandated PVT matrix: the block config's axes (``corners.pvt_axes``
+    #: of the ``sim/pdk.json`` the manifest was loaded against), captured
+    #: once at construction. Direct callers can supply a block mandate.
+    #: Otherwise the harness's own ``sim/pdk.json`` supplies it.
+    mandated_axes: PvtAxes | None = None
+
+    def __post_init__(self) -> None:
+        if self.mandated_axes is None:
+            path = SIM_DIR / CONFIG_FILENAME
+            self.mandated_axes = pvt_axes(_read_pvt_config(path), str(path))
 
     @property
     def experiment(self) -> str:
@@ -566,30 +593,37 @@ def _reject_constant(name: str):
     raise ValueError(f"non-finite JSON constant {name} is not allowed")
 
 
-def _pvt_axes(manifest: dict, path: Path) -> tuple[float, float, tuple[float, ...]]:
-    nominal = _finite_number(
-        manifest.get("nominal_supply_v", DEFAULT_NOMINAL_SUPPLY_V), "'nominal_supply_v'", path
-    )
-    if nominal <= 0:
-        raise ValueError(f"{path}: 'nominal_supply_v' must be > 0, got {nominal!r}")
-    tol = _finite_number(
-        manifest.get("supply_tolerance", DEFAULT_SUPPLY_TOLERANCE), "'supply_tolerance'", path
-    )
-    if not 0 <= tol < 1:
-        raise ValueError(
-            f"{path}: 'supply_tolerance' must satisfy 0 <= tolerance < 1 "
-            f"(a fraction, e.g. 0.1 for +/-10%), got {tol!r}"
+def _pvt_axes(manifest: dict, path: Path, axes: PvtAxes) -> tuple[float, float, tuple[float, ...]]:
+    """The manifest's nominal supply, tolerance and temperatures: each as the
+    manifest states it (validated, naming ``path``), else as the block config
+    states it (``axes``)."""
+    nominal = axes.nominal_supply_v
+    if "nominal_supply_v" in manifest:
+        nominal = _finite_number(manifest["nominal_supply_v"], "'nominal_supply_v'", path)
+        if nominal <= 0:
+            raise ValueError(f"{path}: 'nominal_supply_v' must be > 0, got {nominal!r}")
+    tol = axes.supply_tolerance
+    if "supply_tolerance" in manifest:
+        tol = _finite_number(manifest["supply_tolerance"], "'supply_tolerance'", path)
+        if not 0 <= tol < 1:
+            raise ValueError(
+                f"{path}: 'supply_tolerance' must satisfy 0 <= tolerance < 1 "
+                f"(a fraction, e.g. 0.1 for +/-10%), got {tol!r}"
+            )
+    temps = axes.temperatures_c
+    if "temperatures_c" in manifest:
+        stated = manifest["temperatures_c"]
+        if not isinstance(stated, (list, tuple)):
+            raise ValueError(
+                f"{path}: 'temperatures_c' must be a JSON array of numbers, "
+                f"got {type(stated).__name__}"
+            )
+        if not stated:
+            raise ValueError(f"{path}: 'temperatures_c' is empty; give at least one temperature")
+        temps = tuple(
+            _finite_number(t, f"'temperatures_c'[{i}]", path) for i, t in enumerate(stated)
         )
-    temps = manifest.get("temperatures_c", DEFAULT_TEMPERATURES_C)
-    if not isinstance(temps, (list, tuple)):
-        raise ValueError(
-            f"{path}: 'temperatures_c' must be a JSON array of numbers, got {type(temps).__name__}"
-        )
-    if not temps:
-        raise ValueError(f"{path}: 'temperatures_c' is empty; give at least one temperature")
-    return nominal, tol, tuple(
-        _finite_number(t, f"'temperatures_c'[{i}]", path) for i, t in enumerate(temps)
-    )
+    return nominal, tol, temps
 
 
 def _validate_checks(checks: dict[str, dict], measure: dict[str, str], path: Path) -> None:
@@ -726,7 +760,9 @@ def _check_manifest_keys(manifest: dict, path: Path, extra_keys: tuple[str, ...]
         )
 
 
-def load(directory: str | Path, extra_keys: tuple[str, ...] = ()) -> Testbench:
+def load(
+    directory: str | Path, extra_keys: tuple[str, ...] = (), sim_dir: str | Path | None = None
+) -> Testbench:
     """Load a testbench manifest into a :class:`Testbench`.
 
     Unknown top-level manifest keys are rejected; ``extra_keys`` lets a block
@@ -734,6 +770,12 @@ def load(directory: str | Path, extra_keys: tuple[str, ...] = ()) -> Testbench:
 
     Accepts the experiment directory (``sim/<slug>/``), its ``testbench/``
     subdirectory, or the ``tb.json`` path itself.
+
+    ``sim_dir`` selects the block's ``sim/`` directory and defaults to this
+    harness's own. ``pdk.json`` defines the mandated matrix. With
+    ``pdk.local.json`` overrides applied, it also supplies any PVT axes the
+    manifest omits. An invalid axis or a missing required axis raises
+    ``ValueError`` naming it.
     """
     directory = Path(directory).resolve()
     if directory.is_file() and directory.name == MANIFEST_NAME:
@@ -759,7 +801,18 @@ def load(directory: str | Path, extra_keys: tuple[str, ...] = ()) -> Testbench:
     if not isinstance(manifest, dict):
         raise ValueError(f"{manifest_path}: manifest must be a JSON object")
     _check_manifest_keys(manifest, manifest_path, tuple(extra_keys))
-    nominal_supply_v, supply_tolerance, temperatures_c = _pvt_axes(manifest, manifest_path)
+    sim_dir = Path(sim_dir) if sim_dir is not None else SIM_DIR
+    block_path = sim_dir / CONFIG_FILENAME
+    block_config = _read_pvt_config(block_path)
+    mandated_axes = pvt_axes(block_config, str(block_path))
+    local_path = sim_dir / LOCAL_CONFIG_FILENAME
+    local_config = _read_pvt_config(local_path)
+    run_axes = (
+        pvt_axes(block_config | local_config, str(local_path)) if local_config else mandated_axes
+    )
+    nominal_supply_v, supply_tolerance, temperatures_c = _pvt_axes(
+        manifest, manifest_path, run_axes
+    )
     params = _manifest_params(manifest, manifest_path)
     analyses = _manifest_string_array(manifest, manifest_path, "analyses", ("op",), False)
     options = _manifest_string_array(manifest, manifest_path, "options", (), True)
@@ -836,6 +889,7 @@ def load(directory: str | Path, extra_keys: tuple[str, ...] = ()) -> Testbench:
         evidence=extensions,
         manifest_bytes=manifest_bytes,
         netlist_bytes=netlist_bytes,
+        mandated_axes=mandated_axes,
     )
     validate_netlist(tb)
     return tb
