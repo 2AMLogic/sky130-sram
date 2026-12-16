@@ -113,9 +113,10 @@ stderr and exits 1. A recorded run still writes its error record first.
   `temperatures_c` (the PVT axes) and a `monte_carlo` object (`corner`,
   `temperature_c`, `min_samples`, `base_seed`) — so a ratified bound is a
   config edit; every one of them is required and validated, and none has a
-  default in the code.
-- `sim/pdk.local.json` — optional, git-ignored, same shape, overrides
-  `pdk.json` per-machine.
+  default in the code. `testbench.load()` captures the axes from
+  `pdk.json` as the mandated matrix for `report.matrix_conformance()`.
+- `sim/pdk.local.json` — optional per-machine overrides for PDK discovery
+  and for requested PVT axes omitted from the manifest.
 - `sim/toolchain.json` — optional. `{"pdk_version": "...",
   "ngspice_min_major": N, "python_min": "3.11"}`. Absent means "nothing
   pinned" (reported, not a failure), as does a file holding only
@@ -137,7 +138,10 @@ stderr and exits 1. A recorded run still writes its error record first.
   `supply_tolerance` a symmetric fraction or a pair of lower and upper
   fractions, each with 0 <= tol < 1; `temperatures_c` a
   non-empty array of finite numbers; every `checks` limit (`min`, `max`,
-  `*_spread_pct`, `*_spread_pct_by_axis` values) a finite number. Booleans,
+  `*_spread_pct`, `*_spread_pct_by_axis` values) a finite number. An omitted
+  `nominal_supply_v` / `supply_tolerance` / `temperatures_c` takes the block
+  config's value, including any local override. An explicit manifest value
+  is validated and takes precedence. Booleans,
   strings, `NaN` and `Infinity` are rejected. A measurement that parses to a
   nonfinite value (e.g. `1e999`) fails its simulation point; the log is kept.
   A `tb.json` that declares the same key twice — at the top level, in a
@@ -257,13 +261,13 @@ selection error) than it did before.
 
 ### Recording a subset of the PVT matrix
 
-The `report.matrix_conformance` check requires at least three process
-corners at −40/25/125 °C and the default lower and upper tolerances, with
-every tuple present. At the 1.80 V nominal supply the rails are 1.62 V,
-1.80 V and 1.95 V.
-The SRAM target spec requires all five process corners for signoff.
-If a recorded run falls short of the generic check, the harness exits 2
-and names the gaps unless the run carries a nonblank justification:
+The harness checks runs against the axes that `testbench.load()` reads from
+the committed `sim/pdk.json`. It requires at least three process corners and
+every combination of process, temperature and supply. The committed axes are
+−40, 25 and 125 °C and 1.62, 1.80 and 1.95 V. The SRAM specification requires
+all five process corners for signoff. A recorded run that falls short of the
+harness check exits 2 and names the missing points unless the caller supplies
+a nonblank justification.
 
 ```
 python3 -m harness.cli run <experiment-slug> --corners tt,ff \

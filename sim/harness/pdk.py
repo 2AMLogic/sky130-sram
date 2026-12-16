@@ -99,7 +99,7 @@ sim/pdk.json; local wins on every key).
 
 
 class PdkConfigError(RuntimeError):
-    """``sim/pdk.json`` is missing a key this module cannot proceed without."""
+    """A PDK configuration file is invalid or missing a required key."""
 
 
 class PdkNotFound(RuntimeError):
@@ -158,17 +158,22 @@ def _expand(path: str) -> Path:
     return Path(os.path.abspath(os.path.expandvars(os.path.expanduser(path))))
 
 
-def _load_config(sim_dir: Path) -> dict:
-    """Merge ``sim/pdk.json`` with ``sim/pdk.local.json`` (local wins)."""
-    config: dict = {}
-    for name in (CONFIG_FILENAME, LOCAL_CONFIG_FILENAME):
-        candidate = sim_dir / name
-        if candidate.is_file():
-            try:
-                config.update(json.loads(candidate.read_text()))
-            except json.JSONDecodeError as exc:  # pragma: no cover - config typo
-                raise PdkConfigError(f"{candidate} is not valid JSON: {exc}") from exc
+def read_config(path: Path) -> dict:
+    """Read one PDK configuration object, or return an empty dict if absent."""
+    if not path.is_file():
+        return {}
+    try:
+        config = json.loads(path.read_text())
+    except json.JSONDecodeError as exc:
+        raise PdkConfigError(f"{path} is not valid JSON: {exc}") from exc
+    if not isinstance(config, dict):
+        raise PdkConfigError(f"{path}: expected a JSON object")
     return config
+
+
+def load_config(sim_dir: Path) -> dict:
+    """Merge ``pdk.json`` and ``pdk.local.json`` for PDK discovery (local wins)."""
+    return read_config(sim_dir / CONFIG_FILENAME) | read_config(sim_dir / LOCAL_CONFIG_FILENAME)
 
 
 def _require_config(config: dict, key: str, path_hint: Path) -> str:
@@ -187,7 +192,7 @@ def _is_valid_variant_dir(path: Path, model_lib_rel: str) -> bool:
 def find_pdk(sim_dir: Path | None = None) -> Pdk:
     """Locate a PDK install, or raise :class:`PdkNotFound` / :class:`PdkConfigError`."""
     sim_dir = sim_dir or SIM_DIR
-    config = _load_config(sim_dir)
+    config = load_config(sim_dir)
 
     name = _require_config(config, "name", sim_dir)
     model_lib_rel = _require_config(config, "model_lib", sim_dir)
