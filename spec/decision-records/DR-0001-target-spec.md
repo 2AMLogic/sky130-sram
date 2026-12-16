@@ -169,11 +169,16 @@ stored pattern and pin levels, to establish whether this macro fits.
   pull-up ratio 1. It proves that 0.42 × 0.15 µm standard devices are legal
   under the public rules; it is not a sizing to copy, as the sibling record
   below shows (a ratio-1 cell reads 0.131 V at its worst corner).
-- **Mismatch.** `sw_mm_vth0` is 3.356 mV·µm for `nfet_01v8` and 5.856 mV·µm
-  for `pfet_01v8`, applied as a threshold shift proportional to
-  1/√(W·L); the current-factor mismatch term in the model file is commented
-  out. Monte Carlo on this PDK is Vth-mismatch Monte Carlo, and every record
-  says so.
+- **Mismatch.** The `tt_mm` deck is not threshold-only. The active
+  `nfet_01v8` model draws independent Gaussians for `vth0`
+  (3.356 mV·µm), `voff` and `toxe`, each scaled by 1/√(W·L); one device at
+  W = 0.42 µm, L = 0.15 µm, 25 °C shows `toxe` 4.148 nm in `tt` against
+  4.045 and 4.170 nm for `tt_mm` seeds 101 and 102, and `voff` −0.2075 V against
+  −0.2119 and −0.2610 V. The PDK's `pfet_01v8` mismatch file adds `toxe` and
+  `nfactor` slopes beside `vth0` (5.856 mV·µm); the active PMOS term set is
+  confirmed by the same one-device probe. No current-factor (`u0`) term is
+  active. Monte Carlo on this PDK is multi-parameter local-mismatch Monte
+  Carlo against this deck, and every record says so.
 - **Rules.** The `klt` sky130 deck at the installed build enforces 154 rules
   and lists 347 it does not (among them `difftap.2` to `difftap.11`,
   `nsdm.2` to `nsdm.6`, `poly.3` to `poly.7`, `licon.2`, `licon.4`, the
@@ -269,7 +274,8 @@ reads from a README's `## Target specification (...)` table.
 - **Sense-amplifier offset.** With the pinned Pelgrom constants, the
   threshold difference of two 2.0 × 0.15 µm devices has a calculated
   standard deviation of 8.7 mV (NMOS) or 15.1 mV (PMOS). At 4.0 × 0.3 µm
-  the estimates are 4.3 and 7.6 mV. These device-pair estimates motivate
+  the estimates are 4.3 and 7.6 mV. These threshold-only hand estimates cover one contribution to latch offset
+  (the deck also varies `voff` and `toxe`) and motivate
   a **latch** σ budget of 15 mV at nominal and a stretch of 10 mV. Each
   polarity must deliver at least 100 mV at sense enable at all 45 PVT
   corners. The signed offset window uses the smaller of the delivered
@@ -468,7 +474,8 @@ empty silicon, reaches the bounding box.
   outcome (the three stability rows and the rules) and a later record fixes
   the widths against this repo's own evidence.
 - **A 256 × 32 array with no column multiplexer.** Not chosen: a 256-cell
-  bitline doubles the capacitance the cell sees, the 256 word lines double
+  bitline doubles the cell-tap contribution to bitline capacitance (total
+  loading is left to extraction), the 256 word lines double
   the decoder's fan-out, and a 32-column core is too narrow for the
   periphery that must sit beside it. Kept as the fallback.
 - **A 64 × 128 array with a 4:1 multiplexer** (`gf180-sram`'s split). Not
@@ -561,7 +568,7 @@ This record deliberately does not decide:
   deck leaves unchecked actually bind on a dense array;
 - **current-factor mismatch**, which the pinned models do not carry; adding
   an assumed term would be a decision record, and until then every Monte
-  Carlo record is labelled Vth-only;
+  Carlo record names the active multi-parameter `tt_mm` deck;
 - **the `klt economy` saturation** on layouts that carry a boundary
   rectangle, filed as `2AMLogic/klayout-tools#9940`;
 - **the energy bounds and the 100 mV sense reference**, to be revisited
