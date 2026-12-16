@@ -42,7 +42,7 @@ from collections import defaultdict
 from pathlib import Path
 
 from . import HARNESS_VERSION, UPSTREAM_PATTERN
-from .corners import DEFAULT_SUPPLY_TOLERANCE, DEFAULT_TEMPERATURES_C
+from .corners import DEFAULT_TEMPERATURES_C, supply_points
 from .evidence import BaseExtensions
 from .pdk import Pdk
 from .runner import PointResult
@@ -542,12 +542,7 @@ def matrix_conformance(tb: Testbench, points) -> dict:
     process = {p.corner.name for p in points}
 
     required_temps = {round(t, 6) for t in DEFAULT_TEMPERATURES_C}
-    nominal = tb.nominal_supply_v
-    required_supplies = {
-        round(nominal * (1.0 - DEFAULT_SUPPLY_TOLERANCE), 6),
-        round(nominal, 6),
-        round(nominal * (1.0 + DEFAULT_SUPPLY_TOLERANCE), 6),
-    }
+    required_supplies = set(supply_points(tb.nominal_supply_v))
 
     missing: list[str] = []
     if not required_temps <= temps:

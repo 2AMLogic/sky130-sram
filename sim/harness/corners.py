@@ -57,8 +57,9 @@ from pathlib import Path
 # requirement explicitly; these are reasonable open-PDK defaults to start
 # from, not a substitute for that statement.
 DEFAULT_TEMPERATURES_C: tuple[float, ...] = (-40.0, 25.0, 125.0)
-DEFAULT_SUPPLY_TOLERANCE: float = 0.10  # +/-10 %
 DEFAULT_NOMINAL_SUPPLY_V: float = 1.8
+SupplyTolerance = float | tuple[float, float]
+DEFAULT_SUPPLY_TOLERANCE: SupplyTolerance = (0.10, 0.15 / DEFAULT_NOMINAL_SUPPLY_V)
 
 #: Device families in the order their ``.lib`` sections are included in the
 #: generated deck (see runner.compose_deck). The generic core sweeps only
@@ -285,16 +286,16 @@ def sabotage(corner_list: list[Corner]) -> list[Corner]:
 
 def supply_points(
     nominal_v: float = DEFAULT_NOMINAL_SUPPLY_V,
-    tolerance: float = DEFAULT_SUPPLY_TOLERANCE,
+    tolerance: SupplyTolerance = DEFAULT_SUPPLY_TOLERANCE,
 ) -> list[float]:
-    """Nominal supply and its +/- tolerance rails, low to high."""
-    if tolerance <= 0:
-        return [round(nominal_v, 6)]
-    return [
-        round(nominal_v * (1.0 - tolerance), 6),
-        round(nominal_v, 6),
-        round(nominal_v * (1.0 + tolerance), 6),
-    ]
+    """Nominal and any nonzero tolerance rails, low to high."""
+    low, high = tolerance if isinstance(tolerance, tuple) else (tolerance, tolerance)
+    points = [round(nominal_v, 6)]
+    if low > 0:
+        points.insert(0, round(nominal_v * (1.0 - low), 6))
+    if high > 0:
+        points.append(round(nominal_v * (1.0 + high), 6))
+    return points
 
 
 class PvtConfigError(ValueError):
@@ -306,7 +307,7 @@ class PvtAxes:
     """The block's supply and temperature axes, as its config states them."""
 
     nominal_supply_v: float
-    supply_tolerance: float
+    supply_tolerance: SupplyTolerance
     temperatures_c: tuple[float, ...]
 
 
@@ -318,9 +319,28 @@ def _axis_number(value, where: str, source: str) -> float:
     return float(value)
 
 
+def parse_supply_tolerance(value: object, source: str) -> SupplyTolerance:
+    """Parse a symmetric fraction or a pair of lower and upper fractions."""
+
+    def fraction(number: object, field: str) -> float:
+        tolerance = _axis_number(number, field, source)
+        if not 0 <= tolerance < 1:
+            raise PvtConfigError(
+                f"{source}: {field} must satisfy 0 <= tolerance < 1, got {tolerance!r}"
+            )
+        return tolerance
+
+    field = "'supply_tolerance'"
+    if isinstance(value, (list, tuple)):
+        if len(value) != 2:
+            raise PvtConfigError(f"{source}: {field} needs two entries: lower and upper fractions")
+        return fraction(value[0], f"{field}[0]"), fraction(value[1], f"{field}[1]")
+    return fraction(value, field)
+
+
 def pvt_axes(config: Mapping[str, object], source: str = "sim/pdk.json") -> PvtAxes:
     """The PVT axes a block's ``sim/pdk.json`` states: ``nominal_supply_v`` (> 0),
-    ``supply_tolerance`` (a fraction, 0 <= tol < 1) and ``temperatures_c``
+    ``supply_tolerance`` (one fraction or a [lower, upper] pair) and ``temperatures_c``
     (a non-empty array of numbers).
 
     Every key is required: a block's supply and temperature bounds are its
@@ -337,12 +357,7 @@ def pvt_axes(config: Mapping[str, object], source: str = "sim/pdk.json") -> PvtA
     nominal = _axis_number(axes["nominal_supply_v"], "'nominal_supply_v'", source)
     if nominal <= 0:
         raise PvtConfigError(f"{source}: 'nominal_supply_v' must be > 0, got {nominal!r}")
-    tolerance = _axis_number(axes["supply_tolerance"], "'supply_tolerance'", source)
-    if not 0 <= tolerance < 1:
-        raise PvtConfigError(
-            f"{source}: 'supply_tolerance' must satisfy 0 <= tolerance < 1 "
-            f"(a fraction, e.g. 0.1 for +/-10%), got {tolerance!r}"
-        )
+    tolerance = parse_supply_tolerance(axes["supply_tolerance"], source)
     temperatures = axes["temperatures_c"]
     if not isinstance(temperatures, (list, tuple)):
         raise PvtConfigError(

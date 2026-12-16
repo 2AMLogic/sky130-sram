@@ -37,7 +37,7 @@ carried decision from a new proposal:
 | Tag | Meaning |
 |---|---|
 | **[DR-0001]** | Carried unchanged from `README.md`'s DRAFT table and ratified here without a numeric change. The rationale is in [`DR-0001`](decision-records/DR-0001-target-spec.md). |
-| **[P]** | Proposed by this spec because the DRAFT table left the row unbounded, with the derivation at the row and in `DR-0001`. Binding once ratified. |
+| **[P]** | Proposed or revised by this spec, with the derivation at the row and in `DR-0001`. Binding once ratified. |
 
 **Row class** decides what evidence a row needs:
 
@@ -62,12 +62,12 @@ verbatim into `README.md`; keep the two tables identical row for row.
 |---|---|---|---|---|---|
 | Organization | 256 words × 32 bits (8,192 bits / 1 KiB), single-port synchronous with a 4-byte write mask; one bank, 128 rows × 64 columns, 2:1 column multiplexer | — | — | `define` | [DR-0001] |
 | Interface | `CLK`, `CSB`, `WEB`, `WMASK[3:0]`, `ADDR[7:0]`, `DIN[31:0]`, `DOUT[31:0]`, `VDD`, `VSS`; each read appears on `DOUT` within `t_AA` of the rising `CLK` edge that samples it, and holds until the next read result | — | — | `define` | [DR-0001] |
-| Supply and temperature | 1.8 V ± 10 % (1.62 / 1.80 / 1.98 V), single `VDD` rail, −40 °C to 125 °C | — | — | `define` | [DR-0001] |
-| PVT corner set | 45 corners: `tt ss ff sf fs` × −40 / 25 / 125 °C × 1.62 / 1.80 / 1.98 V, all reported | — | — | `define` | [P] |
+| Supply and temperature | 1.62–1.95 V (1.80 V nominal), single `VDD` rail, −40 °C to 125 °C | — | — | `define` | [P] |
+| PVT corner set | 45 corners: `tt ss ff sf fs` × −40 / 25 / 125 °C × 1.62 / 1.80 / 1.95 V, all reported | — | — | `define` | [P] |
 | Clock frequency (`f_MAX`) | ≥ 100 MHz (`T_clk` ≤ 10 ns) at every corner, post-layout | ≥ 180 MHz (`T_clk` ≤ 5.56 ns) | `ss` / 125 °C / 1.62 V (predicted) | `pvt` post-layout | [DR-0001] |
 | Access time (`t_AA`) | `CLK` rising to `DOUT` valid ≤ 5.0 ns at every corner, post-layout | ≤ 2.5 ns | `ss` / 125 °C / 1.62 V (predicted) | `pvt` post-layout | [P] |
 | Setup time (`t_su`) | ≤ 0.50 ns for `ADDR`, `DIN`, `CSB`, `WEB`, `WMASK` at every corner | ≤ 0.25 ns | `ss` / 125 °C / 1.62 V (predicted) | `pvt` post-layout | [P] |
-| Hold time (`t_h`) | ≤ 0.10 ns at every corner | ≤ 0 ns | `ff` / −40 °C / 1.98 V (predicted) | `pvt` post-layout | [P] |
+| Hold time (`t_h`) | ≤ 0.10 ns at every corner | ≤ 0 ns | `ff` / −40 °C / 1.95 V (predicted) | `pvt` post-layout | [P] |
 | Hold static noise margin (hold SNM) | > 0 V at every corner; ≥ 6σ under local mismatch at every statistical corner (`N` ≥ 200 draws per corner) | — | `sf` / 125 °C / 1.62 V (predicted) | `stat` | [DR-0001] |
 | Read static noise margin (read SNM) | > 0 V at every corner; ≥ 6σ under local mismatch at every statistical corner (`N` ≥ 200 draws per corner) | — | `sf` / 125 °C / 1.62 V (predicted) | `stat` | [DR-0001] |
 | Write margin | ≥ 50 mV driver-inclusive (`V_trip − V_DRV`) at every corner with a 2.0 ns word-line pulse; ≥ 6σ under local mismatch at every statistical corner (`N` ≥ 200 draws per corner) | — | `fs` / 125 °C / 1.62 V (predicted) | `stat` | [DR-0001] |
@@ -84,11 +84,11 @@ verbatim into `README.md`; keep the two tables identical row for row.
 ### PDK and devices
 
 - **PDK**: `sky130A`, flavour `sky130_fd_pr`, open_pdks commit
-  `f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7`, the pin the 2AM Logic sky130
-  canaries share. The simulation harness selects the model library in
-  `sim/pdk.json` and checks the install revision and ngspice version against
-  `sim/toolchain.json`. Each signoff record identifies the sized source
-  revision, bench and netlist hashes, PDK revision and tool versions.
+  `f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7`, distributed via Ciel and
+  also used by the sky130 SAR ADC canary. The simulation harness selects the
+  model library in `sim/pdk.json` and checks the install revision and ngspice
+  version against `sim/toolchain.json`. Each signoff record identifies the
+  sized source revision, bench and netlist hashes, PDK revision and tool versions.
   Extracted runs also identify the layout and extraction deck used.
 - **Devices**: `sky130_fd_pr__nfet_01v8` and `sky130_fd_pr__pfet_01v8` only,
   for the bitcell and for the periphery. The PDK's `special_*` SRAM devices
@@ -111,9 +111,14 @@ verbatim into `README.md`; keep the two tables identical row for row.
 
 ### Supply, temperature and corners
 
-One `VDD` rail at 1.80 V ± 10 %: **1.62 V, 1.80 V, 1.98 V**. Operating
-temperature **−40 °C to 125 °C**, swept at **−40 °C, 25 °C, 125 °C**. The
-typical point is `tt` / 25 °C / 1.80 V: the PDK's own Liberty nominal
+One `VDD` rail at **1.62–1.95 V**, with signoff points at **1.62 V, 1.80 V
+(nominal), and 1.95 V**. The 1.95 V ceiling is the published gate-source
+and drain-source voltage magnitude limit of both 1.8 V device models.
+The signoff benches must check terminal voltages against the documented
+model ranges, including during switching. See
+[`DR-0001`](decision-records/DR-0001-target-spec.md#c-pdk-device-and-metal-choices).
+Operating temperature is **−40 °C to 125 °C**, swept at **−40 °C, 25 °C,
+125 °C**. The typical point is `tt` / 25 °C / 1.80 V: the PDK's Liberty nominal
 temperature, the temperature the PDK-shipped macros and the SRAM sibling
 repos are characterized at, and the condition the DRAFT table named for its
 leakage row, carried unchanged. The default PVT grid and the nominal
@@ -379,7 +384,7 @@ Process × temperature × supply, fully crossed, no pruning:
 |---|---|
 | Process | `tt`, `ss`, `ff`, `sf`, `fs` (the five MOS sections of the PDK's combined ngspice library) |
 | Temperature | −40 °C, 25 °C, 125 °C |
-| Supply | 1.62 V, 1.80 V, 1.98 V |
+| Supply | 1.62 V, 1.80 V, 1.95 V |
 
 5 × 3 × 3 = **45 corners**. The two skew corners are kept because read
 stability and writability move in opposite directions between them in a 6T
@@ -394,7 +399,7 @@ Local mismatch Monte Carlo on the `*_mm` sections, per statistical row:
 
 - **Process**: all five corners.
 - **Temperature**: −40 °C and 125 °C.
-- **Supply**: 1.62 V and 1.98 V.
+- **Supply**: 1.62 V and 1.95 V.
 
 5 × 2 × 2 = **20 statistical corners** for each of hold SNM, read SNM,
 write margin and sense offset. Run the nominal `tt_mm` / 25 °C / 1.80 V

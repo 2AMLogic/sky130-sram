@@ -61,12 +61,12 @@ matrices; the decisions behind the rows are in
 |---|---|---|---|
 | Organization | 256 words × 32 bits (8,192 bits / 1 KiB), single-port synchronous with a 4-byte write mask; one bank, 128 rows × 64 columns, 2:1 column multiplexer | — | — |
 | Interface | `CLK`, `CSB`, `WEB`, `WMASK[3:0]`, `ADDR[7:0]`, `DIN[31:0]`, `DOUT[31:0]`, `VDD`, `VSS`; each read appears on `DOUT` within `t_AA` of the rising `CLK` edge that samples it, and holds until the next read result | — | — |
-| Supply and temperature | 1.8 V ± 10 % (1.62 / 1.80 / 1.98 V), single `VDD` rail, −40 °C to 125 °C | — | — |
-| PVT corner set | 45 corners: `tt ss ff sf fs` × −40 / 25 / 125 °C × 1.62 / 1.80 / 1.98 V, all reported | — | — |
+| Supply and temperature | 1.62–1.95 V (1.80 V nominal), single `VDD` rail, −40 °C to 125 °C | — | — |
+| PVT corner set | 45 corners: `tt ss ff sf fs` × −40 / 25 / 125 °C × 1.62 / 1.80 / 1.95 V, all reported | — | — |
 | Clock frequency (`f_MAX`) | ≥ 100 MHz (`T_clk` ≤ 10 ns) at every corner, post-layout | ≥ 180 MHz (`T_clk` ≤ 5.56 ns) | `ss` / 125 °C / 1.62 V (predicted) |
 | Access time (`t_AA`) | `CLK` rising to `DOUT` valid ≤ 5.0 ns at every corner, post-layout | ≤ 2.5 ns | `ss` / 125 °C / 1.62 V (predicted) |
 | Setup time (`t_su`) | ≤ 0.50 ns for `ADDR`, `DIN`, `CSB`, `WEB`, `WMASK` at every corner | ≤ 0.25 ns | `ss` / 125 °C / 1.62 V (predicted) |
-| Hold time (`t_h`) | ≤ 0.10 ns at every corner | ≤ 0 ns | `ff` / −40 °C / 1.98 V (predicted) |
+| Hold time (`t_h`) | ≤ 0.10 ns at every corner | ≤ 0 ns | `ff` / −40 °C / 1.95 V (predicted) |
 | Hold static noise margin (hold SNM) | > 0 V at every corner; ≥ 6σ under local mismatch at every statistical corner (`N` ≥ 200 draws per corner) | — | `sf` / 125 °C / 1.62 V (predicted) |
 | Read static noise margin (read SNM) | > 0 V at every corner; ≥ 6σ under local mismatch at every statistical corner (`N` ≥ 200 draws per corner) | — | `sf` / 125 °C / 1.62 V (predicted) |
 | Write margin | ≥ 50 mV driver-inclusive (`V_trip − V_DRV`) at every corner with a 2.0 ns word-line pulse; ≥ 6σ under local mismatch at every statistical corner (`N` ≥ 200 draws per corner) | — | `fs` / 125 °C / 1.62 V (predicted) |

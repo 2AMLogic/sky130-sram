@@ -1,11 +1,9 @@
 """The sky130 corner registry and the ``tt_mm`` mismatch Monte Carlo decks.
 
 Hermetic: the decks are composed against a tiny fixture model library and a
-fixture netlist fragment, so no PDK install and no simulator are needed. The
-thresholds under test are read from the committed ``sim/pdk.json``, never from
-a literal in the harness. One class (:class:`SmokeTest`) does need the real
-sky130A install and ``ngspice``; it skips with an explicit reason when either
-is absent.
+fixture netlist fragment, so no PDK install and no simulator are needed for
+most tests. The install check needs sky130A, and :class:`SmokeTest` also needs
+``ngspice``. They skip with a reason when the prerequisites are absent.
 """
 
 from __future__ import annotations
@@ -20,7 +18,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / "sim"))
 
-from harness import corners, montecarlo, runner
+from harness import corners, montecarlo, report, runner, toolchain
 from harness import pdk as pdk_mod
 from harness.corners import Corner, PvtPoint, build_grid, resolve_corners
 from harness.pdk import Pdk, PdkConfigError, PdkNotFound
@@ -190,7 +188,8 @@ class ConfiguredAxesTest(TestCase):
         config = committed_config()
         axes = corners.pvt_axes(config)
         self.assertEqual(axes.nominal_supply_v, config["nominal_supply_v"])
-        self.assertEqual(axes.supply_tolerance, config["supply_tolerance"])
+        self.assertEqual(axes.supply_tolerance, tuple(config["supply_tolerance"]))
+        self.assertEqual(self.tb.supply_tolerance, axes.supply_tolerance)
         self.assertEqual(axes.temperatures_c, tuple(config["temperatures_c"]))
         self.assertEqual(self.tb.temperatures_c, axes.temperatures_c)
 
@@ -207,6 +206,9 @@ class ConfiguredAxesTest(TestCase):
             ("nominal_supply_v", True),
             ("supply_tolerance", 1),
             ("supply_tolerance", float("nan")),
+            ("supply_tolerance", [0.10]),
+            ("supply_tolerance", [0.10, True]),
+            ("supply_tolerance", [-0.10, 0.08]),
             ("temperatures_c", []),
             ("temperatures_c", [27, "125"]),
         ):
@@ -222,16 +224,18 @@ class ConfiguredAxesTest(TestCase):
             corners.supply_points(axes.nominal_supply_v, axes.supply_tolerance),
         )
         self.assertEqual(len(points), 5 * 3 * 3)
-        nominal, tol = axes.nominal_supply_v, axes.supply_tolerance
-        self.assertEqual(
-            {p.vdd for p in points},
-            {
-                round(nominal * (1 - tol), 6),
-                round(nominal, 6),
-                round(nominal * (1 + tol), 6),
-            },
-        )
+        self.assertEqual({p.vdd for p in points}, {1.62, 1.80, 1.95})
         self.assertEqual({p.temp_c for p in points}, set(axes.temperatures_c))
+        self.assertTrue(report.matrix_conformance(self.tb, points)["full"])
+
+    def test_old_high_rail_does_not_count_as_the_required_rail(self):
+        tb = write_experiment(self.tmp / "symmetric", supply_tolerance=0.10)
+        supplies = corners.supply_points(tb.nominal_supply_v, tb.supply_tolerance)
+        self.assertEqual(supplies, [1.62, 1.80, 1.98])
+        points = build_grid(resolve_corners(["sky130"]), tb.temperatures_c, supplies)
+        matrix = report.matrix_conformance(tb, points)
+        self.assertFalse(matrix["full"])
+        self.assertIn("supply: missing 1.95 V", matrix["missing"])
 
     def test_a_different_tolerance_changes_the_rails(self):
         config = {
@@ -466,6 +470,16 @@ class MonteCarloDeckTest(TestCase):
             self.pdk,
             plan,
         )
+
+
+class PdkInstallTest(unittest.TestCase):
+    def test_resolved_install_matches_committed_pin(self):
+        try:
+            pdk = pdk_mod.find_pdk(SIM_DIR)
+        except PdkNotFound as exc:
+            self.skipTest(f"sky130A not resolvable: {str(exc).splitlines()[0]}")
+        pin = toolchain.load_pins(SIM_DIR)["pdk_version"]
+        self.assertEqual(pdk.version, pin, f"PDK resolved via {pdk.source} does not match the pin")
 
 
 class SmokeTest(unittest.TestCase):

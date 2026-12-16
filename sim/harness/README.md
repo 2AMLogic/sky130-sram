@@ -105,6 +105,9 @@ stderr and exits 1. A recorded run still writes its error record first.
   symlink resolution) against the cwd at discovery time, so a relative root
   such as `PDK_ROOT=../pdks` keeps working when ngspice runs in its own
   workdir. The `.include`/`.lib` lines in the deck are always absolute.
+  Default discovery checks Ciel before Volare so the pinned Ciel release
+  takes precedence on machines with both stores. Use `SKY130_PDK_PATH`
+  to select a specific existing variant.
   This block's file also carries the keys `corners.pvt_axes()` and
   `montecarlo.make_plan()` read — `nominal_supply_v`, `supply_tolerance` and
   `temperatures_c` (the PVT axes) and a `monte_carlo` object (`corner`,
@@ -131,7 +134,8 @@ stderr and exits 1. A recorded run still writes its error record first.
 
   Numeric fields are validated when the manifest loads, with errors naming
   the field: `nominal_supply_v` must be a finite number > 0;
-  `supply_tolerance` a finite fraction with 0 <= tol < 1; `temperatures_c` a
+  `supply_tolerance` a symmetric fraction or a pair of lower and upper
+  fractions, each with 0 <= tol < 1; `temperatures_c` a
   non-empty array of finite numbers; every `checks` limit (`min`, `max`,
   `*_spread_pct`, `*_spread_pct_by_axis` values) a finite number. Booleans,
   strings, `NaN` and `Infinity` are rejected. A measurement that parses to a
@@ -253,8 +257,10 @@ selection error) than it did before.
 
 ### Recording a subset of the PVT matrix
 
-The generic `report.matrix_conformance` check requires at least three process
-corners at −40/25/125 °C and nominal supply ±10 %, with every tuple present.
+The `report.matrix_conformance` check requires at least three process
+corners at −40/25/125 °C and the default lower and upper tolerances, with
+every tuple present. At the 1.80 V nominal supply the rails are 1.62 V,
+1.80 V and 1.95 V.
 The SRAM target spec requires all five process corners for signoff.
 If a recorded run falls short of the generic check, the harness exits 2
 and names the gaps unless the run carries a nonblank justification:
@@ -353,11 +359,10 @@ that path open.
 
 Per-point deck/log names are `<process>_<temp>c_<supply>v.{spice,log}`. The
 supply used to be fixed at two decimals, so 1.801 V and 1.804 V both wrote
-`tt_27c_1.80v.*` and overwrote each other. The supply now keeps at least two
-decimals and as many more (up to six) as the value needs: `1.80`, `1.62`,
-`1.98` are unchanged (the default grid's names and order are identical),
-while `1.801` becomes `tt_27c_1.801v.*`. Only grids with sub-0.01 V supply
-resolution see new filenames. Consumers that rebuild names by hand should
+`tt_25c_1.80v.*` and overwrote each other. The supply now keeps at least two
+decimals and as many more (up to six) as the value needs. The default rails
+use `1.62`, `1.80` and `1.95`, while `1.801` becomes
+`tt_25c_1.801v.*`. Consumers that rebuild names by hand should
 read `corner_id` (or the record's `deck`/`log` links) instead. Already
 recorded artifacts are not renamed or rewritten. A grid in which two points
 still share an id is rejected up front (`run` exits 2; `run_grid` raises

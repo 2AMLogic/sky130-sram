@@ -223,7 +223,7 @@ without a number; they are ratified as targets with no "met" claim.
 | DRAFT row | Disposition |
 |---|---|
 | Organization | **Carried** (256 × 32, single port, 4-byte write mask). The physical split, 128 rows × 64 columns with a 2:1 column multiplexer, is added (section B). |
-| Supply (`VDD`) | **Carried**: 1.8 V ± 10 %, −40 °C to 125 °C. |
+| Supply (`VDD`) | **Revised upper bound**: 1.62–1.95 V with 1.80 V nominal, −40 °C to 125 °C. The draft's 1.98 V point exceeds the device-model range (section C). |
 | Clock frequency (`f_MAX`) | **Carried**: ≥ 100 MHz at every corner post-layout; stretch ≥ 180 MHz. The test condition is made explicit (functional suite, condition A). |
 | Read / hold / write static noise margin | **Split into three rows**, each carried: > 0 at every corner, ≥ 6σ under mismatch. The grading rule is made explicit (lower confidence bound, per corner). Write margin gains a numeric limit, **new bound**: ≥ 50 mV driver-inclusive. |
 | Sense-amplifier differential margin | **Carried** as N ≥ 200 draws with a seeded negative control; the row gains its missing numeric bound, **new bound**: σ ≤ 15 mV at the typical point. Both signed tails must fit the available signal for their polarity and the ±100 mV cap at the 20 extremes and the typical point. |
@@ -299,7 +299,7 @@ reads from a README's `## Target specification (...)` table.
 |---|---|---|
 | Bitcell | 6T, single port, custom-drawn from `sky130_fd_pr__nfet_01v8` and `sky130_fd_pr__pfet_01v8`, drawn to the logic design rules | The only drawable, DRC-checkable, LVS-checkable cell on the public PDK (see "The PDK's SRAM primitives"). The compiler repo made the same choice; a shared bitcell is what makes this macro the compiler's reference instance. |
 | Bitcell ratios | Start characterization at W = 0.84 / 0.42 / 0.42 µm for pull-down / access / pull-up, all L = 0.15 µm. These candidate dimensions give pull-down/access = 2 and pull-up/pull-down = 0.5. | The sibling record shows a ratio-2 cell holds 0.26 V read SNM at its worst corner where a ratio-1 cell holds 0.13 V. The exact widths are ratified by a later decision record once this repo's own characterization exists. |
-| Array organization | One bank, 128 rows × 64 columns. For each of 32 data bits, `ADDR[7]` connects one of two complete BL/BLB pairs to its driver and sense amplifier. | Halves the bitline length (128 cells instead of 256), which halves the bitline capacitance the cell must discharge and the read-disturb charge it must absorb; halves the word-line count and the row decoder's fan-out; and gives an array core near 1.1 in aspect ratio, which fits the periphery's pitch. The cost is the multiplexer's series resistance in the write path and its capacitance on every bitline, both of which the driver-inclusive write-margin row and the energy rows capture. |
+| Array organization | One bank, 128 rows × 64 columns. For each of 32 data bits, `ADDR[7]` connects one of two complete BL/BLB pairs to its driver and sense amplifier. | Each bitline sees 128 cell taps instead of 256, halving the cell contribution to its capacitance. The wire, mux and periphery contribute additional loading. The 128 word lines each drive 64 cells, twice the load in cell taps per word line. The aspect ratio fits the periphery's pitch. Extraction determines the net bitline and word-line load. Read disturb depends on the access and pull-down currents, and the mux's series resistance enters the loaded write-margin bench. Verify both mux paths in the sized array as specified in the [organization and interface row](../target-spec.md#organization-and-interface). |
 | Sense amplifier | Latch type with precharged inputs, one per bit | The conventional choice for a 6T single-port array at 1.8 V; its offset is the statistical row. |
 | Write path | Write driver per bit, bitlines precharged to `VDD` | Standard for 6T; the write-margin row is defined against it. |
 | Timing control | Self-timed, word-line pulse never shorter than 2.0 ns | The control's design (replica column or delay line) is left to the periphery issue; the spec fixes only the external contract, the minimum pulse and the row's energy. |
@@ -316,6 +316,13 @@ away, not a spec change, because the external organization does not move.
   everywhere, L = 0.15 µm in the bitcell. No `special_*` SRAM device, no
   3.3 V or 5 V device, no low-, medium- or high-threshold flavour. A second
   device flavour would need its own decision record.
+- **Model voltage range**: SkyWater lists a 1.95 V magnitude ceiling for
+  both `VGS` and `VDS` of the [1.8 V NMOS][nfet-range] and
+  [1.8 V PMOS][pfet-range]. A conducting storage transistor can see
+  `|VGS| = VDD` in a settled state. Use 1.95 V for the high rail in both
+  signoff matrices and check the model's terminal limits during transient
+  operation. Reconsidering the original 1.98 V target requires model
+  qualification.
 - **Rules**: the logic rules of `sky130_fd_pr`, as the `klt` sky130 deck
   enforces them and as the native PDK deck checks them. No `areaid.core`
   SRAM marker on the array: the marker would relax rules this repo wants
@@ -331,11 +338,14 @@ away, not a spec change, because the external organization does not move.
   sections, mismatch on and process variation off, so the deterministic and
   the statistical evidence are separable.
 
+[nfet-range]: https://github.com/google/skywater-pdk/blob/7198cf6/docs/rules/device-details/nfet_01v8/index.rst
+[pfet-range]: https://github.com/google/skywater-pdk/blob/7198cf6/docs/rules/device-details/pfet_01v8/index.rst
+
 ### D. Corner matrices
 
 - **45 PVT corners**: five process corners × three temperatures × three
-  supplies, fully crossed. The DRAFT table named the supply and temperature
-  range; `gf180-sram` runs three process corners (27 points) and `sg13g2-sram`
+  supplies (1.62 V, 1.80 V, 1.95 V), fully crossed. The draft's temperature
+  range is carried. `gf180-sram` runs three process corners (27 points) and `sg13g2-sram`
   runs five (45 points) because the two skew corners move read stability and
   writability in opposite directions. The sibling's record confirms it on
   this PDK: its read-SNM minimum sits on `sf` and its write-trip minimum on
@@ -343,7 +353,7 @@ away, not a spec change, because the external organization does not move.
   nominal, the public macros' characterization temperature, the SRAM
   siblings' point, and the DRAFT row's own condition).
 - **20 statistical corners**: five process corners × {−40 °C, 125 °C} ×
-  {1.62 V, 1.98 V}. Also run nominal TT as a reference for the three
+  {1.62 V, 1.95 V}. Also run nominal TT as a reference for the three
   bitcell rows and a graded 21st point for both sense-offset tails and σ. The
   sibling ran Monte Carlo at the hot corner only because its deterministic
   minima were all there; this spec sweeps both extremes so the statistical

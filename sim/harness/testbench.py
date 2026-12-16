@@ -61,7 +61,7 @@ evidence reservation), and a violation names the manifest, the field and the
 offending value:
 
     nominal_supply_v   finite number > 0
-    supply_tolerance   finite number with 0 <= tol < 1 (fraction, 0.1 = +/-10%)
+    supply_tolerance   symmetric fraction or [lower, upper] fractions, each in [0, 1)
     temperatures_c     non-empty array of finite numbers
     measure            a JSON object mapping measurement names to ngspice
                        expressions; required and non-empty (a pair array or
@@ -111,6 +111,8 @@ from .corners import (
     DEFAULT_NOMINAL_SUPPLY_V,
     DEFAULT_SUPPLY_TOLERANCE,
     DEFAULT_TEMPERATURES_C,
+    SupplyTolerance,
+    parse_supply_tolerance,
 )
 from .strict_json import no_duplicate_keys
 
@@ -450,7 +452,7 @@ class Testbench:
     claim: str = ""
     netlist_provenance: str = "schematic"
     nominal_supply_v: float = DEFAULT_NOMINAL_SUPPLY_V
-    supply_tolerance: float = DEFAULT_SUPPLY_TOLERANCE
+    supply_tolerance: SupplyTolerance = DEFAULT_SUPPLY_TOLERANCE
     temperatures_c: tuple[float, ...] = DEFAULT_TEMPERATURES_C
     corners: tuple[str, ...] = (DEFAULT_CORNER_SET,)
     analyses: tuple[str, ...] = ("op",)
@@ -566,20 +568,15 @@ def _reject_constant(name: str):
     raise ValueError(f"non-finite JSON constant {name} is not allowed")
 
 
-def _pvt_axes(manifest: dict, path: Path) -> tuple[float, float, tuple[float, ...]]:
+def _pvt_axes(manifest: dict, path: Path) -> tuple[float, SupplyTolerance, tuple[float, ...]]:
     nominal = _finite_number(
         manifest.get("nominal_supply_v", DEFAULT_NOMINAL_SUPPLY_V), "'nominal_supply_v'", path
     )
     if nominal <= 0:
         raise ValueError(f"{path}: 'nominal_supply_v' must be > 0, got {nominal!r}")
-    tol = _finite_number(
-        manifest.get("supply_tolerance", DEFAULT_SUPPLY_TOLERANCE), "'supply_tolerance'", path
+    tol = parse_supply_tolerance(
+        manifest.get("supply_tolerance", DEFAULT_SUPPLY_TOLERANCE), str(path)
     )
-    if not 0 <= tol < 1:
-        raise ValueError(
-            f"{path}: 'supply_tolerance' must satisfy 0 <= tolerance < 1 "
-            f"(a fraction, e.g. 0.1 for +/-10%), got {tol!r}"
-        )
     temps = manifest.get("temperatures_c", DEFAULT_TEMPERATURES_C)
     if not isinstance(temps, (list, tuple)):
         raise ValueError(
