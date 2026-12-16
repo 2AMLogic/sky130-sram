@@ -94,7 +94,12 @@ def largest_square(
     the lower. A square ``[p, p + s] x [q, q + s]`` fits between two falling
     curves iff ``q >= lower(p)`` and ``q + s <= upper(p + s)``, so the best
     ``q`` is ``lower(p)`` and the best ``s`` for each ``p`` is a bisection
-    root; the answer is the maximum over a fine grid of ``p``."""
+    root; the answer is the maximum over a fine grid of ``p``.
+
+    Use this comparison for the near-symmetric fixtures below. The analytic
+    inverse can extend past the sampled mirror on strongly asymmetric pairs
+    and overestimate the square that fits in the sampled lobe.
+    """
 
     def fwd(x: float, vm: float, k: float) -> float:
         return vdd / (1.0 + math.exp((x - vm) / k))
@@ -247,6 +252,7 @@ DOUT_RISE = wave([(0, 0), (1.35, 0), (1.55, VDD)])
 DOUT_FALL = wave([(0, VDD), (1.35, VDD), (1.55, 0)])
 WDONE = wave([(0, 0), (2.1, 0), (2.5, VDD)])
 SLOW_DOUT = wave([(0, 0), (2.1, 0), (2.3, VDD)])
+GLITCHING_RESPONSE = wave([(0, 0), (1.05, 0), (1.10, VDD), (1.15, 0), (2.1, 0), (2.3, VDD)])
 TIMING = {"window": WINDOW, "clock_level_v": LEVEL, "clock_direction": "rising"}
 READ = {"response_level_v": LEVEL, "response_direction": "rising"}
 DEAD_CELL = [(0.0, VDD), (0.9, 1.35), (VDD, 0.9)]
@@ -976,6 +982,33 @@ class ReadTimingTest(GraderTestCase):
         self.assertFalse(grade.passed)
         self.assertIn("delay is 1.18e-09 s, above the maximum 1e-09 s", grade.reason)
 
+    def test_a_glitch_before_the_read_response_fails_the_measurement(self):
+        grade = graders.read_timing(CLOCK, GLITCHING_RESPONSE, **TIMING, **READ, max_s=ns(1.0))
+        self.assertIsNone(grade.value)
+        self.assertFalse(grade.passed)
+        self.assertIn("DOUT crosses 0.9 V 3 times", grade.reason)
+        self.assertIn("1.075e-09 s, 1.125e-09 s, 2.2e-09 s", grade.reason)
+        self.assertNotIn("response_crossing_s", grade.detail)
+        times = grade.detail["response_crossings_s"]
+        self.assertEqual(len(times), 3)
+        for actual, expected in zip(times, (1.075, 1.125, 2.2), strict=True):
+            self.assertAlmostEqual(actual, ns(expected), delta=TIME)
+
+    def test_a_falling_glitch_that_only_reaches_the_level_fails(self):
+        glitch = wave([(0, VDD), (1.05, VDD), (1.10, LEVEL), (1.15, VDD)])
+        grade = graders.read_timing(
+            CLOCK, glitch, **TIMING, response_level_v=LEVEL, response_direction="falling"
+        )
+        self.assertIsNone(grade.value)
+        self.assertFalse(grade.passed)
+        self.assertIn("DOUT crosses 0.9 V 2 times", grade.reason)
+
+    def test_the_response_can_stay_at_the_level_and_reset_after_the_window(self):
+        response = wave([(0, 0), (1.35, 0), (1.55, VDD), (2.0, LEVEL), (9.6, LEVEL), (9.7, 0)])
+        grade = graders.read_timing(CLOCK, response, **TIMING, **READ)
+        self.assertAlmostEqual(grade.value, ns(0.43), delta=TIME)
+        self.assertTrue(grade.passed, grade.reason)
+
     def test_the_window_must_hold_exactly_one_active_clock_edge(self):
         quiet = wave([(0, 0)])
         refused = self.assertRefused(graders.read_timing, quiet, DOUT_RISE, **TIMING, **READ)
@@ -1064,6 +1097,15 @@ class WriteTimingTest(GraderTestCase):
         )
         self.assertAlmostEqual(grade.value, ns(1.28), delta=TIME)
         self.assertFalse(grade.passed)
+
+    def test_a_glitch_before_write_completion_fails_the_measurement(self):
+        grade = graders.write_timing(
+            CLOCK, GLITCHING_RESPONSE, **TIMING, response_signal="WDONE", **READ, max_s=ns(1.0)
+        )
+        self.assertIsNone(grade.value)
+        self.assertFalse(grade.passed)
+        self.assertIn("WDONE crosses 0.9 V 3 times", grade.reason)
+        self.assertIn("1.075e-09 s, 1.125e-09 s, 2.2e-09 s", grade.reason)
 
 
 class BoundContractTest(GraderTestCase):

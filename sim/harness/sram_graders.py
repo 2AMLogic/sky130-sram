@@ -123,9 +123,12 @@ Clock-to-response timing (``read_timing`` and ``write_timing``, s)
   so a write bench declares its own probe and passes its name. The window
   must hold exactly one active clock edge, and both traces must span it.
   The response must still be on its pre-transition side of the level when
-  the clock crosses, and must cross afterwards, before the window ends: a
-  response already there, or missing from the window, is a failed
-  measurement. The delay is ``t(response crossing) - t(clock crossing)``.
+  the clock crosses. It must cross once in the expected direction after the
+  edge and stay at or beyond the level until the window ends. A response
+  already at its target level, missing from the window, or returning to the
+  pre-transition side inside the window is a failed measurement. For a
+  response that crosses more than once, ``detail["response_crossings_s"]``
+  lists the crossing times. The delay is ``t(response crossing) - t(clock crossing)``.
 """
 
 from __future__ import annotations
@@ -364,11 +367,21 @@ def _interp(curve: Sequence[tuple[float, float]], x: float) -> float:
 
 
 def _crossings(
-    curve: Sequence[tuple[float, float]], level: float, direction: str, start: float, end: float
+    curve: Sequence[tuple[float, float]],
+    level: float,
+    direction: str,
+    start: float,
+    end: float,
+    *,
+    departing: bool = False,
 ) -> list[float]:
+    """Count equality on arrival by default, or on departure when requested."""
     out = []
     for (t0, v0), (t1, v1) in pairwise(curve):
-        crossed = v0 < level <= v1 if direction == "rising" else v0 > level >= v1
+        if departing:
+            crossed = v0 <= level < v1 if direction == "rising" else v0 >= level > v1
+        else:
+            crossed = v0 < level <= v1 if direction == "rising" else v0 > level >= v1
         if crossed:
             t = t0 + (t1 - t0) * (level - v0) / (v1 - v0)
             if start <= t < end:
@@ -1027,8 +1040,27 @@ def _clock_to_response(
             ),
             detail=detail,
         )
-    detail["response_crossing_s"] = hits[0]
-    return _finish(measurement, hits[0] - t_clk, "s", bound, detail=detail, quantity="delay")
+    t_response = hits[0]
+    reverse = "falling" if rising else "rising"
+    returns = _crossings(rsp, response_level, reverse, t_clk, end, departing=True)
+    if len(hits) > 1 or returns:
+        crossing_times = sorted(hits + returns)
+        detail["response_crossings_s"] = crossing_times
+        times_text = ", ".join(f"{_num(t)} s" for t in crossing_times)
+        return _finish(
+            measurement,
+            None,
+            "s",
+            bound,
+            reason=(
+                f"{response_signal} crosses {_num(response_level)} V {len(crossing_times)} times "
+                f"after {clock_signal} crosses at {at_edge_text} within the operation window "
+                f"{window_text} ({times_text}): expected one {response_direction} transition"
+            ),
+            detail=detail,
+        )
+    detail["response_crossing_s"] = t_response
+    return _finish(measurement, t_response - t_clk, "s", bound, detail=detail, quantity="delay")
 
 
 def read_timing(
@@ -1045,8 +1077,8 @@ def read_timing(
     max_s: float | None = None,
 ) -> Grade:
     """The clock-to-read-output delay ``t_clk_to_q`` in seconds: from the
-    active clock crossing to the ``DOUT`` crossing of the same operation
-    window. See the module docstring."""
+    active clock crossing to a single ``DOUT`` crossing in the same operation
+    window. A return across the level inside the window fails the measurement."""
     return _clock_to_response(
         "t_clk_to_q",
         clock,
@@ -1076,10 +1108,9 @@ def write_timing(
     max_s: float | None = None,
 ) -> Grade:
     """The clock-to-write-completion delay ``t_clk_to_write_complete`` in
-    seconds: from the active clock crossing to the crossing, in the same
-    operation window, of the write completion signal ``response`` -- the
-    fixture's own probe, which must be named in ``response_signal``. See the
-    module docstring."""
+    seconds: from the active clock crossing to a single crossing of the
+    fixture's probe, named in ``response_signal``, in the same operation
+    window. A return across the level inside the window fails the measurement."""
     return _clock_to_response(
         "t_clk_to_write_complete",
         clock,
