@@ -15,12 +15,15 @@ import shutil
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stderr
+from io import StringIO
 from pathlib import Path
+from unittest.mock import patch
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / "sim"))
 
-from harness import corners, montecarlo, report, runner
+from harness import cli, corners, montecarlo, report, runner, testbench
 from harness import pdk as pdk_mod
 from harness.corners import Corner, PvtPoint, build_grid, resolve_corners
 from harness.pdk import Pdk, PdkConfigError, PdkNotFound
@@ -149,7 +152,8 @@ class TestCase(unittest.TestCase):
         self._tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmp.cleanup)
         self.tmp = Path(self._tmp.name)
-        self.tb = write_experiment(self.tmp / "experiment")
+        self.committed_sim = write_sim_config(self.tmp / "committed-sim", committed_config())
+        self.tb = write_experiment(self.tmp / "experiment", sim_dir=self.committed_sim)
         self.pdk = write_pdk(self.tmp / "pdk")
 
     def assertRefused(self, exc, detail, callable_, *args, **kwargs):
@@ -414,24 +418,60 @@ class ConfiguredManifestPvtTest(TestCase):
 
     def test_the_committed_config_is_the_default(self):
         axes = corners.pvt_axes(committed_config())
-        tb = write_experiment(self.tmp / "committed", omit=PVT_KEYS)
+        with patch.object(testbench, "SIM_DIR", self.committed_sim):
+            tb = write_experiment(self.tmp / "committed", omit=PVT_KEYS)
         self.assertEqual(tb.mandated_axes, axes)
         self.assertEqual(
             (tb.nominal_supply_v, tb.supply_tolerance, tb.temperatures_c),
             (axes.nominal_supply_v, axes.supply_tolerance, axes.temperatures_c),
         )
 
-    def test_a_hand_built_testbench_mandates_its_own_axes(self):
-        tb = Testbench(
-            directory=self.tb.directory,
-            name="hand-built",
-            netlist=self.tb.netlist,
-            nominal_supply_v=1.2,
-            supply_tolerance=0.05,
-            temperatures_c=(0, 30, 90),
+    def test_local_overrides_can_narrow_the_requested_grid(self):
+        (self.sim / "pdk.local.json").write_text(
+            json.dumps({"supply_tolerance": 0, "temperatures_c": [30]})
         )
+        tb = write_experiment(self.tmp / "local", sim_dir=self.sim, omit=PVT_KEYS)
+        self.assertEqual(tb.temperatures_c, (30.0,))
+        self.assertEqual(tb.supply_tolerance, 0)
+        grid = build_grid(
+            resolve_corners(["tt", "ff", "ss"]),
+            tb.temperatures_c,
+            corners.supply_points(tb.nominal_supply_v, tb.supply_tolerance),
+        )
+        error = StringIO()
+        with redirect_stderr(error):
+            self.assertFalse(cli._subset_reason_ok(tb, grid, ""))
+        self.assertIn("tuples: 24 of 27", error.getvalue())
+        self.assertTrue(cli._subset_reason_ok(tb, grid, "Nominal-point comparison"))
+        self.assertTrue(cli._subset_reason_ok(tb, self.configured_grid(), ""))
+
+    def test_a_hand_built_testbench_uses_the_default_block_mandate(self):
+        with patch.object(testbench, "SIM_DIR", self.sim):
+            tb = Testbench(
+                directory=self.tb.directory,
+                name="hand-built",
+                netlist=self.tb.netlist,
+                nominal_supply_v=1.2,
+                supply_tolerance=0,
+                temperatures_c=(30,),
+            )
+        grid = build_grid(resolve_corners(["tt", "ff", "ss"]), (30,), (1.2,))
+        conformance = report.matrix_conformance(tb, grid)
+        self.assertFalse(conformance["full"])
+        self.assertEqual(conformance["coverage"]["absent"], 24)
         self.assertEqual(tb.mandated_axes, self.axes)
         self.assertTrue(report.matrix_conformance(tb, self.configured_grid())["full"])
+
+    def test_cli_rejects_nonobject_pdk_configs(self):
+        for filename in ("pdk.json", "pdk.local.json"):
+            with self.subTest(filename=filename):
+                sim = write_sim_config(self.tmp / filename, off_default_config())
+                path = sim / filename
+                path.write_text("null")
+                error = StringIO()
+                with patch.object(testbench, "SIM_DIR", sim), redirect_stderr(error):
+                    self.assertEqual(cli.main(["run", str(self.tb.directory)]), 1)
+                self.assertIn(f"error: {path}: expected a JSON object", error.getvalue())
 
 
 class PvtDeckTest(TestCase):
@@ -598,7 +638,9 @@ class MonteCarloDeckTest(TestCase):
         # Planted negative control: a manifest that sets the simulator seed in
         # its own options must not silently override (or be overridden by) the
         # harness's per-sample seed.
-        seeded_tb = write_experiment(self.tmp / "seeded", options=["seed=7"])
+        seeded_tb = write_experiment(
+            self.tmp / "seeded", sim_dir=self.committed_sim, options=["seed=7"]
+        )
         self.assertRefused(
             ValueError,
             "seed",

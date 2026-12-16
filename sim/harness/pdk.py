@@ -99,7 +99,7 @@ sim/pdk.json; local wins on every key).
 
 
 class PdkConfigError(RuntimeError):
-    """``sim/pdk.json`` is missing a key this module cannot proceed without."""
+    """A PDK configuration file is invalid or missing a required key."""
 
 
 class PdkNotFound(RuntimeError):
@@ -158,20 +158,22 @@ def _expand(path: str) -> Path:
     return Path(os.path.abspath(os.path.expandvars(os.path.expanduser(path))))
 
 
-def load_config(sim_dir: Path) -> dict:
-    """The block's effective ``sim/pdk.json``: merged with ``pdk.local.json``
-    (local wins). The one reader of the config file -- :func:`find_pdk` and
-    :func:`testbench.load` both resolve their keys from this, so a block's
-    PDK and its PVT axes can never come from different files."""
-    config: dict = {}
-    for name in (CONFIG_FILENAME, LOCAL_CONFIG_FILENAME):
-        candidate = sim_dir / name
-        if candidate.is_file():
-            try:
-                config.update(json.loads(candidate.read_text()))
-            except json.JSONDecodeError as exc:  # pragma: no cover - config typo
-                raise PdkConfigError(f"{candidate} is not valid JSON: {exc}") from exc
+def read_config(path: Path) -> dict:
+    """Read one PDK configuration object, or return an empty dict if absent."""
+    if not path.is_file():
+        return {}
+    try:
+        config = json.loads(path.read_text())
+    except json.JSONDecodeError as exc:
+        raise PdkConfigError(f"{path} is not valid JSON: {exc}") from exc
+    if not isinstance(config, dict):
+        raise PdkConfigError(f"{path}: expected a JSON object")
     return config
+
+
+def load_config(sim_dir: Path) -> dict:
+    """Merge ``pdk.json`` and ``pdk.local.json`` for PDK discovery (local wins)."""
+    return read_config(sim_dir / CONFIG_FILENAME) | read_config(sim_dir / LOCAL_CONFIG_FILENAME)
 
 
 def _require_config(config: dict, key: str, path_hint: Path) -> str:

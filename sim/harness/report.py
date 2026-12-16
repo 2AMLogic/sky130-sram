@@ -532,8 +532,8 @@ def reconcile_results(points, results) -> dict:
 def matrix_conformance(tb: Testbench, points) -> dict:
     """Is this run the full PVT matrix, or a subset?
 
-    The matrix is the one the block config mandates (``tb.mandated_axes``,
-    the ``sim/pdk.json`` axes :func:`testbench.load` captured): every
+    The matrix uses the block's required axes (``tb.mandated_axes``), which
+    :func:`testbench.load` captures from ``sim/pdk.json``. It includes every
     configured temperature and supply rail, at least
     :data:`MIN_PROCESS_CORNERS` processes, and every process/temperature/
     supply tuple present. A manifest may request a narrower grid, but that

@@ -80,15 +80,12 @@ offending value:
                        experiments declare ``evidence.record_kind =
                        "characterization"`` with ``data_provenance``
 
-PVT AXES come from the manifest or from the block's ``sim/pdk.json``, never
-from the generic :data:`corners.DEFAULT_*` literals: an omitted
-``nominal_supply_v`` / ``supply_tolerance`` / ``temperatures_c`` takes the
-block config's value (:func:`corners.pvt_axes` over ``pdk.load_config``), an
-explicit one is validated and wins. ``load`` reads that config every time and
-captures its axes as ``Testbench.mandated_axes`` -- the matrix
-:func:`report.matrix_conformance` judges a run against -- so a manifest can
-request a narrower grid, but cannot narrow the mandate. A config missing or
-malforming an axis is refused at load, naming it, before any file is frozen.
+PVT AXES omitted from a manifest take their values from ``sim/pdk.json``
+with any ``pdk.local.json`` overrides. Explicit manifest values are
+validated and take precedence. ``load`` captures the axes from ``sim/pdk.json``
+alone as ``Testbench.mandated_axes``. :func:`report.matrix_conformance`
+uses those axes to judge a run's coverage. An invalid axis or a missing
+required axis is reported at load time before any file is frozen.
 
 TOP-LEVEL KEYS are closed (:data:`MANIFEST_KEYS`): an unknown key such as
 ``temperaturs_c`` is rejected at load with the manifest path, the unknown
@@ -124,7 +121,7 @@ from .corners import (
     PvtAxes,
     pvt_axes,
 )
-from .pdk import PdkConfigError, SIM_DIR, load_config
+from .pdk import CONFIG_FILENAME, LOCAL_CONFIG_FILENAME, PdkConfigError, SIM_DIR, read_config
 from .strict_json import no_duplicate_keys
 
 MANIFEST_NAME = "tb.json"
@@ -454,6 +451,13 @@ def valid_netlist_provenance(value: str) -> bool:
     )
 
 
+def _read_pvt_config(path: Path) -> dict:
+    try:
+        return read_config(path)
+    except PdkConfigError as exc:
+        raise ValueError(str(exc)) from exc
+
+
 @dataclass
 class Testbench:
     directory: Path
@@ -485,17 +489,14 @@ class Testbench:
     frozen_manifest: Path | None = field(default=None, repr=False, compare=False)
     #: The mandated PVT matrix: the block config's axes (``corners.pvt_axes``
     #: of the ``sim/pdk.json`` the manifest was loaded against), captured
-    #: once by :func:`load` so every conformance judgement of this run is
-    #: against the same axes. A hand-built Testbench mandates its own.
+    #: once at construction. Direct callers can supply a block mandate.
+    #: Otherwise the harness's own ``sim/pdk.json`` supplies it.
     mandated_axes: PvtAxes | None = None
 
     def __post_init__(self) -> None:
         if self.mandated_axes is None:
-            self.mandated_axes = PvtAxes(
-                nominal_supply_v=self.nominal_supply_v,
-                supply_tolerance=self.supply_tolerance,
-                temperatures_c=tuple(self.temperatures_c),
-            )
+            path = SIM_DIR / CONFIG_FILENAME
+            self.mandated_axes = pvt_axes(_read_pvt_config(path), str(path))
 
     @property
     def experiment(self) -> str:
@@ -770,11 +771,11 @@ def load(
     Accepts the experiment directory (``sim/<slug>/``), its ``testbench/``
     subdirectory, or the ``tb.json`` path itself.
 
-    ``sim_dir`` is the block's ``sim/`` whose ``pdk.json`` (with
-    ``pdk.local.json``) supplies every PVT axis the manifest omits and the
-    mandated matrix (``Testbench.mandated_axes``); ``None`` is this
-    harness's own. A config missing or malforming an axis is a ``ValueError``
-    naming it, whatever the manifest states.
+    ``sim_dir`` selects the block's ``sim/`` directory and defaults to this
+    harness's own. ``pdk.json`` defines the mandated matrix. With
+    ``pdk.local.json`` overrides applied, it also supplies any PVT axes the
+    manifest omits. An invalid axis or a missing required axis raises
+    ``ValueError`` naming it.
     """
     directory = Path(directory).resolve()
     if directory.is_file() and directory.name == MANIFEST_NAME:
@@ -800,11 +801,18 @@ def load(
     if not isinstance(manifest, dict):
         raise ValueError(f"{manifest_path}: manifest must be a JSON object")
     _check_manifest_keys(manifest, manifest_path, tuple(extra_keys))
-    try:
-        axes = pvt_axes(load_config(Path(sim_dir) if sim_dir is not None else SIM_DIR))
-    except PdkConfigError as exc:
-        raise ValueError(str(exc)) from exc
-    nominal_supply_v, supply_tolerance, temperatures_c = _pvt_axes(manifest, manifest_path, axes)
+    sim_dir = Path(sim_dir) if sim_dir is not None else SIM_DIR
+    block_path = sim_dir / CONFIG_FILENAME
+    block_config = _read_pvt_config(block_path)
+    mandated_axes = pvt_axes(block_config, str(block_path))
+    local_path = sim_dir / LOCAL_CONFIG_FILENAME
+    local_config = _read_pvt_config(local_path)
+    run_axes = (
+        pvt_axes(block_config | local_config, str(local_path)) if local_config else mandated_axes
+    )
+    nominal_supply_v, supply_tolerance, temperatures_c = _pvt_axes(
+        manifest, manifest_path, run_axes
+    )
     params = _manifest_params(manifest, manifest_path)
     analyses = _manifest_string_array(manifest, manifest_path, "analyses", ("op",), False)
     options = _manifest_string_array(manifest, manifest_path, "options", (), True)
@@ -881,7 +889,7 @@ def load(
         evidence=extensions,
         manifest_bytes=manifest_bytes,
         netlist_bytes=netlist_bytes,
-        mandated_axes=axes,
+        mandated_axes=mandated_axes,
     )
     validate_netlist(tb)
     return tb
