@@ -104,9 +104,9 @@ verbatim into `README.md`; keep the two tables identical row for row.
   active PMOS term set is confirmed by a one-device `showmod` probe before the
   first statistical record. The deck is therefore a **multi-parameter
   local-mismatch model, not a threshold-only one**, and its σ values do not
-  map onto a single Vth σ. Every Monte Carlo record names the section
-  (`tt_mm`), the PDK revision and the seed, and states that the evidence is
-  graded against this model's draws, not against measured silicon.
+  map onto a single Vth σ. Every Monte Carlo record names the mismatch
+  library section selected by its simulation deck, the PDK revision and
+  the seed. Identify the evidence as simulated draws from that model.
 - **Rules**: the standard `sky130_fd_pr` design rules as the `klt` curated
   sky130 deck enforces them (154 rules at deck content hash
   `sha256:4c9f613f8c991fb5bac882b4db0ee4a22cb6b8a6b8c93bc7e7869c2c8ceefc7a`,
@@ -265,10 +265,15 @@ Apply the confidence gate below to the distance to **each** limit. At the
 nominal point also grade σ ≤ 15 mV (stretch ≤ 10 mV).
 
 For example, µ = −60 mV and σ = 10 mV give a lower tail of −120 mV.
-This fails the 100 mV cap even though the upper tail is 0 mV. For the seeded
-negative control, narrow one input device by 10 %, then repeat with the
-opposite device narrowed. Record the failed bound for each direction using
-the same seeds as the unmodified pair.
+This fails the 100 mV cap even though the upper tail is 0 mV.
+
+Calibrate a seeded negative control for each polarity. Start by narrowing
+one input device by 10 % of its original width. Repeat on the opposite
+device with the first restored to its original width. For each side,
+increase the width reduction as needed until the corresponding signed-tail
+gate fails. Use the same seeds and grading procedure as for the unmodified
+pair in every trial. For each polarity, record the narrowed device, the
+width reduction and the observed failing bound with its limit.
 
 ### Statistical grading
 
@@ -469,7 +474,7 @@ that says why.
 | Sense amplifier, write driver, precharge and timing-control sizing | open; constrained by the timing, stability and power rows | array and periphery issues |
 | Word-line and bitline wire RC | open; the 2:1 split's assumed bitline length is checked at first extraction | array layout issue |
 | Native-deck DRC cross-check | open; the curated `klt` deck enforces 154 of the PDK's rules and the first DRC run lists what the native deck checks that the curated one does not | first layout issue |
-| Current-factor mismatch | open; the pinned PDK models carry no current-factor (`u0`) term, so every Monte Carlo record is labelled with the active multi-parameter `tt_mm` deck; a deck that varies `toxe`, `voff` and `nfactor`/`vth0` is not Vth-only, and any assumed extra term is a decision record | `DR-0001` open items |
+| Current-factor mismatch | Open. The pinned PDK models omit the current-factor (`u0`) term. Every Monte Carlo record names the multi-parameter mismatch library section selected by its simulation deck. Adding an assumed term requires a decision record. | `DR-0001` open items |
 | `klt economy` saturation on boundary-carrying layouts | open; the layout harness computes the Area-Eff metrics on the content layer set until `klt economy` can exclude annotation and blanket layers | first layout issue |
 
 ## References

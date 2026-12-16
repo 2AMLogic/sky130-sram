@@ -128,12 +128,17 @@ energies. The 15 pJ read and 30 pJ full-mask write bounds are design budgets
 pending separate standby-subtracted measurements under the spec's
 alternating-data workload at condition A.
 
-The Efabless EF_SRAM_1024x32 is a 4 KiB, single-port SKY130 reference.
-At TT, 25 °C and 1.8 V, its datasheet specifies 23.120 nA (0.02312 µA)
-with `EN` low and both power switches on. The separate 19 µA standby
-entry includes switching inputs. The leakage entry is the relevant comparison
-for our deselected macro with static inputs. The datasheet leaves the stored
-pattern unspecified. The 5.29 µA figure for the 1 KiB VLSIDA macro is an
+The 4 KiB, single-port Efabless EF_SRAM_1024x32 specifies 77.566 pJ for an
+active read and 69.948 pJ for an active write at TT, 25 °C, 1.80 V and
+100 MHz. It has four times this macro's capacity, and the datasheet
+leaves the data pattern and idle subtraction unspecified.
+[Efabless DC specifications](https://github.com/efabless/EF_SRAM_1024x32/blob/a86a61eb81de4f2511a6c85665e8d5b87d09b6a6/README.md#dc-specifications)
+
+At TT, 25 °C and 1.8 V, the Efabless datasheet also specifies 23.120 nA
+(0.02312 µA) with `EN` low and both power switches on. The separate 19 µA
+standby entry includes switching inputs. The leakage entry is the relevant
+comparison for our deselected macro with static inputs. The datasheet leaves
+the stored pattern unspecified. The 5.29 µA figure for the 1 KiB VLSIDA macro is an
 analytical value for a **dual-port** 1RW1R with both ports disabled.
 [Efabless DC specifications](https://github.com/efabless/EF_SRAM_1024x32/blob/a86a61eb81de4f2511a6c85665e8d5b87d09b6a6/README.md#dc-specifications) · [VLSIDA analytical datasheet](https://github.com/VLSIDA/sky130_sram_macros/blob/965df150c754fe2b3f93a0bd1f9883eb114279b2/sky130_sram_1kbyte_1rw1r_32x256_8/sky130_sram_1kbyte_1rw1r_32x256_8.html)
 
@@ -177,8 +182,9 @@ stored pattern and pin levels, to establish whether this macro fits.
   −0.2119 and −0.2610 V. The PDK's `pfet_01v8` mismatch file adds `toxe` and
   `nfactor` slopes beside `vth0` (5.856 mV·µm); the active PMOS term set is
   confirmed by the same one-device probe. No current-factor (`u0`) term is
-  active. Monte Carlo on this PDK is multi-parameter local-mismatch Monte
-  Carlo against this deck, and every record says so.
+  active. Each Monte Carlo record describes the active multi-parameter
+  model and names the mismatch library section selected by its simulation
+  deck.
 - **Rules.** The `klt` sky130 deck at the installed build enforces 154 rules
   and lists 347 it does not (among them `difftap.2` to `difftap.11`,
   `nsdm.2` to `nsdm.6`, `poly.3` to `poly.7`, `licon.2`, `licon.4`, the
@@ -566,9 +572,10 @@ This record deliberately does not decide:
   corners;
 - **the native-deck DRC cross-check**: which of the 347 rules the curated
   deck leaves unchecked actually bind on a dense array;
-- **current-factor mismatch**, which the pinned models do not carry; adding
-  an assumed term would be a decision record, and until then every Monte
-  Carlo record names the active multi-parameter `tt_mm` deck;
+- **current-factor mismatch**, which the pinned models do not carry.
+  Adding an assumed term requires a decision record. Every Monte Carlo
+  record names the multi-parameter mismatch library section selected by
+  its simulation deck.
 - **the `klt economy` saturation** on layouts that carry a boundary
   rectangle, filed as `2AMLogic/klayout-tools#9940`;
 - **the energy bounds and the 100 mV sense reference**, to be revisited
