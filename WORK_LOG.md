@@ -10,6 +10,18 @@ Entries are grouped by date, newest first. Each entry references the merged PR o
 
 ## Entries
 
+### 2026-12-17
+
+- **PR #19**: Bump Repo Skills 0.29.15 -> 0.29.20
+
+### 2026-12-16
+
+- **PR #16**: feat: add pure-Python SRAM waveform graders with hermetic tests
+- **PR #17**: fix: source PVT fallbacks and matrix mandate from sim/pdk.json
+- **Issue #3** (closed): Bootstrap block-specific simulation and verification harness extensions
+- **Issue #6** (closed): Add pure-Python SRAM waveform graders (SNM, write margin, SA offset, t_clk_to_q)
+- **Issue #14** (closed): Wire testbench.load() and report.matrix_conformance() PVT fallbacks to sim/pdk.json
+
 ### 2026-12-15
 
 - **PR #13**: feat: wire sky130 corners and tt_mm Monte Carlo deck generation
