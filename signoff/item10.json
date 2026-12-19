@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "kind": "t1-attestation-inventory",
+  "t1_item": 10,
+  "description": "Repo hygiene at spec stage: README, LICENSE, the CI workflow and the repo-hygiene checker are present, and the hygiene gate (python syntax, unit tests, JSON, placeholders, README status fence) passes. No design, layout, simulation or characterization evidence exists yet.",
+  "hygiene": [
+    "LICENSE",
+    {"path": "README.md", "attest": "presence"},
+    {"path": ".github/workflows/ci.yml", "attest": "yaml"},
+    "scripts/check_repo_hygiene.py"
+  ],
+  "checks": [
+    {"name": "repo-hygiene", "argv": ["python3", "scripts/check_repo_hygiene.py"]}
+  ]
+}

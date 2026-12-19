@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "kind": "generic",
+  "status": "pass",
+  "t1_item": 10,
+  "summary": "T1 item 10 (Repo hygiene): 5/5 attestation checks passed (klt signoff --attest)",
+  "source": "signoff/item10.json",
+  "attestation": {
+    "producer": "klt signoff --attest",
+    "inventory_schema_version": 1,
+    "hash_algorithm": "sha256-raw-bytes",
+    "check_count": 5,
+    "passed_count": 5,
+    "checks": [
+      {
+        "check": "present",
+        "role": "hygiene",
+        "path": ".github/workflows/ci.yml",
+        "attest": "yaml",
+        "hash_algorithm": "sha256-canonical-yaml-v1",
+        "passed": true,
+        "content_hash": "sha256:a979dca78f65f400e0cbd50ab29c4774906b761f9a9e32d95f5d191785d7f945",
+        "raw_content_hash": "sha256:8494d7e25a9f790351690ddc2def8dc8ec8d3236a4ee8725b9ca0cb0adad936c"
+      },
+      {
+        "check": "present",
+        "role": "hygiene",
+        "path": "LICENSE",
+        "passed": true,
+        "content_hash": "sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+      },
+      {
+        "check": "present",
+        "role": "hygiene",
+        "path": "README.md",
+        "passed": true,
+        "attest": "presence"
+      },
+      {
+        "check": "present",
+        "role": "hygiene",
+        "path": "scripts/check_repo_hygiene.py",
+        "passed": true,
+        "content_hash": "sha256:be15b33afb736717a1f2604b8d23bb403a011d19f04dcb7eb1908acea263742f"
+      },
+      {
+        "check": "command",
+        "role": "audit",
+        "name": "repo-hygiene",
+        "argv": [
+          "python3",
+          "scripts/check_repo_hygiene.py"
+        ],
+        "cwd": ".",
+        "exit_status": 0,
+        "passed": true
+      }
+    ],
+    "description": "Repo hygiene at spec stage: README, LICENSE, the CI workflow and the repo-hygiene checker are present, and the hygiene gate (python syntax, unit tests, JSON, placeholders, README status fence) passes. No design, layout, simulation or characterization evidence exists yet."
+  },
+  "provenance": {
+    "klt_version": "0.10.0",
+    "klt_git_commit": "9152898a2cde84ba0ec2d95b1053ba3274053108",
+    "klt_reinstall_spec": "klayout-tools==0.10.0",
+    "klayout_version": "0.30.14",
+    "pdk": null,
+    "deck": null,
+    "input": {
+      "path": {
+        "path": "signoff/item10.json",
+        "scope": "repo"
+      },
+      "content_hash": "sha256:aaab3b3221488509b80c06bf5d0ee8586c9af5771c8bd7f0ba19a14180585aec"
+    }
+  }
+}
