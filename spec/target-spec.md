@@ -20,14 +20,16 @@
   bootstrap until this record. `README.md`'s table is now a copy of the
   summary table below, row for row.
 
-Once ratified this is the spec agents build and verify against. It is not
-relaxed to make results pass; a change to any row needs a new decision record.
-Every value here is a **target**. Nothing in this file is a measured result:
-at the date above `design/`, `sim/` and `layout/` hold no circuit, no
-testbench result and no layout, so no row carries a "met" claim. How each
-row's evidence is produced is fixed by the test conditions in this file and
-the evidence conventions in `sim/`, `layout/` and `views/` as those trees are
-built.
+Issue #1 ratifies the target bounds at the `spec` stage. Market rated these
+bounds [`adequate-for-catalog`](https://github.com/2AMLogic/sky130-sram/pull/11#issuecomment-7755812220)
+and [Judge approved](https://github.com/2AMLogic/sky130-sram/pull/11#issuecomment-7756018543)
+the specification at revision `d5c5610`. Changing a bound after ratification
+requires a new decision record.
+
+Issue #4 owns the post-design [signoff gates](#signoff-definition). It
+requires full-macro timing, noise-margin, power, layout, and integration-view
+evidence to show that the implemented macro meets these targets under the
+test conditions below.
 
 ## How to read this table
 

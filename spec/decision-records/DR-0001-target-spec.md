@@ -26,14 +26,17 @@
 ## Context
 
 `README.md` opened this repo with a DRAFT target table of eight rows and
-marked every row `DRAFT` until issue #1 closed. The repo has a functional
-Verilog model, a pin checker and a simulator harness. The sized transistor
-netlist, macro SPICE benches, layout stream and characterized physical views
-are outstanding. Issue #4 tracks those T1 deliverables. Target ratification
-supplies their acceptance conditions.
-Every later row of work (bitcell characterization, array assembly, DRC and
-LVS, views) is graded against this table, so until it is ratified every
-verdict in the repo is provisional by construction.
+marked every row `DRAFT` until issue #1 closed. Issue #1 ratifies the
+`spec`-stage target bounds in this record. At revision `d5c5610`, Market
+rated the bounds [`adequate-for-catalog`](https://github.com/2AMLogic/sky130-sram/pull/11#issuecomment-7755812220)
+and [Judge approved the specification](https://github.com/2AMLogic/sky130-sram/pull/11#issuecomment-7756018543).
+
+Issue #4 owns the post-design gates for full-macro timing, noise-margin,
+power, layout, and integration-view evidence. The ratified bounds supply the
+acceptance conditions for those gates. The repo has a functional Verilog
+model, a pin checker and a simulator harness. The sized transistor netlist,
+macro SPICE benches, layout stream and characterized physical views are
+outstanding.
 
 The DRAFT table fixed the organization, the supply and temperature range, the
 frequency target and stretch, the 6σ statistical requirement, the sample
