@@ -17,6 +17,13 @@ GENERIC CORE:
   sections to typical so a corner-runner self-test can prove that switching
   corners actually changes what gets simulated, rather than silently
   simulating typical everywhere no matter what was asked for.
+- :func:`library_sections` / :func:`check_sections` -- which ``.lib``
+  sections a model library defines, and the refusal of a corner that
+  selects one it does not (:class:`UnknownSectionError`). ``runner.compose_deck``
+  runs the check, so a wrong section name fails before any simulator runs.
+- :func:`pvt_axes` -- the block's supply and temperature axes as its
+  ``sim/pdk.json`` states them (a :class:`PvtConfigError` when it does not),
+  so a ratified bound is a config edit, never a code edit.
 
 EXTENSION POINT -- corner sections don't generalize across PDKs (a PDK's
 ``.lib`` section names for "fast", "slow", or a device family other than MOS
@@ -33,12 +40,18 @@ as-is). Two ways to extend:
    to add block-specific corners on top -- see
    ``gf180-sar-adc/sim/harness/corners.py`` for a worked example that adds
    MiM/MOS-cap-dominated corners for a CDAC-heavy block.
+
+This block's own registrations (sky130) are at the bottom of the module.
 """
 
 from __future__ import annotations
 
 import itertools
+import math
+import re
+from collections.abc import Mapping
 from dataclasses import dataclass, field
+from pathlib import Path
 
 # Default PVT axes. A block's own CLAUDE.md / spec should state its PVT
 # requirement explicitly; these are reasonable open-PDK defaults to start
@@ -127,6 +140,11 @@ class CornerSelectionError(KeyError, ValueError):
         return str(self.args[0]) if self.args else ""
 
 
+class UnknownSectionError(CornerSelectionError):
+    """A corner selects a ``.lib`` section the PDK's model library does not
+    define (see :func:`check_sections`)."""
+
+
 def parse_corner_list(text: str) -> list[str]:
     """Split a comma-separated ``--corners`` value into names.
 
@@ -195,6 +213,56 @@ def resolve_corners(names: list[str] | tuple[str, ...] | None) -> list[Corner]:
     return resolved
 
 
+# `.lib name` opens a section definition; `.lib "file" name` includes one.
+_LIB_RE = re.compile(r"^\.(?:lib|library)\s+(\S+)(?:\s+(\S+))?", re.IGNORECASE)
+_ENDL_RE = re.compile(r"^\.endl\b", re.IGNORECASE)
+
+
+def library_sections(model_lib: Path | str) -> frozenset[str]:
+    """The ``.lib`` sections ``model_lib`` defines at its top level.
+
+    These are the names a deck can select with ``.lib "<model_lib>" <section>``.
+    A section defined inside another one is reachable only through that outer
+    section, so it is not listed; a ``.lib "file" section`` line is an include,
+    not a definition. Directive case is ignored the way ngspice ignores it.
+    """
+    sections: set[str] = set()
+    depth = 0
+    with open(model_lib, encoding="utf-8", errors="replace") as handle:
+        for raw in handle:
+            line = raw.split("$", 1)[0].split(";", 1)[0].strip()
+            if not line.startswith("."):
+                continue
+            if _ENDL_RE.match(line):
+                depth = max(depth - 1, 0)
+                continue
+            match = _LIB_RE.match(line)
+            if match is None or match.group(2) is not None:
+                continue
+            if depth == 0:
+                sections.add(match.group(1))
+            depth += 1
+    return frozenset(sections)
+
+
+def check_sections(corner: Corner, model_lib: Path | str) -> None:
+    """Raise :class:`UnknownSectionError` unless ``model_lib`` defines every
+    section ``corner`` selects.
+
+    The section names a corner carries are only meaningful against the model
+    library the resolved PDK ships; a typo or a stale name is otherwise left
+    to the simulator to report, after the deck has been written and launched.
+    """
+    available = library_sections(model_lib)
+    unknown = [section for section in corner.sections if section not in available]
+    if unknown:
+        raise UnknownSectionError(
+            f"corner {corner.name!r} selects section(s) {', '.join(map(repr, unknown))} "
+            f"that {model_lib} does not define; defined sections: "
+            f"{', '.join(sorted(available)) or '(none)'}"
+        )
+
+
 def sabotage(corner_list: list[Corner]) -> list[Corner]:
     """Return the same corner *names* with every section forced to typical.
 
@@ -227,6 +295,70 @@ def supply_points(
         round(nominal_v, 6),
         round(nominal_v * (1.0 + tolerance), 6),
     ]
+
+
+class PvtConfigError(ValueError):
+    """The block's ``sim/pdk.json`` does not state a usable PVT axis."""
+
+
+@dataclass(frozen=True)
+class PvtAxes:
+    """The block's supply and temperature axes, as its config states them."""
+
+    nominal_supply_v: float
+    supply_tolerance: float
+    temperatures_c: tuple[float, ...]
+
+
+def _axis_number(value, where: str, source: str) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+        raise PvtConfigError(
+            f"{source}: {where} must be a finite number, got {type(value).__name__} {value!r}"
+        )
+    return float(value)
+
+
+def pvt_axes(config: Mapping[str, object], source: str = "sim/pdk.json") -> PvtAxes:
+    """The PVT axes a block's ``sim/pdk.json`` states: ``nominal_supply_v`` (> 0),
+    ``supply_tolerance`` (a fraction, 0 <= tol < 1) and ``temperatures_c``
+    (a non-empty array of numbers).
+
+    Every key is required: a block's supply and temperature bounds are its
+    specification, so they are read from the config rather than defaulted to
+    the generic :data:`DEFAULT_*` constants. A missing or malformed key is a
+    :class:`PvtConfigError` naming it and ``source``.
+    """
+    axes: dict[str, object] = {}
+    for key in ("nominal_supply_v", "supply_tolerance", "temperatures_c"):
+        if key not in config:
+            raise PvtConfigError(f"{source}: missing required key {key!r} for the PVT axes")
+        axes[key] = config[key]
+
+    nominal = _axis_number(axes["nominal_supply_v"], "'nominal_supply_v'", source)
+    if nominal <= 0:
+        raise PvtConfigError(f"{source}: 'nominal_supply_v' must be > 0, got {nominal!r}")
+    tolerance = _axis_number(axes["supply_tolerance"], "'supply_tolerance'", source)
+    if not 0 <= tolerance < 1:
+        raise PvtConfigError(
+            f"{source}: 'supply_tolerance' must satisfy 0 <= tolerance < 1 "
+            f"(a fraction, e.g. 0.1 for +/-10%), got {tolerance!r}"
+        )
+    temperatures = axes["temperatures_c"]
+    if not isinstance(temperatures, (list, tuple)):
+        raise PvtConfigError(
+            f"{source}: 'temperatures_c' must be a JSON array of numbers, "
+            f"got {type(temperatures).__name__}"
+        )
+    if not temperatures:
+        raise PvtConfigError(f"{source}: 'temperatures_c' is empty; give at least one temperature")
+    return PvtAxes(
+        nominal_supply_v=nominal,
+        supply_tolerance=tolerance,
+        temperatures_c=tuple(
+            _axis_number(t, f"'temperatures_c'[{i}]", source)
+            for i, t in enumerate(temperatures)
+        ),
+    )
 
 
 def _format_supply(vdd: float) -> str:
@@ -301,3 +433,48 @@ def build_grid(
             itertools.product(corners, temperatures, supplies)
         )
     ]
+
+
+# ---------------------------------------------------------------------------
+# This block's corners: sky130_fd_pr on sky130A.
+# ---------------------------------------------------------------------------
+
+#: The five MOS process sections of ``libs.tech/ngspice/sky130.lib.spice``.
+#: sky130 names its mixed corners PMOS first, the opposite of the generic
+#: descriptions above: the NFET / PFET drive currents measured on sky130A
+#: (open_pdks c6d73a3; Vgs = Vds = 1.8 V, W/L = 1.0/0.15 um, 27 C) are
+#: sf = 0.584 / 0.251 mA and fs = 0.419 / 0.311 mA against tt = 0.501 / 0.297
+#: mA, i.e. a fast NFET with a slow PFET in ``sf``.
+SKY130_CORNERS: tuple[Corner, ...] = (
+    Corner("tt", ("tt",), "typical NMOS / typical PMOS"),
+    Corner("ff", ("ff",), "fast NMOS / fast PMOS"),
+    Corner("ss", ("ss",), "slow NMOS / slow PMOS"),
+    Corner("fs", ("fs",), "slow NMOS / fast PMOS (library label 'Fast-Slow')"),
+    Corner("sf", ("sf",), "fast NMOS / slow PMOS (library label 'Slow-Fast')"),
+)
+
+#: The library's typical section with per-instance mismatch switched on
+#: (``mc_mm_switch=1``): every MOS instance draws its own AGAUSS offset.
+SKY130_MISMATCH_CORNER = Corner(
+    "tt_mm", ("tt_mm",), "typical MOS with per-instance mismatch (mc_mm_switch=1)"
+)
+
+SKY130_CORNER_SET = "sky130"
+SKY130_MISMATCH_CORNER_SET = "sky130_mm"
+
+
+def register_sky130() -> None:
+    """Register this block's sky130 corners and corner sets (idempotent).
+
+    Re-registers the five MOS sections with their sky130 descriptions, adds
+    the ``tt_mm`` mismatch corner, and names the sets ``sky130`` (the five
+    process corners) and ``sky130_mm`` (``tt_mm`` alone) for a manifest's
+    ``corners`` selection.
+    """
+    for corner in (*SKY130_CORNERS, SKY130_MISMATCH_CORNER):
+        register_corner(corner.name, corner.sections, corner.description)
+    register_corner_set(SKY130_CORNER_SET, tuple(c.name for c in SKY130_CORNERS))
+    register_corner_set(SKY130_MISMATCH_CORNER_SET, (SKY130_MISMATCH_CORNER.name,))
+
+
+register_sky130()
