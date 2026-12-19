@@ -19,8 +19,8 @@
         "attest": "yaml",
         "hash_algorithm": "sha256-canonical-yaml-v1",
         "passed": true,
-        "content_hash": "sha256:ff9e5658c32293f5629a3b9503f3adecda2f1bd1de39c3b7e445329757b6a41b",
-        "raw_content_hash": "sha256:ca81129440b41288a6305dcd3eda09d6172961d8f8a642365218e19789318778"
+        "content_hash": "sha256:a979dca78f65f400e0cbd50ab29c4774906b761f9a9e32d95f5d191785d7f945",
+        "raw_content_hash": "sha256:8494d7e25a9f790351690ddc2def8dc8ec8d3236a4ee8725b9ca0cb0adad936c"
       },
       {
         "check": "present",
@@ -41,7 +41,7 @@
         "role": "hygiene",
         "path": "scripts/check_repo_hygiene.py",
         "passed": true,
-        "content_hash": "sha256:a506897f2f41ba48e105f8d4c51405b31906e5546af36f779f8d325b02cb1ab7"
+        "content_hash": "sha256:fd26533c571db4e3129e794e161933192a0eda226a1e3ed5973b50dcd08e3a5c"
       },
       {
         "check": "command",
