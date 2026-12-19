@@ -41,7 +41,7 @@
         "role": "hygiene",
         "path": "scripts/check_repo_hygiene.py",
         "passed": true,
-        "content_hash": "sha256:fd26533c571db4e3129e794e161933192a0eda226a1e3ed5973b50dcd08e3a5c"
+        "content_hash": "sha256:be15b33afb736717a1f2604b8d23bb403a011d19f04dcb7eb1908acea263742f"
       },
       {
         "check": "command",

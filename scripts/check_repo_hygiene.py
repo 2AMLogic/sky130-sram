@@ -83,39 +83,31 @@ def check_python_syntax(root: Path, tracked: list[str]) -> list[str]:
     return problems
 
 
-def _discovery_starts(root: Path, name: str) -> list[str]:
-    """Directories to run ``unittest`` discovery from, relative to ``root``.
-
-    Discovery from the source root only descends into packages, so a test
-    directory without ``__init__.py`` is discovered on its own, as its own
-    top-level directory.
-    """
-    start = root / name
-    starts = [name]
-    for path in sorted(start.rglob(_TEST_PATTERN)):
-        directory = path.parent
-        reachable = True
-        while directory != start:
-            if not (directory / "__init__.py").is_file():
-                reachable = False
-                break
-            directory = directory.parent
-        rel = path.parent.relative_to(root).as_posix()
-        if not reachable and rel not in starts:
-            starts.append(rel)
-    return starts
+def _discovery_starts(root: Path, source: Path) -> list[tuple[str, str]]:
+    """Return unique (start directory, import root) pairs relative to the repo."""
+    starts: set[tuple[str, str]] = set()
+    for path in source.rglob(_TEST_PATTERN):
+        if not path.is_file():
+            continue
+        # unittest descends through packages below the start directory. Group
+        # each package with its nearest ordinary ancestor to keep it importable.
+        top = path.parent
+        while top != root and (top / "__init__.py").is_file():
+            top = top.parent
+        # For a packaged source root, import it from the repo without discovering
+        # tests in other source roots.
+        start = source if top == root else top
+        starts.add((start.relative_to(root).as_posix(), top.relative_to(root).as_posix()))
+    return sorted(starts)
 
 
 def check_unit_tests(root: Path) -> tuple[list[str], list[str]]:
     problems: list[str] = []
     notes: list[str] = []
     for name in PYTHON_ROOTS:
-        start = root / name
-        if not start.is_dir() or not any(start.rglob(_TEST_PATTERN)):
-            continue
-        for directory in _discovery_starts(root, name):
+        for directory, top in _discovery_starts(root, root / name):
             proc = subprocess.run(
-                [sys.executable, "-m", "unittest", "discover", "-s", directory, "-t", directory, "-p", _TEST_PATTERN],
+                [sys.executable, "-m", "unittest", "discover", "-s", directory, "-t", top, "-p", _TEST_PATTERN],
                 cwd=root,
                 capture_output=True,
                 text=True,

@@ -260,6 +260,39 @@ class UnitTestDiscoveryTests(RepoCase):
         self.assertEqual(problems, [])
         self.assertTrue(notes[0].startswith("sim: Ran 1 test"), notes)
 
+    def test_package_below_an_ordinary_directory_runs_once(self):
+        self.track(
+            "verification/checks/test_smoke.py",
+            "import unittest\n\nclass T(unittest.TestCase):\n    def test_smoke(self):\n        self.assertTrue(True)\n",
+        )
+        self.track("verification/checks/cells/__init__.py", "VALUE = 3\n")
+        self.track(
+            "verification/checks/cells/test_cell.py",
+            "import unittest\nfrom . import VALUE\n\nclass T(unittest.TestCase):\n"
+            "    def test_cell(self):\n        self.assertEqual(VALUE, 3)\n",
+        )
+        problems, notes = hygiene.check_unit_tests(self.root)
+        self.assertEqual(problems, [])
+        self.assertEqual(len(notes), 1, notes)
+        self.assertTrue(notes[0].startswith("verification/checks: Ran 2 tests"), notes)
+
+    def test_package_at_a_source_root_keeps_its_import_name(self):
+        self.track("views/__init__.py", "VALUE = 3\n")
+        self.track(
+            "views/test_cell.py",
+            "import unittest\nfrom . import VALUE\n\nclass T(unittest.TestCase):\n"
+            "    def test_cell(self):\n        self.assertEqual(VALUE, 3)\n",
+        )
+        self.track("views/cells/__init__.py", "")
+        self.track(
+            "views/cells/test_cell.py",
+            "import unittest\nfrom .. import VALUE\n\nclass T(unittest.TestCase):\n"
+            "    def test_cell(self):\n        self.assertEqual(VALUE, 3)\n",
+        )
+        problems, notes = hygiene.check_unit_tests(self.root)
+        self.assertEqual(problems, [])
+        self.assertEqual(len(notes), 1, notes)
+        self.assertTrue(notes[0].startswith("views: Ran 2 tests"), notes)
 
     def test_failing_test_in_a_directory_without_package_marker_is_reported(self):
         passing = "import unittest\n\nclass T(unittest.TestCase):\n    def test_passes(self):\n        self.assertTrue(True)\n"
