@@ -1,11 +1,9 @@
 """The sky130 corner registry and the ``tt_mm`` mismatch Monte Carlo decks.
 
 Hermetic: the decks are composed against a tiny fixture model library and a
-fixture netlist fragment, so no PDK install and no simulator are needed. The
-thresholds under test are read from the committed ``sim/pdk.json``, never from
-a literal in the harness. One class (:class:`SmokeTest`) does need the real
-sky130A install and ``ngspice``; it skips with an explicit reason when either
-is absent.
+fixture netlist fragment, so no PDK install and no simulator are needed for
+most tests. The install check needs sky130A, and :class:`SmokeTest` also needs
+``ngspice``. They skip with a reason when the prerequisites are absent.
 """
 
 from __future__ import annotations
@@ -23,7 +21,7 @@ from unittest.mock import patch
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / "sim"))
 
-from harness import cli, corners, montecarlo, report, runner, testbench
+from harness import cli, corners, montecarlo, report, runner, testbench, toolchain
 from harness import pdk as pdk_mod
 from harness.corners import Corner, PvtPoint, build_grid, resolve_corners
 from harness.pdk import Pdk, PdkConfigError, PdkNotFound
@@ -95,12 +93,16 @@ def off_default_config() -> dict:
     ``corners.DEFAULT_*`` literal, so a fallback to the literal is tellable
     from a read of the config. The rails are exact to two decimals (1.14 /
     1.20 / 1.26 V) so the conformance report names them unambiguously."""
-    return {
+    config = {
         **committed_config(),
         "nominal_supply_v": 1.2,
         "supply_tolerance": 0.05,
         "temperatures_c": [0, 30, 90],
     }
+    # These fixtures exercise the supply and temperature axes with a 3-process
+    # grid; the pinned process axis is covered against the committed config.
+    config.pop("process_corners", None)
+    return config
 
 
 def write_sim_config(root: Path, config: dict) -> Path:
@@ -122,7 +124,6 @@ def write_experiment(
     body = {
         "name": "fixture",
         "netlist": "frag.spice",
-        "temperatures_c": [-40, 27, 125],
         "measure": MEASURE,
         "checks": {"i_d": {"min": 0}},
     }
@@ -227,8 +228,10 @@ class ConfiguredAxesTest(TestCase):
         config = committed_config()
         axes = corners.pvt_axes(config)
         self.assertEqual(axes.nominal_supply_v, config["nominal_supply_v"])
-        self.assertEqual(axes.supply_tolerance, config["supply_tolerance"])
+        self.assertEqual(axes.supply_tolerance, tuple(config["supply_tolerance"]))
+        self.assertEqual(self.tb.supply_tolerance, axes.supply_tolerance)
         self.assertEqual(axes.temperatures_c, tuple(config["temperatures_c"]))
+        self.assertEqual(self.tb.temperatures_c, axes.temperatures_c)
 
     def test_missing_axis_is_a_config_error(self):
         config = committed_config()
@@ -243,6 +246,9 @@ class ConfiguredAxesTest(TestCase):
             ("nominal_supply_v", True),
             ("supply_tolerance", 1),
             ("supply_tolerance", float("nan")),
+            ("supply_tolerance", [0.10]),
+            ("supply_tolerance", [0.10, True]),
+            ("supply_tolerance", [-0.10, 0.08]),
             ("temperatures_c", []),
             ("temperatures_c", [27, "125"]),
         ):
@@ -258,16 +264,36 @@ class ConfiguredAxesTest(TestCase):
             corners.supply_points(axes.nominal_supply_v, axes.supply_tolerance),
         )
         self.assertEqual(len(points), 5 * 3 * 3)
-        nominal, tol = axes.nominal_supply_v, axes.supply_tolerance
-        self.assertEqual(
-            {p.vdd for p in points},
-            {
-                round(nominal * (1 - tol), 6),
-                round(nominal, 6),
-                round(nominal * (1 + tol), 6),
-            },
-        )
+        self.assertEqual({p.vdd for p in points}, {1.62, 1.80, 1.95})
         self.assertEqual({p.temp_c for p in points}, set(axes.temperatures_c))
+        self.assertTrue(report.matrix_conformance(self.tb, points)["full"])
+
+    def test_old_high_rail_does_not_count_as_the_required_rail(self):
+        tb = write_experiment(
+            self.tmp / "symmetric", sim_dir=self.committed_sim, supply_tolerance=0.10
+        )
+        supplies = corners.supply_points(tb.nominal_supply_v, tb.supply_tolerance)
+        self.assertEqual(supplies, [1.62, 1.80, 1.98])
+        points = build_grid(resolve_corners(["sky130"]), tb.temperatures_c, supplies)
+        matrix = report.matrix_conformance(tb, points)
+        self.assertFalse(matrix["full"])
+        self.assertIn("supply: missing 1.95 V", matrix["missing"])
+
+    def test_27_corner_run_does_not_count_as_the_full_process_axis(self):
+        axes = corners.pvt_axes(committed_config())
+        self.assertEqual(axes.process_corners, ("tt", "ss", "ff", "sf", "fs"))
+        supplies = corners.supply_points(axes.nominal_supply_v, axes.supply_tolerance)
+        points = build_grid(resolve_corners(["tt", "ss", "ff"]), axes.temperatures_c, supplies)
+        self.assertEqual(len(points), 27)
+        matrix = report.matrix_conformance(self.tb, points)
+        self.assertFalse(matrix["full"])
+        self.assertIn("process: missing fs, sf", matrix["missing"])
+
+    def test_process_corners_must_be_names(self):
+        for value in ("tt", [1], [""], ["tt", "tt"]):
+            with self.subTest(value=value):
+                config = {**committed_config(), "process_corners": value}
+                self.assertRaises(corners.PvtConfigError, corners.pvt_axes, config)
 
     def test_a_different_tolerance_changes_the_rails(self):
         config = {
@@ -299,9 +325,12 @@ class ConfiguredManifestPvtTest(TestCase):
         )
 
     def test_omitted_keys_follow_the_block_config(self):
+        explicit = {"nominal_supply_v": 1.5, "supply_tolerance": 0.1, "temperatures_c": [25]}
         for key in PVT_KEYS:
             with self.subTest(omitted=key):
-                tb = write_experiment(self.tmp / f"omit-{key}", sim_dir=self.sim, omit=(key,))
+                tb = write_experiment(
+                    self.tmp / f"omit-{key}", sim_dir=self.sim, omit=(key,), **explicit
+                )
                 self.assertEqual(getattr(tb, key), getattr(self.axes, key))
         tb = write_experiment(self.tmp / "omit-all", sim_dir=self.sim, omit=PVT_KEYS)
         self.assertEqual(
@@ -329,18 +358,30 @@ class ConfiguredManifestPvtTest(TestCase):
             (1.5, 0.1, (-40.0, 27.0)),
         )
         mixed = write_experiment(
-            self.tmp / "mixed", sim_dir=self.sim, nominal_supply_v=1.5, omit=("supply_tolerance",)
+            self.tmp / "mixed", sim_dir=self.sim, nominal_supply_v=1.5, temperatures_c=[-40, 27, 125]
         )
         self.assertEqual(
             (mixed.nominal_supply_v, mixed.supply_tolerance, mixed.temperatures_c),
             (1.5, 0.05, (-40.0, 27.0, 125.0)),
         )
 
+    def test_manifest_tolerance_pair_overrides_only_the_requested_rails(self):
+        tb = write_experiment(
+            self.tmp / "asymmetric", sim_dir=self.sim, supply_tolerance=[0.05, 0.10]
+        )
+        rails = corners.supply_points(tb.nominal_supply_v, tb.supply_tolerance)
+        self.assertEqual(rails, [1.14, 1.20, 1.32])
+        points = build_grid(resolve_corners(["tt", "ff", "ss"]), tb.temperatures_c, rails)
+        matrix = report.matrix_conformance(tb, points)
+        self.assertFalse(matrix["full"])
+        self.assertIn("supply: missing 1.26 V", matrix["missing"])
+
     def test_an_invalid_explicit_value_is_refused_not_replaced_by_the_config(self):
         for key, value in (
             ("nominal_supply_v", 0),
             ("nominal_supply_v", True),
             ("supply_tolerance", 1),
+            ("supply_tolerance", [0.05, 1]),
             ("temperatures_c", []),
             ("temperatures_c", "27"),
         ):
@@ -594,9 +635,9 @@ class MonteCarloPlanTest(TestCase):
         self.assertEqual(
             [plan.sample_id(i) for i in range(plan.n)],
             [
-                "tt_mm_27c_1.80v_mc0000",
-                "tt_mm_27c_1.80v_mc0001",
-                "tt_mm_27c_1.80v_mc0002",
+                "tt_mm_25c_1.80v_mc0000",
+                "tt_mm_25c_1.80v_mc0001",
+                "tt_mm_25c_1.80v_mc0002",
             ],
         )
 
@@ -616,7 +657,7 @@ class MonteCarloDeckTest(TestCase):
                 self.assertIn(f"* monte-carlo seed={seed}", deck)
                 self.assertIn(f'.lib "{lib}" tt_mm', deck)
                 self.assertIn(".param vdd_val=1.8", deck)
-                self.assertIn(".temp 27.0", deck)
+                self.assertIn(".temp 25.0", deck)
                 self.assertEqual(deck.count(".options seed="), 1)
                 self.assertEqual(deck.count("\n.lib "), 1)
 
@@ -676,7 +717,7 @@ class MonteCarloDeckTest(TestCase):
         paths = montecarlo.write_decks(self.tb, self.pdk, plan, self.tmp / "mc")
         self.assertEqual(
             [p.name for p in paths],
-            [f"tt_mm_27c_1.80v_mc{i:04d}.spice" for i in range(4)],
+            [f"tt_mm_25c_1.80v_mc{i:04d}.spice" for i in range(4)],
         )
         self.assertEqual(
             [p.read_text() for p in paths],
@@ -696,6 +737,16 @@ class MonteCarloDeckTest(TestCase):
             self.pdk,
             plan,
         )
+
+
+class PdkInstallTest(unittest.TestCase):
+    def test_resolved_install_matches_committed_pin(self):
+        try:
+            pdk = pdk_mod.find_pdk(SIM_DIR)
+        except PdkNotFound as exc:
+            self.skipTest(f"sky130A not resolvable: {str(exc).splitlines()[0]}")
+        pin = toolchain.load_pins(SIM_DIR)["pdk_version"]
+        self.assertEqual(pdk.version, pin, f"PDK resolved via {pdk.source} does not match the pin")
 
 
 class SmokeTest(unittest.TestCase):
@@ -745,7 +796,7 @@ class SmokeTest(unittest.TestCase):
             3,
             "identical instances did not draw independent mismatch",
         )
-        self.assertEqual(results[0].deck, "tt_mm_27c_1.80v_mc0000.spice")
+        self.assertEqual(results[0].deck, "tt_mm_25c_1.80v_mc0000.spice")
 
 
 if __name__ == "__main__":

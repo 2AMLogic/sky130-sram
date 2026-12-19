@@ -106,6 +106,9 @@ stderr and exits 1. A recorded run still writes its error record first.
   symlink resolution) against the cwd at discovery time, so a relative root
   such as `PDK_ROOT=../pdks` keeps working when ngspice runs in its own
   workdir. The `.include`/`.lib` lines in the deck are always absolute.
+  Default discovery checks Ciel before Volare so the pinned Ciel release
+  takes precedence on machines with both stores. Use `SKY130_PDK_PATH`
+  to select a specific existing variant.
   This block's file also carries the keys `corners.pvt_axes()` and
   `montecarlo.make_plan()` read — `nominal_supply_v`, `supply_tolerance` and
   `temperatures_c` (the PVT axes) and a `monte_carlo` object (`corner`,
@@ -133,7 +136,8 @@ stderr and exits 1. A recorded run still writes its error record first.
 
   Numeric fields are validated when the manifest loads, with errors naming
   the field: `nominal_supply_v` must be a finite number > 0;
-  `supply_tolerance` a finite fraction with 0 <= tol < 1; `temperatures_c` a
+  `supply_tolerance` a symmetric fraction or a pair of lower and upper
+  fractions, each with 0 <= tol < 1; `temperatures_c` a
   non-empty array of finite numbers; every `checks` limit (`min`, `max`,
   `*_spread_pct`, `*_spread_pct_by_axis` values) a finite number. An omitted
   `nominal_supply_v` / `supply_tolerance` / `temperatures_c` takes the block
@@ -258,13 +262,13 @@ selection error) than it did before.
 
 ### Recording a subset of the PVT matrix
 
-The mandated matrix is at least three process corners at the temperatures
-and the nominal supply +/- tolerance from the block's `sim/pdk.json`
-(`corners.pvt_axes()`; -40/27/125 C and 1.8 V +/-10 % as committed), with
-every process/temperature/supply tuple present (`report.matrix_conformance`,
-judging against the axes `testbench.load()` captured). A **recorded** `run`
-whose selected points fall short of that is refused — one-line `error:`
-naming the gaps, exit 2 — unless it carries a nonblank justification:
+The harness checks runs against the axes that `testbench.load()` reads from
+the committed `sim/pdk.json`. It requires at least three process corners and
+every combination of process, temperature and supply. The committed axes are
+−40, 25 and 125 °C and 1.62, 1.80 and 1.95 V. The SRAM specification requires
+all five process corners for signoff. A recorded run that falls short of the
+harness check exits 2 and names the missing points unless the caller supplies
+a nonblank justification.
 
 ```
 python3 -m harness.cli run <experiment-slug> --corners tt,ff \
@@ -360,11 +364,10 @@ that path open.
 
 Per-point deck/log names are `<process>_<temp>c_<supply>v.{spice,log}`. The
 supply used to be fixed at two decimals, so 1.801 V and 1.804 V both wrote
-`tt_27c_1.80v.*` and overwrote each other. The supply now keeps at least two
-decimals and as many more (up to six) as the value needs: `1.80`, `1.62`,
-`1.98` are unchanged (the default grid's names and order are identical),
-while `1.801` becomes `tt_27c_1.801v.*`. Only grids with sub-0.01 V supply
-resolution see new filenames. Consumers that rebuild names by hand should
+`tt_25c_1.80v.*` and overwrote each other. The supply now keeps at least two
+decimals and as many more (up to six) as the value needs. The default rails
+use `1.62`, `1.80` and `1.95`, while `1.801` becomes
+`tt_25c_1.801v.*`. Consumers that rebuild names by hand should
 read `corner_id` (or the record's `deck`/`log` links) instead. Already
 recorded artifacts are not renamed or rewritten. A grid in which two points
 still share an id is rejected up front (`run` exits 2; `run_grid` raises

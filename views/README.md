@@ -6,33 +6,30 @@ views. `check_pinlist.py` holds every one of them to the same pin list.
 
 | | |
 |---|---|
-| `sram_256x32.v` | behavioural (functional-only) Verilog model. A **template**: its port names follow issue #1's draft and stay provisional until `spec/target-spec.md` is ratified |
-| `tb_sram_256x32.v` | self-checking bench for the model (16 checks, `TB-RESULT: PASS` / `FAIL`) |
+| `sram_256x32.v` | behavioural Verilog model of the [specified interface](../spec/target-spec.md#organization-and-interface) |
+| `tb_sram_256x32.v` | self-checking bench for the model (`TB-RESULT: PASS` / `FAIL`) |
 | `check_pinlist.py` | the pin-list validator and the `iverilog` smoke: `python3 views/check_pinlist.py` |
 | `test_check_pinlist.py` | its unit tests over synthetic fixtures: `python3 views/test_check_pinlist.py` |
 | `*.lef`, `*.lib` | none yet: empty until the macro exists |
 
-## Interface (the template's -- not a ratified spec)
+## Interface
 
 | Pin | Direction | Width | Role in the model |
 |---|---|---|---|
-| `CLK` | input | 1 | Clock: every rising edge samples `CEB` and `WEB` |
-| `CEB` | input | 1 | Chip enable, active low; high is an idle cycle |
+| `CLK` | input | 1 | Clock. Inputs are sampled on the rising edge. |
+| `CSB` | input | 1 | Chip select, active low. High is an idle cycle. |
 | `WEB` | input | 1 | Write enable, active low |
 | `WMASK[3:0]` | input | 4 | Per-byte write mask, active high; ignored on a read |
 | `ADDR[7:0]` | input | 8 | Word address |
 | `DIN[31:0]` | input | 32 | Write data |
-| `DOUT[31:0]` | output | 32 | Registered read data; X before the first read |
+| `DOUT[31:0]` | output | 32 | X before the first read. Updates on the rising edge that samples a read and holds across writes and idle cycles. |
 | `VDD` | inout | 1 | 1.8 V supply |
 | `VSS` | inout | 1 | Ground |
 
-Nothing here ratifies anything: issue #1 settles the names (`CEB` is its
-`CEB`/`CSB` either/or), the polarity of `WMASK`, and the supply set. When it
-does, the model header and this table change together in one PR, and the
-validator shows whatever else still disagrees. The model carries **no timing**
-(no `specify` block, no delays, no setup/hold checks) and is not evidence for
-any spec row; `VDD` and `VSS` are ports only so that every view names the same
-pins.
+The spec defines the interface, and the validator checks the model and this
+table against it. The model describes functional behavior. The Liberty
+views will carry timing. `VDD` and `VSS` appear in the model's port list for
+pin validation.
 
 ## The pin-list validator
 
@@ -63,14 +60,14 @@ the smoke did not fail; exit 1 otherwise.
 `SKIP <source>: <reason>` line and takes no part in the comparison; a source
 that is present but does not read as the shape its row above describes is a
 `FAIL`, never a skip. Fewer than two sources present and readable prints a
-`NOTE` that nothing was cross-checked. Today the tree carries the README table
-and the model, so the run reads:
+`NOTE` that nothing was cross-checked. The spec, view README and model
+produce this output:
 
 ```
-SKIP spec:spec/target-spec.md: spec/target-spec.md not found -- no ratified pin table yet
 SKIP lef:views: no *.lef under views/ -- no abstract view generated yet
 SKIP liberty:views: no *.lib under views/ -- no Liberty view generated yet
-PASS readme:views/README.md <-> verilog:views/sram_256x32.v: pins agree
+PASS spec:spec/target-spec.md <-> readme:views/README.md: pins agree
+PASS spec:spec/target-spec.md <-> verilog:views/sram_256x32.v: pins agree
 PASS iverilog: TB-RESULT: PASS (all sram_256x32 model checks)
 ```
 
