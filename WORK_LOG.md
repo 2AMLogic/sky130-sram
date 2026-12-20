@@ -10,6 +10,11 @@ Entries are grouped by date, newest first. Each entry references the merged PR o
 
 ## Entries
 
+### 2026-12-19
+
+- **PR #9**: feat: add repo hygiene gate, CI workflow and signoff manifest
+- **Issue #2** (closed): Bootstrap T1 item 10 signoff manifest and CI workflow
+
 ### 2026-12-17
 
 - **PR #19**: Bump Repo Skills 0.29.15 -> 0.29.20
