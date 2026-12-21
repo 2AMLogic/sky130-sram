@@ -338,10 +338,10 @@ failed or interrupted run's decks, logs and simulator output stay available
 for diagnosis. No record links into them — recorded evidence lives only in
 `corners/<record-id>/` — so any workspace not in use by a running invocation
 can be removed at any time, e.g. `rm -rf sim/<slug>/_build sim/<slug>/_selftest sim/<slug>/_replay`
-when no run is active. Scaffolded repos git-ignore `sim/*/_build/` and
-`sim/*/_selftest/`. (Earlier versions reused one `_build/` / `_selftest/`
-directory for every run, and wrote disposable logs to `corners/_scratch/`;
-those leftovers can be deleted.)
+when no run is active. Scaffolded repos git-ignore `sim/*/_build/`,
+`sim/*/_selftest/` and `sim/*/_replay/`. (Earlier versions reused one
+`_build/` / `_selftest/` directory for every run, and wrote disposable logs
+to `corners/_scratch/`; those leftovers can be deleted.)
 
 `harness/` needs no third-party dependencies — everything above is Python
 standard library, so it runs the same way in a fresh agent container as on a
@@ -381,14 +381,15 @@ directory). Before a workspace is allocated or a simulator started, `replay`:
    overrides drift with a printed warning; malformed pins still fail).
 
 It then writes a **scratch copy** of the deck in which only the
-harness-owned file references are rebound: each `.lib` line to the resolved
-PDK's model library, the design include (when the deck has one) to that
-PDK's, and the testbench include to the bundle's frozen fragment. Every
+harness-owned file references are rebound: each PDK model-library `.lib`
+line to the resolved PDK's model library, the design include (when the deck
+has one) to that PDK's, and the testbench include to the bundle's frozen fragment. Every
 other line — model sections, `.temp`, `.options`, parameters, stimulus, a
-Monte Carlo `seed` — is kept byte for byte. A file card that is none of
-these (a block-specific `.include`, a design include the resolved PDK config
-does not name, a spelling the rebind does not cover) is refused rather than
-left pointing at a stale path.
+Monte Carlo `seed` — is kept byte for byte. The model-library cards must all
+name the same recorded absolute path ending in the configured variant and
+model library path. Other file cards (a block-specific `.include` or `.lib`,
+a design include the resolved PDK config does not name, a spelling the
+rebind does not cover) are refused with a diagnostic.
 
 The copy runs in `<parent>/replay-<UTC>-<random>/` (parent = `--workdir` or
 `sim/<slug>/_replay/`). Measurements are parsed from the replay's log and

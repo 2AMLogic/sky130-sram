@@ -24,6 +24,7 @@ import hashlib
 import json
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -355,6 +356,28 @@ class RebindTest(unittest.TestCase):
         self.assertIn("neither the frozen fragment nor the PDK design include",
                       str(caught.exception))
 
+    def test_a_library_the_harness_does_not_own_is_refused(self):
+        for path in (
+            self.tmp / "block" / "mim.lib",
+            self.tmp / "block" / self.old.model_lib.name,
+            self.tmp / "other" / self.old.variant / self.old.model_lib_rel,
+        ):
+            for directive in (".lib", ".library"):
+                stray = f'{directive} "{path}" tt\n'
+                with self.subTest(path=path, directive=directive):
+                    with self.assertRaises(ReplayError) as caught:
+                        deck = self.deck.replace(".temp", stray + ".temp", 1)
+                        replay.rebind_deck(deck, self.new, self.frozen)
+                    self.assertIn("recorded PDK model library", str(caught.exception))
+                    self.assertIn(str(path), str(caught.exception))
+
+    def test_multiple_sections_of_the_same_model_library_are_rebound(self):
+        deck = f'.lib "{self.old.model_lib}" tt\n.lib "{self.old.model_lib}" ff\n'
+        self.assertEqual(
+            replay.rebind_deck(deck, self.new, self.frozen),
+            f'.lib "{self.new.model_lib}" tt\n.lib "{self.new.model_lib}" ff\n',
+        )
+
     def test_a_design_include_the_resolved_pdk_lacks_is_refused(self):
         bare = fixture_pdk(self.new.path, design_include=False)
         with self.assertRaises(ReplayError) as caught:
@@ -547,6 +570,109 @@ class PdkMatchCliTest(MovedBundle):
         code, _out, err = self.replay(env={"PDK_ROOT": str(self.tmp / "nowhere")})
         self.assertEqual(code, 1)
         self.assertIn("PDK not found", err)
+
+
+class RunReplayTest(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.workdir = Path(self._tmp.name)
+        self.retained = "m_v_mid = 9.0e-1\n"
+
+    def run_with_output(self, stdout, stderr="", returncode=0):
+        proc = subprocess.CompletedProcess([], returncode, stdout, stderr)
+        with patch.object(replay.subprocess, "run", return_value=proc):
+            return replay.run_replay("* scratch deck\n", self.retained, CORNER_ID,
+                                     self.workdir)
+
+    def test_requires_the_same_measurement_names_and_values(self):
+        matched = self.run_with_output("m_v_mid = 0.9\n")
+        self.assertEqual(matched.status, "ok")
+        self.assertEqual(matched.measurements, matched.retained)
+        for output in ("m_v_mid = 0.5\n", "", "m_v_mid = 0.9\nm_extra = 1\n"):
+            with self.subTest(output=output):
+                result = self.run_with_output(output)
+                self.assertEqual(result.status, "mismatch")
+                self.assertNotEqual(result.measurements, result.retained)
+                self.assertIn("differ", result.message)
+
+    def test_a_simulator_failure_cannot_pass_with_matching_measurements(self):
+        for code, stderr, diagnostic in (
+            (1, "", "ngspice exit 1"),
+            (0, "Error: bad netlist", "Error: bad netlist"),
+        ):
+            with self.subTest(code=code, stderr=stderr):
+                result = self.run_with_output(self.retained, stderr, code)
+                self.assertEqual(result.status, "failed")
+                self.assertEqual(result.measurements, result.retained)
+                self.assertIn(diagnostic, result.message)
+                self.assertIn(self.retained, result.log.read_text())
+
+    def test_nonfinite_measurements_fail(self):
+        result = self.run_with_output("m_v_mid = 1e999\n")
+        self.assertEqual(result.status, "failed")
+        self.assertIn("nonfinite measurement(s)", result.message)
+
+    def test_timeout_fails_and_retains_the_partial_log_in_scratch(self):
+        timeout = subprocess.TimeoutExpired(
+            [runner.NGSPICE], 2, output=self.retained.encode(), stderr=b"partial error"
+        )
+        with patch.object(replay.subprocess, "run", side_effect=timeout):
+            result = replay.run_replay("* scratch deck\n", self.retained, CORNER_ID,
+                                       self.workdir, timeout_s=2)
+        self.assertEqual(result.status, "failed")
+        self.assertIn("timed out after 2s", result.message)
+        self.assertEqual(result.retained, {"v_mid": 0.9})
+        self.assertEqual(result.log.read_text(),
+                         self.retained + "partial error\nTIMEOUT after 2s\n")
+
+
+class ReplayCliTest(MovedBundle):
+    def setUp(self):
+        super().setUp()
+        version = patch.object(cli, "ngspice_version", return_value="ngspice-47")
+        version.start()
+        self.addCleanup(version.stop)
+
+    def test_a_block_library_is_refused_before_creating_scratch_or_running(self):
+        path = self.tmp / "producer" / "block" / "mim.lib"
+        self.deck.write_text(self.deck.read_text().replace(
+            ".temp", f'.lib "{path}" tt\n.temp', 1
+        ))
+        before = tree(self.exp)
+        with patch.object(cli, "run_replay") as simulate:
+            code, out, err = self.replay()
+        self.assertEqual(code, 1)
+        self.assertIn("recorded PDK model library", err)
+        self.assertIn(str(path), err)
+        self.assertNotIn("ok:", out)
+        simulate.assert_not_called()
+        self.assertFalse((self.exp / cli.REPLAY_SCRATCH_DIRNAME).exists())
+        self.assertEqual(tree(self.exp), before)
+
+    def test_cli_returns_nonzero_when_the_measurements_differ(self):
+        proc = subprocess.CompletedProcess([], 0, "m_v_mid = 0.5\n", "")
+        before = replay.snapshot(self.bundle, self.record_path)
+        with patch.object(replay.subprocess, "run", return_value=proc):
+            code, out, err = self.replay()
+        self.assertEqual(code, 1)
+        self.assertIn("v_mid: retained 0.9, replayed 0.5  [MISMATCH]", out)
+        self.assertIn("FAIL: replay mismatch", err)
+        self.assertNotIn("ok:", out)
+        self.assertEqual(replay.snapshot(self.bundle, self.record_path), before)
+
+    def test_cli_does_not_report_success_if_the_retained_evidence_changes(self):
+        original = self.record_path.read_text()
+
+        def simulate(*args, **kwargs):
+            self.record_path.write_text(original + "\n")
+            return replay.ReplayResult("ok", {"v_mid": 0.9}, {"v_mid": 0.9})
+
+        with patch.object(cli, "run_replay", side_effect=simulate):
+            code, out, err = self.replay()
+        self.assertEqual(code, 1)
+        self.assertIn("the replay changed the retained evidence", err)
+        self.assertNotIn("ok:", out)
 
 
 class ReplayEndToEnd(unittest.TestCase):

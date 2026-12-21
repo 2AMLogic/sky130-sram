@@ -340,17 +340,31 @@ def rebind_deck(text: str, pdk: Pdk, frozen_netlist: Path) -> str:
     The harness owns exactly three kinds of line in a composed deck: the
     PDK design include, one ``.lib`` per corner section, and the testbench
     include of the frozen fragment. Each is rewritten to where that file
-    lives now. A file card that is none of these -- a block-specific include,
-    a design include the resolved PDK config does not name, or a spelling
-    the patterns do not cover -- is refused rather than left pointing at a
-    stale path.
+    lives now. All model library cards must name the same recorded absolute
+    path ending in the configured variant and model library path. A file
+    card that is none of these -- a block-specific include or library, a
+    design include the resolved PDK config does not name, or a spelling
+    the patterns do not cover -- is refused rather than left pointing at
+    a stale path.
     """
     fragment = frozen_netlist.name
     design = Path(pdk.design_include_rel).name if pdk.design_include_rel else None
+    model_parts = (Path(pdk.variant) / pdk.model_lib_rel).parts
+    recorded_lib: Path | None = None
     out: list[str] = []
     for line in text.split("\n"):
         lib = _LIB_LINE.match(line)
         if lib:
+            old_lib = Path(lib.group(2))
+            if (not old_lib.is_absolute()
+                    or old_lib.parts[-len(model_parts):] != model_parts
+                    or (recorded_lib is not None and old_lib != recorded_lib)):
+                raise ReplayError(
+                    f"the retained deck loads library {old_lib}, which does not name the "
+                    "recorded PDK model library; the replay only rebinds the "
+                    "file references the harness owns"
+                )
+            recorded_lib = old_lib
             out.append(f'{lib.group(1)}"{absolute_path(pdk.model_lib)}"{lib.group(3)}')
             continue
         include = _INCLUDE_LINE.match(line)
