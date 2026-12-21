@@ -39,7 +39,7 @@ sys.path.insert(0, str(REPO_ROOT / "sim"))
 from harness import cli, montecarlo, replay, report, runner, testbench
 from harness.corners import PvtPoint, resolve_corners
 from harness.pdk import Pdk
-from harness.replay import RawEvidence, ReplayError, RecordProvenance
+from harness.replay import RawEvidence, RecordProvenance, ReplayError
 from harness.runner import PointResult
 from harness.testbench import freeze, load
 
@@ -494,6 +494,15 @@ class LocateTest(MovedBundle):
         self.assertIn(str(self.record_path), err)
         self.assertFalse((self.exp / cli.REPLAY_SCRATCH_DIRNAME).exists())
 
+    def test_a_marked_incomplete_bundle_with_a_record_is_refused(self):
+        (self.bundle / "INCOMPLETE").write_text("2026-01-01T00:00:00+00:00: record write failed\n")
+        self.assertTrue(self.record_path.is_file())
+        code, _out, err = self.replay()
+        self.assertEqual(code, 1)
+        self.assertIn("INCOMPLETE", err)
+        self.assertIn("record write failed", err)
+        self.assertFalse((self.exp / cli.REPLAY_SCRATCH_DIRNAME).exists())
+
     def test_repeated_corner_ids_preserve_each_deck_and_its_log(self):
         text = self.record_path.read_text()
         row = next(line for line in text.splitlines() if line.startswith(f"- `{CORNER_ID}` ok:"))
@@ -683,7 +692,7 @@ class ReplayCliTest(MovedBundle):
                         tb.frozen_netlist, pdk.design_include):
             with self.subTest(path=foreign):
                 self.deck.write_text(runner.compose_deck(
-                    tb, pdk, nominal_point(), extra_subckts=lambda _: [f'.include "{foreign}"']
+                    tb, pdk, nominal_point(), extra_subckts=lambda _, foreign=foreign: [f'.include "{foreign}"']
                 ))
                 with patch.object(cli, "run_replay") as simulate:
                     code, _, err = self.replay()
@@ -872,6 +881,21 @@ class ReplayEndToEnd(unittest.TestCase):
             self.original,
         )
         self.assertIn(f"scratch workspace: {workspace}", out)
+
+    def test_crlf_line_endings_survive_into_the_scratch_deck(self):
+        crlf = self.retained_deck_text.replace("\n", "\r\n").encode()
+        self.deck.write_bytes(crlf)
+        code, _out, err = self.replay()
+        self.assertEqual(code, 0, err)
+        (workspace,) = self.workspaces()
+        scratch = (workspace / self.deck.name).read_bytes()
+        retained_lines = crlf.split(b"\n")
+        scratch_lines = scratch.split(b"\n")
+        self.assertEqual(len(retained_lines), len(scratch_lines))
+        changed = [a for a, b in zip(retained_lines, scratch_lines) if a != b]
+        self.assertEqual(len(changed), 3)
+        self.assertTrue(all(line.endswith(b"\r") for line in scratch_lines[:-1]))
+        self.assertEqual(self.deck.read_bytes(), crlf)
 
     def test_each_replay_gets_its_own_workspace(self):
         self.assertEqual(self.replay()[0], 0)

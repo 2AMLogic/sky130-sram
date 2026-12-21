@@ -39,15 +39,22 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from .pdk import Pdk
-from .report import EVIDENCE_DIR, RECORDS_DIR, RECORD_ID_RE, SNAPSHOT_DIR, record_exists
+from .report import (
+    EVIDENCE_DIR,
+    INCOMPLETE_MARKER,
+    RECORD_ID_RE,
+    RECORDS_DIR,
+    SNAPSHOT_DIR,
+    record_exists,
+)
 from .runner import (
+    _ERROR_RE,
     ACCEPTED_EXIT_CODES,
     DEFAULT_TIMEOUT_S,
     MODELS_HEADER,
     NGSPICE,
-    NgspiceMissing,
     TESTBENCH_HEADER,
-    _ERROR_RE,
+    NgspiceMissing,
     _timeout_stream,
     absolute_path,
     parse_measurements,
@@ -213,6 +220,16 @@ def locate(deck: str | Path) -> RetainedDeck:
             "(a --no-write or selftest deck is scratch, not evidence)"
         )
     record_path = experiment_dir / RECORDS_DIR / f"{record_id}.md"
+    marker = bundle / INCOMPLETE_MARKER
+    if marker.exists():
+        try:
+            reason = marker.read_text(encoding="utf-8", errors="replace").strip()
+        except OSError:
+            reason = "unreadable marker"
+        raise ReplayError(
+            f"bundle {bundle} is marked {INCOMPLETE_MARKER} ({reason}); a partial "
+            "record is diagnostics, not evidence to replay"
+        )
     if not record_exists(experiment_dir, record_id):
         raise ReplayError(
             f"no finished record at {record_path}: a bundle without its record "
@@ -406,7 +423,7 @@ def rebind_deck(text: str, pdk: Pdk, frozen_netlist: Path, experiment_dir: Path)
             old = Path(include.group(2))
             # compose_deck emits each owned include immediately after its header.
             # An extension card elsewhere may name even the exact same file.
-            header = out[-1] if out else ""
+            header = out[-1].rstrip("\r") if out else ""
             if header in seen_includes:
                 raise ReplayError(f"ambiguous repeated include slot for {old}")
             if header == TESTBENCH_HEADER and _has_recorded_suffix(old, fragment_ref):
@@ -484,7 +501,7 @@ def run_replay(
     workdir.mkdir(parents=True, exist_ok=True)
     deck = workdir / f"{artifact_id}.spice"
     log = workdir / f"{artifact_id}.log"
-    deck.write_text(text)
+    deck.write_text(text, newline="")  # keep the recorded line terminators
     retained = parse_measurements(retained_log)
     refs = {"deck": deck, "log": log}
     started = time.monotonic()

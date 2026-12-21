@@ -624,7 +624,8 @@ def cmd_replay(args: argparse.Namespace) -> int:
     print(f"  ngspice: {ngspice}{note}")
 
     try:
-        deck_text = retained.path.read_text(encoding="utf-8")
+        with retained.path.open(encoding="utf-8", newline="") as fh:
+            deck_text = fh.read()
         log_text = retained_log.read_text(encoding="utf-8", errors="replace")
         rebound = rebind_deck(deck_text, pdk, frozen_netlist, retained.experiment_dir)
     except (ReplayError, OSError, UnicodeDecodeError) as exc:
