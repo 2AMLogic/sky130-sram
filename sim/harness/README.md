@@ -28,7 +28,8 @@ re-derive it.
 | `evidence.py` | `BaseExtensions` — an open, unstructured evidence-record extension slot (`extra` dict + `notes`), so a fresh block has a working evidence path before it has ratified its own schema. |
 | `report.py` | Record-id minting (`<YYYYMMDD>-<HHMMSS>-<short-sha>`) and exclusive reservation of the record's `corners/<record-id>/` evidence bundle (raw per-point logs and composed decks, `INCOMPLETE` until the record is written), grid summaries, per-axis sensitivity, spec-check evaluation, and an append-only Markdown writer. |
 | `strict_json.py` | The `object_pairs_hook` both file loaders (`tb.json`, `toolchain.json`) decode through, refusing an object that declares the same key twice — the stdlib decoder would otherwise silently keep only the last value. Fully generic already — no block-specific content. |
-| `cli.py` | `list` / `run` / `selftest` subcommands wiring the above together. |
+| `replay.py` | Replaying one retained deck from wherever its bundle lives now: binds the deck to its finished record (`locate`, `read_record`, `parse_record` -- the inverse of `render_markdown` for the input hashes, raw-evidence index and environment), verifies the bundle's frozen inputs against the record's SHA-256s (`verify_frozen`), refuses a PDK that is not the record's (`check_pdk`), rebinds only the harness-owned `.include` / `.lib` references (`rebind_deck`), and simulates a scratch copy, comparing its measurements with the retained log's (`run_replay`). |
+| `cli.py` | `list` / `run` / `selftest` / `replay` subcommands wiring the above together. |
 
 Every module's docstring opens with a `GENERIC CORE` paragraph (what it is
 safe to use unmodified) and, where one exists, an `EXTENSION POINT`
@@ -193,6 +194,7 @@ From `sim/`:
 python3 -m harness.cli list
 python3 -m harness.cli run <experiment-slug> --corners mos
 python3 -m harness.cli selftest <experiment-slug>
+python3 -m harness.cli replay <experiment-slug>/corners/<record-id>/<corner-id>.spice
 ```
 
 ### Which corners a run uses
@@ -304,6 +306,7 @@ nearest existing ids). Blank means no supersession; `--no-write` and
 | Executed decks and simulator scratch (`run`) | `<parent>/run-<UTC>-<random>/`, parent = `--workdir` or `sim/<slug>/_build/` |
 | `--no-write` / `--sabotage` decks and logs | `<parent>/nowrite-…/` or `<parent>/sabotage-…/` (nothing under `corners/`) |
 | `selftest` grids | `<parent>/selftest-…/normal/` and `…/sabotaged/`, parent = `--workdir` or `sim/<slug>/_selftest/` |
+| `replay` deck and log (never the bundle; see "Replaying a retained deck") | `<parent>/replay-<UTC>-<random>/`, parent = `--workdir` or `sim/<slug>/_replay/` |
 
 Every `run` / `selftest` invocation creates its **own** scratch workspace
 under the parent (atomically, with `tempfile.mkdtemp`) before it reserves a
@@ -326,15 +329,15 @@ create, verified, read-only best effort) and every composed deck
 `.include`s that absolute path, so editing `testbench/` mid-run cannot mix
 circuit revisions into a grid or make a record hash later bytes. A recorded
 run's retained decks therefore point into its own bundle, not scratch. The
-include path is absolute at run time; replaying a retained deck from a
-moved checkout needs that path rewritten. Invalid manifests or fragments are
+include path is absolute at run time; `replay` rewrites it when a retained
+deck is re-run from a moved checkout (next section). Invalid manifests or fragments are
 rejected inside `load()`, before a workspace, bundle or simulator exists.
 
 **Retention and cleanup.** Workspaces are never deleted automatically, so a
 failed or interrupted run's decks, logs and simulator output stay available
 for diagnosis. No record links into them — recorded evidence lives only in
 `corners/<record-id>/` — so any workspace not in use by a running invocation
-can be removed at any time, e.g. `rm -rf sim/<slug>/_build sim/<slug>/_selftest`
+can be removed at any time, e.g. `rm -rf sim/<slug>/_build sim/<slug>/_selftest sim/<slug>/_replay`
 when no run is active. Scaffolded repos git-ignore `sim/*/_build/` and
 `sim/*/_selftest/`. (Earlier versions reused one `_build/` / `_selftest/`
 directory for every run, and wrote disposable logs to `corners/_scratch/`;
@@ -344,6 +347,71 @@ those leftovers can be deleted.)
 standard library, so it runs the same way in a fresh agent container as on a
 developer box, once `sim/pdk.json` points it at an installed PDK and
 `ngspice` is on `PATH`.
+
+### Replaying a retained deck (`replay`)
+
+A retained deck names its inputs by absolute path, so once the checkout
+moves — or the directory that produced it is gone — running it directly
+fails on its first `.include`. `replay` re-runs one recorded point from
+wherever its bundle lives now, and nothing it does touches the bundle:
+
+```
+python3 -m harness.cli replay <experiment-slug>/corners/<record-id>/<corner-id>.spice
+```
+
+The argument is the retained deck's path (relative to your current
+directory). Before a workspace is allocated or a simulator started, `replay`:
+
+1. binds the deck to the evidence layout,
+   `sim/<slug>/corners/<record-id>/<corner-id>.spice`, and to a **finished**
+   record `records/<record-id>.md`. A `--no-write` / `selftest` deck is
+   scratch and a bundle whose record was never written is `INCOMPLETE`
+   diagnostics; both are refused as not evidence;
+2. reads the record's input provenance — the `tb.json` and netlist fragment
+   SHA-256s and where the run retained them — and its raw-evidence index,
+   and checks that the deck is the one the record names for that point;
+3. hashes the bundle's `frozen/tb.json` and `frozen/<fragment>` and refuses,
+   with a diagnostic and exit 1, when either is missing or is not the bytes
+   the record hashed;
+4. resolves the PDK the usual way (`sim/pdk.json`, `$PDK_ROOT`, …) and
+   refuses one whose name or variant is not the record's. A different install
+   revision of the same variant is a warning on stderr, and the measurement
+   comparison below shows whether it mattered;
+5. runs the same toolchain pin preflight as `run` (`--allow-toolchain-drift`
+   overrides drift with a printed warning; malformed pins still fail).
+
+It then writes a **scratch copy** of the deck in which only the
+harness-owned file references are rebound: each `.lib` line to the resolved
+PDK's model library, the design include (when the deck has one) to that
+PDK's, and the testbench include to the bundle's frozen fragment. Every
+other line — model sections, `.temp`, `.options`, parameters, stimulus, a
+Monte Carlo `seed` — is kept byte for byte. A file card that is none of
+these (a block-specific `.include`, a design include the resolved PDK config
+does not name, a spelling the rebind does not cover) is refused rather than
+left pointing at a stale path.
+
+The copy runs in `<parent>/replay-<UTC>-<random>/` (parent = `--workdir` or
+`sim/<slug>/_replay/`). Measurements are parsed from the replay's log and
+from the bundle's retained log with the same parser and compared exactly:
+
+```
+retained deck: sim/<slug>/corners/<record-id>/tt_27c_1.80v.spice
+  record <record-id>: point tt_27c_1.80v was ok
+  frozen inputs verified against the record: tb.json, <fragment>.spice
+  pdk: sky130 sky130A (<version>) via PDK_ROOT
+  ngspice: <version>
+scratch workspace: /…/sim/<slug>/_replay/replay-<UTC>-<random>
+  <measure>: retained <value>, replayed <value>  [match]
+ok: replay reproduced the retained measurements; the bundle is unchanged
+```
+
+Exit 0 means the simulator ran clean and every measurement equals the
+retained log's. A simulator failure, a differing measurement (a different
+ngspice or PDK revision shows up here) or any refusal above exits 1. The
+bundle and the record are hashed before and after the run, so a replay that
+changed them cannot report success: the retained deck, log and record stay
+byte-identical, and a replay is a new observation in scratch, never a
+rewrite of the recorded one.
 
 ## Why extend in place rather than fork this package per block
 

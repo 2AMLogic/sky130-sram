@@ -1,6 +1,6 @@
 """Command-line entry point wiring the generic core together.
 
-GENERIC CORE. Three subcommands, each a thin driver over the modules next to
+GENERIC CORE. Four subcommands, each a thin driver over the modules next to
 this file:
 
     list      discover(sim/) and print every experiment with a testbench
@@ -25,6 +25,13 @@ this file:
               preflight as ``run`` (after corner/PDK resolution, before any
               workspace or grid); --allow-toolchain-drift overrides drift
               with a printed warning but never malformed pins.
+    replay    re-run one retained deck (``sim/<slug>/corners/<record-id>/
+               <corner-id>.spice``) from wherever its bundle lives now: bind
+               it to its finished record, verify the bundle's frozen inputs
+               against the record's SHA-256s, resolve the PDK the record
+               names, rebind only the harness-owned file references, and
+               simulate a scratch copy -- compared with the retained log,
+               never written into the bundle (replay.py)
 
 Scratch workspaces: every ``run`` / ``selftest`` invocation simulates in its
 own freshly created directory under the scratch parent -- ``--workdir`` when
@@ -69,6 +76,16 @@ from .corners import (
     supply_points,
 )
 from .pdk import Pdk, PdkConfigError, PdkNotFound, find_pdk
+from .replay import (
+    ReplayError,
+    check_pdk,
+    locate,
+    read_record,
+    rebind_deck,
+    run_replay,
+    snapshot,
+    verify_frozen,
+)
 from .report import (
     RECORDS_DIR,
     RecordExists,
@@ -155,6 +172,11 @@ def _allocate_workspace(parent: Path | str, kind: str) -> Path | None:
 #: Subdirectory (of the evidence bundle or scratch workspace) holding the
 #: run's frozen copy of the manifest and netlist fragment.
 FROZEN_DIRNAME = "frozen"
+
+#: Default scratch parent for ``replay``: ``sim/<slug>/_replay/``, holding
+#: one ``replay-<UTC>-<random>/`` workspace per invocation and nothing a
+#: record links to.
+REPLAY_SCRATCH_DIRNAME = "_replay"
 
 
 def _freeze_inputs(tb, destination: Path) -> bool:
@@ -547,6 +569,105 @@ def cmd_selftest(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_replay(args: argparse.Namespace) -> int:
+    """Replay one retained deck from a scratch copy; see replay.py.
+
+    Every refusal -- a deck outside the evidence layout, a bundle without a
+    finished record, a frozen input the record's hashes do not cover, a PDK
+    that is not the one the record names -- happens before a workspace is
+    allocated or a simulator started, and exits 1 naming the cause. The
+    replay exits 0 only when the simulator ran clean and every measurement
+    equals the retained log's; the bundle and record are hashed before and
+    after, so a replay that touched them cannot report success.
+    """
+    try:
+        retained = locate(args.deck)
+        provenance = read_record(retained)
+        evidence = provenance.points.get(retained.corner_id)
+        if evidence is None:
+            known = ", ".join(sorted(provenance.points)) or "(none)"
+            raise ReplayError(
+                f"record {retained.record_id} names no point {retained.corner_id!r}; "
+                f"its points are: {known}"
+            )
+        if absolute_path(retained.experiment_dir / evidence.deck) != retained.path:
+            raise ReplayError(
+                f"{retained.path} is not the deck the record names for point "
+                f"{retained.corner_id!r} ({evidence.deck})"
+            )
+        retained_log = absolute_path(retained.experiment_dir / evidence.log)
+        if not retained_log.is_file():
+            raise ReplayError(f"the retained log {retained_log} is missing")
+        frozen_manifest, frozen_netlist = verify_frozen(retained.experiment_dir, provenance)
+    except ReplayError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+
+    print(f"retained deck: {retained.path}")
+    print(f"  record {retained.record_id}: point {retained.corner_id} was {evidence.status}")
+    print("  frozen inputs verified against the record: "
+          f"{frozen_manifest.name}, {frozen_netlist.name}")
+
+    pdk = _resolve_pdk()
+    if pdk is None:
+        return 1
+    try:
+        warning = check_pdk(pdk, provenance)
+    except ReplayError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    print(f"  pdk: {pdk.name} {pdk.variant} ({pdk.version}) via {pdk.source}")
+    if warning:
+        print(f"warning: {warning}", file=sys.stderr)
+
+    pre = _toolchain_preflight(pdk, args.allow_toolchain_drift, warn_on_override=True)
+    if isinstance(pre, int):
+        return pre
+    ngspice, _ = pre
+    note = "" if ngspice == provenance.ngspice else f" (the record ran {provenance.ngspice})"
+    print(f"  ngspice: {ngspice}{note}")
+
+    try:
+        deck_text = retained.path.read_text(encoding="utf-8")
+        log_text = retained_log.read_text(encoding="utf-8", errors="replace")
+        rebound = rebind_deck(deck_text, pdk, frozen_netlist)
+    except (ReplayError, OSError, UnicodeDecodeError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+
+    workdir = _allocate_workspace(
+        args.workdir or retained.experiment_dir / REPLAY_SCRATCH_DIRNAME, "replay"
+    )
+    if workdir is None:
+        return 1
+    before = snapshot(retained.bundle, retained.record_path)
+    try:
+        result = run_replay(rebound, log_text, retained.corner_id, workdir)
+    except (NgspiceMissing, OSError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    if before != snapshot(retained.bundle, retained.record_path):
+        print(f"ERROR: the replay changed the retained evidence in {retained.bundle} or "
+              f"{retained.record_path}; append-only evidence is never rewritten",
+              file=sys.stderr)
+        return 1
+
+    for name in sorted(set(result.measurements) | set(result.retained)):
+        replayed = result.measurements.get(name)
+        original = result.retained.get(name)
+        verdict = (
+            "match"
+            if name in result.measurements and name in result.retained and replayed == original
+            else "MISMATCH"
+        )
+        print(f"  {name}: retained {original!r}, replayed {replayed!r}  [{verdict}]")
+    if result.status != "ok":
+        print(f"FAIL: replay {result.status}: {result.message}", file=sys.stderr)
+        return 1
+    print("ok: replay reproduced the retained measurements; the bundle is unchanged")
+    return 0
+
+
 def _int_at_least(minimum: int):
     """argparse type: an integer >= minimum, else a usage error (exit 2)."""
     def parse(text: str) -> int:
@@ -604,6 +725,23 @@ def build_parser() -> argparse.ArgumentParser:
                             help="proceed despite toolchain drift (printed as a warning; "
                                  "malformed pins still fail)")
     p_selftest.set_defaults(func=cmd_selftest)
+
+    p_replay = sub.add_parser(
+        "replay",
+        help="replay one retained deck from a scratch copy and compare it with "
+             "its retained log",
+    )
+    p_replay.add_argument(
+        "deck",
+        help="a retained deck: sim/<experiment-slug>/corners/<record-id>/<corner-id>.spice",
+    )
+    p_replay.add_argument("--workdir", default="",
+                          help="parent directory for this replay's own scratch workspace "
+                               "(default: sim/<slug>/_replay/)")
+    p_replay.add_argument("--allow-toolchain-drift", action="store_true",
+                          help="proceed despite toolchain drift (printed as a warning; "
+                               "malformed pins still fail)")
+    p_replay.set_defaults(func=cmd_replay)
 
     return parser
 
