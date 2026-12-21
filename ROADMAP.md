@@ -36,8 +36,8 @@ On `main` and evidenced:
   mismatch Monte Carlo deck generator, and PVT defaults in
   [`sim/pdk.json`](sim/pdk.json) ([`sim/README.md`](sim/README.md); #3, #5,
   #14).
-- **Pure-Python waveform graders** for static noise margin, write margin,
-  sense-amplifier offset and clock-to-Q, with hermetic tests
+- **Pure-Python waveform graders** for static and dynamic noise margin, write
+  margin, sense-amplifier offset and clock-to-Q, with hermetic tests
   ([`sim/harness/sram_graders.py`](sim/harness/sram_graders.py); #6).
 - **Behavioural Verilog model template, its self-checking bench, and the
   pin-list validator** ([`views/README.md`](views/README.md); #7). The model
@@ -59,12 +59,14 @@ table, is the graded state.
 
 - **Ratify the target spec (#1, PR #11).** PR #11 adds `spec/target-spec.md`
   and `spec/decision-records/DR-0001-target-spec.md` and makes the README table
-  a row-for-row copy. On its current head the Judge has approved and the market
-  review reads `adequate-for-catalog`; no EE review is recorded against that
-  head, so the ratification hold stands (#18). The operator's 2026-12-19
-  comment on PR #11 scoped #1 to the `spec`-stage target bounds and assigned
-  full-macro timing, noise-margin, power, layout and integration-view evidence
-  to the post-design gates of #4. Every other row of work waits on this.
+  a row-for-row copy. Its current head, `21fc0a2`, has a Judge approval
+  (2026-12-19) and a market `adequate-for-catalog`; the EE key recorded
+  `request-changes` against that head on 2026-12-21, so the ratification hold
+  stands (#18). What releases it is under "Blocked and waiting". The
+  operator's 2026-12-19 comment on PR #11 scoped #1 to the `spec`-stage target
+  bounds and assigned full-macro timing, noise-margin, power, layout and
+  integration-view evidence to the post-design gates of #4. Every other row of
+  work waits on this.
 
 Nothing else is ready to build: the tracker has no open implementation issue
 besides #1.
@@ -97,10 +99,25 @@ issue is filed yet for any of the following; each is a row of #4.
 
 ## Blocked and waiting
 
-- **PR #11** waits on the ratification route in [`CLAUDE.md`](CLAUDE.md): an
-  EE review recorded against its current head, or the operator releasing the
-  hold. Automated rework on it is capped; a further pass needs an operator
-  grant (see the PR's comments).
+- **PR #11** is held for ratification. The standing rule in
+  [`CLAUDE.md`](CLAUDE.md) is independent EE and market reviews recorded
+  against the head, then operator ratification; a later push repeats the
+  reviews on the new head. Champion's
+  [hold comment on `21fc0a2`](https://github.com/2AMLogic/sky130-sram/pull/11#issuecomment-7870001017)
+  says what releases the hold:
+  - **The automated route** needs an approving EE key on the same head as an
+    approving market key. A recorded EE review is not enough by itself: an EE
+    `request-changes` sends the PR back to Doctor instead. That is where
+    `21fc0a2` stands since 2026-12-21, with the market key at
+    `adequate-for-catalog` and the EE key at
+    [`request-changes`](https://github.com/2AMLogic/sky130-sram/pull/11#issuecomment-7918340150),
+    so this route now needs a reworked head and both keys approving it.
+    Automated rework on PR #11 is capped; a further Doctor pass needs an
+    operator grant (see the PR's comments).
+  - **The operator override** is documented in that hold comment, not in
+    `CLAUDE.md`: a comment that opens `clear the hold — <why>`, then
+    `./.loom/scripts/merge-pr.sh 11`. The hold comment predates the EE key's
+    `request-changes` on that head.
 - **#4 (T1 tracker)** rests on `loom:blocked` until all 11 items pass; items
   1-9 and 11 wait on #1.
 - **#18** is an auto-maintained digest of held pull requests, not a work item.
@@ -119,10 +136,14 @@ issue is filed yet for any of the following; each is a row of #4.
 
 ## Open direction questions
 
-1. PR #11's current head has a Judge approval and a market
-   `adequate-for-catalog`, but no EE review recorded against it. Does the
-   operator release the ratification hold on that head, or should it wait for
-   an EE review of the head as scoped on 2026-12-19?
+1. PR #11's current head, `21fc0a2`, has a Judge approval and a market
+   `adequate-for-catalog`, and since 2026-12-21 an EE `request-changes`. The
+   automated route needs an approving EE key on the same head as an approving
+   market key, so it now needs a reworked head, and automated rework on PR #11
+   is capped. Does the operator grant a further Doctor pass to answer the EE
+   findings, with the reviews repeated on the new head, or use the override
+   documented in Champion's hold comment (`clear the hold — <why>`, then
+   `./.loom/scripts/merge-pr.sh 11`) on `21fc0a2`?
 2. Once #1 closes, what is the first design issue? PR #11 leaves the bitcell
    widths to a later decision record; is that record the first step, ahead of
    the schematics for the rest of the macro, or do both proceed together?
@@ -130,10 +151,15 @@ issue is filed yet for any of the following; each is a row of #4.
    planned? The README ladder ends at `silicon` and `measurements/` is "empty
    until tape-out", but nothing in the repository says whether one is
    intended.
-4. PR #11 notes that a dynamic-SNM grader was planned while the proposed spec
-   has no dynamic-SNM row. Should a dynamic-SNM row be added by a later
-   decision record, or is dynamic stability out of scope?
-5. `layout/toolchain.json` pins klayout-tools by commit and
-   `signoff/klt-version` pins it by release. Should the layout flow move to
-   the release pin before the first DRC runner is written, so the block has
-   one pin?
+4. A dynamic-SNM grader is already on `main` (`dynamic_snm` in
+   [`sim/harness/sram_graders.py`](sim/harness/sram_graders.py); #6), while
+   the spec proposed in PR #11 has no dynamic-SNM row. Should a later decision
+   record add a dynamic-SNM row, or is dynamic stability out of scope?
+5. `signoff/klt-version` pins klayout-tools by release and is named the one
+   owner of the pin ([`signoff/README.md`](signoff/README.md)).
+   [`layout/toolchain.json`](layout/toolchain.json) has not chosen a pin: it
+   calls itself a bootstrap starter and its `klt_install` and
+   `klt_last_verified_commit` fields placeholders, to be filled in when the
+   layout harness first comes up. When the first layout runner is brought up,
+   should it adopt and verify the signoff release, so the block has one
+   klayout-tools pin?
