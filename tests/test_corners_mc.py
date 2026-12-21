@@ -501,6 +501,12 @@ class PvtDeckTest(TestCase):
         for point in self.points():
             corners.check_sections(point.corner, self.pdk.model_lib)
 
+    def test_tt_can_be_selected_for_a_seeded_control(self):
+        (point,) = build_grid(resolve_corners(["tt"]), [27], [1.8])
+        lines = runner.compose_deck(self.tb, self.pdk, point, seed=7).splitlines()
+        self.assertIn(f'.lib "{self.pdk.model_lib}" tt', lines)
+        self.assertIn(".options seed=7", lines)
+
 
 class MonteCarloPlanTest(TestCase):
     def test_plan_defaults_come_from_the_committed_config(self):
@@ -572,6 +578,16 @@ class MonteCarloPlanTest(TestCase):
                     montecarlo.McConfigError, montecarlo.make_plan, config
                 )
 
+    def test_selection_must_resolve_to_one_mismatch_corner(self):
+        config = committed_config()
+        with patch.dict(corners.CORNER_SETS, {"mixed": ("tt_mm", "tt")}):
+            for selection in ("tt", "sky130", "mixed"):
+                with self.subTest(selection=selection):
+                    config["monte_carlo"]["corner"] = selection
+                    self.assertRefused(
+                        montecarlo.McConfigError, repr(selection), montecarlo.make_plan, config
+                    )
+
     def test_seeds_are_reproducible_bounded_and_distinct(self):
         config = committed_config()
         plan = montecarlo.make_plan(config, n=64, pilot=True)
@@ -619,6 +635,19 @@ class MonteCarloDeckTest(TestCase):
                 self.assertIn(".temp 27.0", deck)
                 self.assertEqual(deck.count(".options seed="), 1)
                 self.assertEqual(deck.count("\n.lib "), 1)
+
+    def test_mismatch_alias_reproduces_the_direct_selection(self):
+        config = committed_config()
+        config["monte_carlo"]["corner"] = "tt_mm"
+        direct = montecarlo.make_plan(config)
+        config["monte_carlo"]["corner"] = "sky130_mm"
+        alias = montecarlo.make_plan(config)
+        self.assertEqual(alias.corner.sections, ("tt_mm",))
+        self.assertEqual(alias.seeds(), direct.seeds())
+        self.assertEqual(
+            montecarlo.compose_decks(self.tb, self.pdk, alias),
+            montecarlo.compose_decks(self.tb, self.pdk, direct),
+        )
 
     def test_decks_differ_only_by_their_seed(self):
         plan = self.plan()
