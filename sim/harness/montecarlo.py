@@ -43,6 +43,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .corners import (
+    CORNER_SETS,
+    SKY130_MISMATCH_CORNER_SET,
     Corner,
     CornerSelectionError,
     PvtPoint,
@@ -230,13 +232,18 @@ def make_plan(
     mc = mc_config(config, source)
     axes = pvt_axes(config, source)
     try:
-        corner = resolve_corners([mc.corner])[0]
+        selected = resolve_corners([mc.corner])
     except CornerSelectionError as exc:
         raise McConfigError(
             f"{source}: {CONFIG_KEY}.corner {mc.corner!r} is not a registered corner ({exc})"
         ) from exc
+    if len(selected) != 1 or selected[0].name not in CORNER_SETS[SKY130_MISMATCH_CORNER_SET]:
+        raise McConfigError(
+            f"{source}: {CONFIG_KEY}.corner {mc.corner!r} must resolve to exactly one "
+            f"mismatch-enabled corner from {SKY130_MISMATCH_CORNER_SET!r}"
+        )
     return MonteCarloPlan(
-        corner=corner,
+        corner=selected[0],
         temp_c=mc.temperature_c,
         vdd=axes.nominal_supply_v,
         n=mc.min_samples if n is None else n,
