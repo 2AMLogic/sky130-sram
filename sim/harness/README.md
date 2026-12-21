@@ -194,7 +194,7 @@ From `sim/`:
 python3 -m harness.cli list
 python3 -m harness.cli run <experiment-slug> --corners mos
 python3 -m harness.cli selftest <experiment-slug>
-python3 -m harness.cli replay <experiment-slug>/corners/<record-id>/<corner-id>.spice
+python3 -m harness.cli replay <experiment-slug>/corners/<record-id>/<artifact-id>.spice
 ```
 
 ### Which corners a run uses
@@ -356,20 +356,21 @@ fails on its first `.include`. `replay` re-runs one recorded point from
 wherever its bundle lives now, and nothing it does touches the bundle:
 
 ```
-python3 -m harness.cli replay <experiment-slug>/corners/<record-id>/<corner-id>.spice
+python3 -m harness.cli replay <experiment-slug>/corners/<record-id>/<artifact-id>.spice
 ```
 
 The argument is the retained deck's path (relative to your current
 directory). Before a workspace is allocated or a simulator started, `replay`:
 
 1. binds the deck to the evidence layout,
-   `sim/<slug>/corners/<record-id>/<corner-id>.spice`, and to a **finished**
+   `sim/<slug>/corners/<record-id>/<artifact-id>.spice`, and to a **finished**
    record `records/<record-id>.md`. A `--no-write` / `selftest` deck is
    scratch and a bundle whose record was never written is `INCOMPLETE`
    diagnostics; both are refused as not evidence;
 2. reads the record's input provenance — the `tb.json` and netlist fragment
    SHA-256s and where the run retained them — and its raw-evidence index,
-   and checks that the deck is the one the record names for that point;
+   and selects the unique row naming the supplied deck path. A Monte Carlo
+   sample such as `tt_mm_27c_1.80v_mc0000.spice` uses its own row's log;
 3. hashes the bundle's `frozen/tb.json` and `frozen/<fragment>` and refuses,
    with a diagnostic and exit 1, when either is missing or is not the bytes
    the record hashed;
@@ -387,12 +388,16 @@ has one) to that PDK's, and the testbench include to the bundle's frozen fragmen
 other line — model sections, `.temp`, `.options`, parameters, stimulus, a
 Monte Carlo `seed` — is kept byte for byte. The model-library cards must all
 name the same recorded absolute path ending in the configured variant and
-model library path. Other file cards (a block-specific `.include` or `.lib`,
+model library path. Each include must occupy its generated position and name
+the fragment in the recorded bundle or the design file in that same PDK
+install. Other file cards (a block-specific `.include` or `.lib`,
 a design include the resolved PDK config does not name, a spelling the
 rebind does not cover) are refused with a diagnostic.
 
 The copy runs in `<parent>/replay-<UTC>-<random>/` (parent = `--workdir` or
-`sim/<slug>/_replay/`). Measurements are parsed from the replay's log and
+`sim/<slug>/_replay/`). The resolved parent must be outside the experiment's
+retained evidence directories, including when reached through a symlink.
+Measurements are parsed from the replay's log and
 from the bundle's retained log with the same parser and compared exactly:
 
 ```
@@ -406,8 +411,9 @@ scratch workspace: /…/sim/<slug>/_replay/replay-<UTC>-<random>
 ok: replay reproduced the retained measurements; the bundle is unchanged
 ```
 
-Exit 0 means the simulator ran clean and every measurement equals the
-retained log's. A simulator failure, a differing measurement (a different
+Exit 0 means the simulator ran clean, both logs contain every measurement
+named in the frozen manifest, and the parsed values match exactly.
+A simulator failure, a missing or differing measurement (a different
 ngspice or PDK revision shows up here) or any refusal above exits 1. The
 bundle and the record are hashed before and after the run, so a replay that
 changed them cannot report success: the retained deck, log and record stay

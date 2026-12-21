@@ -53,6 +53,10 @@ from .testbench import (
 NGSPICE = "ngspice"
 DEFAULT_TIMEOUT_S = 300
 
+# Replay identifies the two generated include slots in retained decks by these headers.
+MODELS_HEADER = "* ---- {pdk} models -----------------------------------------------"
+TESTBENCH_HEADER = "* ---- testbench ------------------------------------------------------"
+
 # `print` output for a length-1 vector: "m_vout = 6.9043645202e-01"
 _MEAS_RE = re.compile(r"^\s*m_(\w+)\s*=\s*([-+]?[0-9.]+(?:[eE][-+]?[0-9]+)?)\s*$")
 # Fatal/error diagnostics. Ordinary "Warning ..." lines are deliberately NOT
@@ -189,7 +193,7 @@ def compose_deck(
     for key, value in tb.params.items():
         lines.append(f".param {key}={value}")
 
-    lines += ["", f"* ---- {pdk.name} models -----------------------------------------------"]
+    lines += ["", MODELS_HEADER.format(pdk=pdk.name)]
     if pdk.design_include is not None:
         lines.append(f'.include "{absolute_path(pdk.design_include)}"')
     for section in point.corner.sections:
@@ -209,7 +213,7 @@ def compose_deck(
 
     lines += [
         "",
-        "* ---- testbench ------------------------------------------------------",
+        TESTBENCH_HEADER,
         f'.include "{absolute_path(tb.include_path)}"',
         "",
         "* ---- measurement ----------------------------------------------------",

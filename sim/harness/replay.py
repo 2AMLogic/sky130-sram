@@ -30,6 +30,7 @@ provenance, raw-evidence or environment layout there must keep it in step
 from __future__ import annotations
 
 import hashlib
+import json
 import math
 import re
 import subprocess
@@ -38,12 +39,14 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from .pdk import Pdk
-from .report import EVIDENCE_DIR, RECORDS_DIR, RECORD_ID_RE, record_exists
+from .report import EVIDENCE_DIR, RECORDS_DIR, RECORD_ID_RE, SNAPSHOT_DIR, record_exists
 from .runner import (
     ACCEPTED_EXIT_CODES,
     DEFAULT_TIMEOUT_S,
+    MODELS_HEADER,
     NGSPICE,
     NgspiceMissing,
+    TESTBENCH_HEADER,
     _ERROR_RE,
     _timeout_stream,
     absolute_path,
@@ -59,13 +62,12 @@ class ReplayError(RuntimeError):
 @dataclass(frozen=True)
 class RetainedDeck:
     """A retained deck's place in the evidence layout: ``path`` is
-    ``<experiment_dir>/corners/<record_id>/<corner_id>.spice``."""
+    ``<experiment_dir>/corners/<record_id>/<artifact_id>.spice``."""
 
     path: Path
     experiment_dir: Path
     record_id: str
     bundle: Path
-    corner_id: str
     record_path: Path
 
 
@@ -96,7 +98,7 @@ class RecordProvenance:
     pdk_variant: str
     pdk_version: str
     ngspice: str
-    points: dict[str, RawEvidence] = field(default_factory=dict)
+    points: list[RawEvidence] = field(default_factory=list)
 
 
 _HEADING = re.compile(r"^#{1,6} ")
@@ -158,13 +160,13 @@ def parse_record(text: str) -> RecordProvenance:
         if not _SHA256.fullmatch(value):
             raise ReplayError(f"the record's {label!r} is not a SHA-256 digest: {value!r}")
     raw = _section(text, "Raw evidence")
-    points: dict[str, RawEvidence] = {}
+    points = []
     for line in raw:
         match = _RAW_POINT.match(line)
         if match:
-            points[match["corner_id"]] = RawEvidence(
+            points.append(RawEvidence(
                 match["corner_id"], match["status"], match["log"], match["deck"]
-            )
+            ))
     environment = _section(text, "Environment")
     pdk = next((m for m in map(_PDK_LINE.match, environment) if m), None)
     if pdk is None:
@@ -216,7 +218,7 @@ def locate(deck: str | Path) -> RetainedDeck:
             f"no finished record at {record_path}: a bundle without its record "
             "is INCOMPLETE diagnostics, not evidence to replay"
         )
-    return RetainedDeck(deck, experiment_dir, record_id, bundle, deck.stem, record_path)
+    return RetainedDeck(deck, experiment_dir, record_id, bundle, record_path)
 
 
 def _in_bundle(ref: str, record_id: str) -> bool:
@@ -251,7 +253,7 @@ def read_record(retained: RetainedDeck) -> RecordProvenance:
              ("retained netlist fragment", provenance.retained_netlist)]
     named += [
         (f"{point.corner_id} {kind}", ref)
-        for point in provenance.points.values()
+        for point in provenance.points
         for kind, ref in (("log", point.log), ("deck", point.deck))
     ]
     for label, ref in named:
@@ -263,41 +265,68 @@ def read_record(retained: RetainedDeck) -> RecordProvenance:
     return provenance
 
 
+def evidence_for_deck(retained: RetainedDeck, provenance: RecordProvenance) -> RawEvidence:
+    """Look up the deck path, which is unique even when samples share a corner."""
+    ref = retained.path.relative_to(retained.experiment_dir)
+    matches = [point for point in provenance.points if Path(point.deck) == ref]
+    if len(matches) != 1:
+        raise ReplayError(
+            f"record {retained.record_id} has {len(matches)} raw-evidence rows for deck "
+            f"{ref}; expected exactly one"
+        )
+    return matches[0]
+
+
+def scratch_parent(parent: str | Path, retained: RetainedDeck) -> Path:
+    """Resolve the destination before mkdir, including symlinks into evidence."""
+    try:
+        destination = Path(parent).resolve()
+    except RuntimeError as exc:  # pathlib before Python 3.13 reports a symlink loop this way.
+        raise ReplayError(f"could not resolve scratch parent {parent}: {exc}") from exc
+    roots = (retained.bundle, retained.experiment_dir / EVIDENCE_DIR,
+             retained.experiment_dir / RECORDS_DIR, retained.experiment_dir / SNAPSHOT_DIR)
+    for root in roots:
+        if destination.is_relative_to(root.resolve()):
+            raise ReplayError(f"scratch parent {destination} is inside retained evidence at {root}")
+    return destination
+
+
 def sha256_of(path: Path) -> str:
     """SHA-256 of ``path``'s bytes, as the record states its input hashes."""
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def _verified_bytes(path: Path, label: str, expected: str) -> bytes:
+    if not path.is_file():
+        raise ReplayError(f"the bundle's frozen {label} is missing: {path}; the recorded "
+                          "inputs are not available to replay")
+    data = path.read_bytes()
+    actual = hashlib.sha256(data).hexdigest()
+    if actual != expected:
+        raise ReplayError(
+            f"the bundle's frozen {label} does not match the record: {path}\n"
+            f"  record SHA-256: {expected}\n"
+            f"  file SHA-256:   {actual}"
+        )
+    return data
+
+
 def verify_frozen(
     experiment_dir: Path, provenance: RecordProvenance
-) -> tuple[Path, Path]:
-    """The bundle's frozen manifest and fragment, checked against the record.
-
-    Raises :class:`ReplayError` naming the file when either is missing or
-    its SHA-256 is not the one the record states. Returns the two paths;
-    nothing is simulated around a refused input.
-    """
-    located: list[Path] = []
-    checks = (
-        ("manifest", provenance.retained_manifest, provenance.manifest_sha256),
-        ("netlist fragment", provenance.retained_netlist, provenance.netlist_sha256),
-    )
-    for label, ref, expected in checks:
-        path = experiment_dir / ref
-        if not path.is_file():
-            raise ReplayError(
-                f"the bundle's frozen {label} is missing: {path}; the recorded "
-                "inputs are not available to replay"
-            )
-        actual = sha256_of(path)
-        if actual != expected:
-            raise ReplayError(
-                f"the bundle's frozen {label} does not match the record: {path}\n"
-                f"  record SHA-256: {expected}\n"
-                f"  file SHA-256:   {actual}"
-            )
-        located.append(path)
-    return located[0], located[1]
+) -> tuple[Path, Path, set[str]]:
+    """Verify both frozen inputs and read the required names from the hashed manifest bytes."""
+    manifest = experiment_dir / provenance.retained_manifest
+    fragment = experiment_dir / provenance.retained_netlist
+    data = _verified_bytes(manifest, "manifest", provenance.manifest_sha256)
+    _verified_bytes(fragment, "netlist fragment", provenance.netlist_sha256)
+    try:
+        body = json.loads(data)
+    except ValueError as exc:
+        raise ReplayError(f"could not parse the frozen manifest {manifest}: {exc}") from exc
+    measure = body.get("measure") if isinstance(body, dict) else None
+    if not isinstance(measure, dict) or not measure:
+        raise ReplayError(f"the frozen manifest {manifest} must name at least one measurement")
+    return manifest, fragment, set(measure)
 
 
 def check_pdk(pdk: Pdk, provenance: RecordProvenance) -> str | None:
@@ -333,7 +362,12 @@ def _names_a_file(line: str) -> bool:
     return bool(words) and directive_kind(words[0]) in (".include", ".lib")
 
 
-def rebind_deck(text: str, pdk: Pdk, frozen_netlist: Path) -> str:
+def _has_recorded_suffix(path: Path, suffix: Path) -> bool:
+    return (path.is_absolute() and ".." not in path.parts
+            and path.parts[-len(suffix.parts):] == suffix.parts)
+
+
+def rebind_deck(text: str, pdk: Pdk, frozen_netlist: Path, experiment_dir: Path) -> str:
     """``text`` with its harness-owned file references pointed at ``pdk`` and
     ``frozen_netlist``; every other line byte-for-byte as recorded.
 
@@ -347,17 +381,17 @@ def rebind_deck(text: str, pdk: Pdk, frozen_netlist: Path) -> str:
     the patterns do not cover -- is refused rather than left pointing at
     a stale path.
     """
-    fragment = frozen_netlist.name
-    design = Path(pdk.design_include_rel).name if pdk.design_include_rel else None
-    model_parts = (Path(pdk.variant) / pdk.model_lib_rel).parts
+    fragment_ref = Path(experiment_dir.name) / frozen_netlist.relative_to(experiment_dir)
+    model_ref = Path(pdk.variant) / pdk.model_lib_rel
+    models_header = MODELS_HEADER.format(pdk=pdk.name)
     recorded_lib: Path | None = None
+    seen_includes = set()
     out: list[str] = []
     for line in text.split("\n"):
         lib = _LIB_LINE.match(line)
         if lib:
             old_lib = Path(lib.group(2))
-            if (not old_lib.is_absolute()
-                    or old_lib.parts[-len(model_parts):] != model_parts
+            if (not _has_recorded_suffix(old_lib, model_ref)
                     or (recorded_lib is not None and old_lib != recorded_lib)):
                 raise ReplayError(
                     f"the retained deck loads library {old_lib}, which does not name the "
@@ -369,25 +403,39 @@ def rebind_deck(text: str, pdk: Pdk, frozen_netlist: Path) -> str:
             continue
         include = _INCLUDE_LINE.match(line)
         if include:
-            old = include.group(2)
-            name = Path(old).name
-            if name == fragment:
-                target = absolute_path(frozen_netlist)
-            elif design is None:
-                raise ReplayError(
-                    f"the retained deck includes the PDK design include {old}, but the "
-                    f"resolved {pdk.name}/{pdk.variant} names no design_include; the "
-                    "recorded models cannot be reproduced"
-                )
-            elif name == design:
-                target = absolute_path(pdk.design_include)
+            old = Path(include.group(2))
+            # compose_deck emits each owned include immediately after its header.
+            # An extension card elsewhere may name even the exact same file.
+            header = out[-1] if out else ""
+            if header in seen_includes:
+                raise ReplayError(f"ambiguous repeated include slot for {old}")
+            if header == TESTBENCH_HEADER and _has_recorded_suffix(old, fragment_ref):
+                target = frozen_netlist
+            elif header == models_header:
+                if not pdk.design_include_rel:
+                    raise ReplayError(
+                        f"the retained deck includes {old}, but the resolved "
+                        f"{pdk.name}/{pdk.variant} names no design_include"
+                    )
+                design_rel = Path(pdk.design_include_rel)
+                if not _has_recorded_suffix(old, Path(pdk.variant) / design_rel):
+                    raise ReplayError(f"{old} does not name the configured PDK design include")
+                # All .lib cards must belong to this same producer-side PDK install.
+                variant_dir = old.parents[len(design_rel.parts) - 1]
+                expected_lib = variant_dir / pdk.model_lib_rel
+                if recorded_lib is not None and recorded_lib != expected_lib:
+                    raise ReplayError(f"the design include {old} and model library "
+                                      f"{recorded_lib} belong to different PDK installs")
+                recorded_lib = expected_lib
+                target = pdk.design_include
             else:
                 raise ReplayError(
                     f"the retained deck includes {old}, which is neither the frozen "
                     "fragment nor the PDK design include; the replay only rebinds the "
                     "file references the harness owns"
                 )
-            out.append(f'{include.group(1)}"{target}"{include.group(3)}')
+            seen_includes.add(header)
+            out.append(f'{include.group(1)}"{absolute_path(target)}"{include.group(3)}')
             continue
         if _names_a_file(line):
             raise ReplayError(
@@ -401,7 +449,7 @@ def rebind_deck(text: str, pdk: Pdk, frozen_netlist: Path) -> str:
 @dataclass
 class ReplayResult:
     """Outcome of one replayed deck. ``status`` is ``ok`` (the simulator ran
-    clean and every measurement equals the retained log's), ``mismatch`` (it
+    clean, every required measurement is present, and both logs agree), ``mismatch`` (it
     ran clean but the measurements differ) or ``failed`` (the simulator did
     not run clean); only ``ok`` is a successful replay."""
 
@@ -417,14 +465,16 @@ class ReplayResult:
 def run_replay(
     text: str,
     retained_log: str,
-    corner_id: str,
+    artifact_id: str,
     workdir: Path,
     timeout_s: int = DEFAULT_TIMEOUT_S,
+    *,
+    required_measurements: set[str],
 ) -> ReplayResult:
     """Simulate the (already rebound) deck ``text`` in ``workdir`` and compare.
 
-    The deck is written to ``workdir/<corner_id>.spice`` and ngspice's
-    output to ``workdir/<corner_id>.log`` -- both scratch, never the bundle.
+    The deck is written to ``workdir/<artifact_id>.spice`` and ngspice's
+    output to ``workdir/<artifact_id>.log`` -- both scratch, never the bundle.
     Measurements are parsed from both that output and ``retained_log`` (the
     bundle's raw log of the recorded run) with the runner's own parser, so
     the two are compared on equal terms. Never raises for simulation
@@ -432,8 +482,8 @@ def run_replay(
     """
     workdir = absolute_path(workdir)
     workdir.mkdir(parents=True, exist_ok=True)
-    deck = workdir / f"{corner_id}.spice"
-    log = workdir / f"{corner_id}.log"
+    deck = workdir / f"{artifact_id}.spice"
+    log = workdir / f"{artifact_id}.log"
     deck.write_text(text)
     retained = parse_measurements(retained_log)
     refs = {"deck": deck, "log": log}
@@ -491,6 +541,13 @@ def run_replay(
         return ReplayResult(
             "mismatch", measurements, retained, elapsed,
             message="replayed measurements differ from the retained log", **refs,
+        )
+    missing = sorted(required_measurements - measurements.keys())
+    if missing:
+        return ReplayResult(
+            "failed", measurements, retained, elapsed,
+            message="missing required measurement(s) in both logs: " + ", ".join(missing),
+            **refs,
         )
     return ReplayResult("ok", measurements, retained, elapsed, **refs)
 

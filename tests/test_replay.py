@@ -36,7 +36,7 @@ from unittest.mock import patch
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / "sim"))
 
-from harness import cli, replay, report, runner, testbench
+from harness import cli, montecarlo, replay, report, runner, testbench
 from harness.corners import PvtPoint, resolve_corners
 from harness.pdk import Pdk
 from harness.replay import RawEvidence, ReplayError, RecordProvenance
@@ -47,7 +47,7 @@ MEASURE = {"v_mid": "v(mid)"}
 RECORD_ID = "20261221-000000-abc1234"
 CORNER_ID = "tt_27c_1.80v"
 
-#: Stands in for a variant's model library: two corner sections, nothing a
+#: Stands in for a variant's model library: three corner sections, nothing a
 #: resistor needs.
 FIXTURE_LIB = """\
 * fixture model library -- do not edit
@@ -57,6 +57,9 @@ FIXTURE_LIB = """\
 .lib ff
 .param fixture_corner=2
 .endl ff
+.lib tt_mm
+.param fixture_corner=1
+.endl tt_mm
 """
 
 #: The PDK's design include, so the retained deck carries one to rebind.
@@ -136,7 +139,7 @@ def write_experiment(root: Path, **manifest) -> testbench.Testbench:
     }
     body.update(manifest)
     (root / "tb.json").write_text(json.dumps(body))
-    (root / "frag.spice").write_text(FRAGMENT)
+    (root / body["netlist"]).write_text(FRAGMENT)
     return load(root)
 
 
@@ -228,13 +231,16 @@ class MovedBundle(unittest.TestCase):
         self.frozen = self.bundle / "frozen"
         self.record_path = self.exp / "records" / f"{RECORD_ID}.md"
 
-    def replay(self, deck: Path | None = None, env: dict | None = None):
+    def replay(self, deck: Path | None = None, env: dict | None = None, workdir: Path | None = None):
         environment = {"PDK_ROOT": str(self.pdk_root), "PDK": "", "FIXTURE_PDK_PATH": ""}
         environment.update(env or {})
         out, err = StringIO(), StringIO()
         with patch.object(cli, "SIM_DIR", self.sim), patch.dict(os.environ, environment), \
                 redirect_stdout(out), redirect_stderr(err):
-            code = cli.main(["replay", str(deck or self.deck)])
+            args = ["replay", str(deck or self.deck)]
+            if workdir is not None:
+                args.extend(["--workdir", str(workdir)])
+            code = cli.main(args)
         return code, out.getvalue(), err.getvalue()
 
 
@@ -269,13 +275,13 @@ class RecordParseTest(unittest.TestCase):
         self.assertEqual(provenance.ngspice, "ngspice-47")
         self.assertEqual(
             provenance.points,
-            {
-                CORNER_ID: RawEvidence(
+            [
+                RawEvidence(
                     CORNER_ID, "ok",
                     f"corners/{RECORD_ID}/{CORNER_ID}.log",
                     f"corners/{RECORD_ID}/{CORNER_ID}.spice",
                 )
-            },
+            ],
         )
 
     def test_a_record_missing_a_field_is_refused_not_defaulted(self):
@@ -311,14 +317,16 @@ class RebindTest(unittest.TestCase):
         self.tmp = Path(self._tmp.name)
         self.old = fixture_pdk(write_pdk_root(self.tmp / "old" / "pdk") / "fixtureA")
         self.new = fixture_pdk(write_pdk_root(self.tmp / "new" / "pdk") / "fixtureA")
-        self.frozen = self.tmp / "new" / "exp" / "corners" / RECORD_ID / "frozen" / "frag.spice"
+        self.exp = self.tmp / "new" / "exp"
+        self.frozen = self.exp / "corners" / RECORD_ID / "frozen" / "frag.spice"
         self.frozen.parent.mkdir(parents=True)
         tb = write_experiment(self.tmp / "old" / "exp" / "testbench")
+        freeze(tb, tb.experiment_dir / "corners" / RECORD_ID / "frozen")
         self.deck = runner.compose_deck(tb, self.old, nominal_point(), seed=7)
         self.assertEqual(len(file_lines(self.deck)), 3)
 
     def test_only_the_harness_owned_lines_are_rewritten(self):
-        rebound = replay.rebind_deck(self.deck, self.new, self.frozen)
+        rebound = replay.rebind_deck(self.deck, self.new, self.frozen, self.exp)
         before, after = self.deck.split("\n"), rebound.split("\n")
         self.assertEqual(len(before), len(after))
         changed = [(b, a) for b, a in zip(before, after) if b != a]
@@ -333,7 +341,7 @@ class RebindTest(unittest.TestCase):
         self.assertTrue(rebound.endswith("\n"))
 
     def test_the_recorded_models_options_stimulus_and_seed_are_preserved(self):
-        rebound = replay.rebind_deck(self.deck, self.new, self.frozen)
+        rebound = replay.rebind_deck(self.deck, self.new, self.frozen, self.exp)
         for line in (
             ".temp 27.0",
             ".options seed=7",
@@ -345,14 +353,14 @@ class RebindTest(unittest.TestCase):
             self.assertIn(line, rebound.split("\n"))
 
     def test_no_producer_path_survives_in_a_file_card(self):
-        rebound = replay.rebind_deck(self.deck, self.new, self.frozen)
+        rebound = replay.rebind_deck(self.deck, self.new, self.frozen, self.exp)
         self.assertNotIn(str(self.tmp / "old"), "\n".join(file_lines(rebound)))
         self.assertIn(str(self.tmp / "old"), "\n".join(file_lines(self.deck)))
 
     def test_a_file_card_the_harness_does_not_own_is_refused(self):
         stray = f'.include "{self.tmp / "elsewhere" / "wrapper.ngspice"}"\n'
         with self.assertRaises(ReplayError) as caught:
-            replay.rebind_deck(stray, self.new, self.frozen)
+            replay.rebind_deck(stray, self.new, self.frozen, self.exp)
         self.assertIn("neither the frozen fragment nor the PDK design include",
                       str(caught.exception))
 
@@ -367,41 +375,55 @@ class RebindTest(unittest.TestCase):
                 with self.subTest(path=path, directive=directive):
                     with self.assertRaises(ReplayError) as caught:
                         deck = self.deck.replace(".temp", stray + ".temp", 1)
-                        replay.rebind_deck(deck, self.new, self.frozen)
+                        replay.rebind_deck(deck, self.new, self.frozen, self.exp)
                     self.assertIn("recorded PDK model library", str(caught.exception))
                     self.assertIn(str(path), str(caught.exception))
+
+    def test_generated_include_slots_still_require_the_recorded_paths(self):
+        old_fragment = self.tmp / "old" / self.frozen.relative_to(self.tmp / "new")
+        for old, foreign in (
+            (old_fragment, self.tmp / "block" / old_fragment.name),
+            (self.old.design_include, self.tmp / "block" / self.old.design_include.name),
+            (self.old.design_include, self.new.design_include),
+        ):
+            with self.subTest(path=foreign):
+                deck = self.deck.replace(f'"{old}"', f'"{foreign}"')
+                self.assertNotEqual(deck, self.deck)
+                with self.assertRaises(ReplayError):
+                    replay.rebind_deck(deck, self.new, self.frozen, self.exp)
 
     def test_multiple_sections_of_the_same_model_library_are_rebound(self):
         deck = f'.lib "{self.old.model_lib}" tt\n.lib "{self.old.model_lib}" ff\n'
         self.assertEqual(
-            replay.rebind_deck(deck, self.new, self.frozen),
+            replay.rebind_deck(deck, self.new, self.frozen, self.exp),
             f'.lib "{self.new.model_lib}" tt\n.lib "{self.new.model_lib}" ff\n',
         )
 
     def test_a_design_include_the_resolved_pdk_lacks_is_refused(self):
         bare = fixture_pdk(self.new.path, design_include=False)
         with self.assertRaises(ReplayError) as caught:
-            replay.rebind_deck(self.deck, bare, self.frozen)
+            replay.rebind_deck(self.deck, bare, self.frozen, self.exp)
         self.assertIn("names no design_include", str(caught.exception))
         self.assertIn(str(self.old.design_include), str(caught.exception))
 
     def test_a_file_card_the_patterns_do_not_cover_is_refused(self):
         commented = f'.lib "{self.new.model_lib}" tt $ a trailing comment\n'
         with self.assertRaises(ReplayError) as caught:
-            replay.rebind_deck(commented, self.new, self.frozen)
+            replay.rebind_deck(commented, self.new, self.frozen, self.exp)
         self.assertIn("could not rebind", str(caught.exception))
 
     def test_the_abbreviated_spellings_are_rebound_too(self):
-        deck = f'.inc "{self.old.design_include}"\n.library "{self.old.model_lib}" tt\n'
-        rebound = replay.rebind_deck(deck, self.new, self.frozen)
+        header = runner.MODELS_HEADER.format(pdk=self.old.name)
+        deck = f'{header}\n.inc "{self.old.design_include}"\n.library "{self.old.model_lib}" tt\n'
+        rebound = replay.rebind_deck(deck, self.new, self.frozen, self.exp)
         self.assertEqual(
             rebound,
-            f'.inc "{self.new.design_include}"\n.library "{self.new.model_lib}" tt\n',
+            f'{header}\n.inc "{self.new.design_include}"\n.library "{self.new.model_lib}" tt\n',
         )
 
     def test_a_comment_mentioning_a_card_is_left_alone(self):
         deck = "* .include \"/old/doc/example.spice\" is documentation only\n"
-        self.assertEqual(replay.rebind_deck(deck, self.new, self.frozen), deck)
+        self.assertEqual(replay.rebind_deck(deck, self.new, self.frozen, self.exp), deck)
 
 
 class LocateTest(MovedBundle):
@@ -411,14 +433,13 @@ class LocateTest(MovedBundle):
         self.assertEqual(retained.experiment_dir, self.exp)
         self.assertEqual(retained.bundle, self.bundle)
         self.assertEqual(retained.record_id, RECORD_ID)
-        self.assertEqual(retained.corner_id, CORNER_ID)
         self.assertEqual(retained.record_path, self.record_path)
 
     def test_read_record_checks_the_record_describes_this_bundle(self):
         provenance = replay.read_record(replay.locate(self.deck))
-        self.assertEqual(sorted(provenance.points), [CORNER_ID])
+        self.assertEqual([p.corner_id for p in provenance.points], [CORNER_ID])
         self.assertEqual(
-            provenance.points[CORNER_ID].deck, f"corners/{RECORD_ID}/{CORNER_ID}.spice"
+            provenance.points[0].deck, f"corners/{RECORD_ID}/{CORNER_ID}.spice"
         )
 
     def test_a_log_or_a_missing_file_is_not_a_deck(self):
@@ -473,11 +494,31 @@ class LocateTest(MovedBundle):
         self.assertIn(str(self.record_path), err)
         self.assertFalse((self.exp / cli.REPLAY_SCRATCH_DIRNAME).exists())
 
+    def test_repeated_corner_ids_preserve_each_deck_and_its_log(self):
+        text = self.record_path.read_text()
+        row = next(line for line in text.splitlines() if line.startswith(f"- `{CORNER_ID}` ok:"))
+        second = self.bundle / "second.spice"
+        second.touch()
+        extra_row = row.replace(self.deck.name, second.name).replace(f"{CORNER_ID}.log", "second.log")
+        self.record_path.write_text(text.replace(row, row + "\n" + extra_row))
+        for deck, log in ((self.deck, f"{CORNER_ID}.log"), (second, "second.log")):
+            retained = replay.locate(deck)
+            evidence = replay.evidence_for_deck(retained, replay.read_record(retained))
+            self.assertEqual(evidence.corner_id, CORNER_ID)
+            self.assertEqual(evidence.log, f"corners/{RECORD_ID}/{log}")
+
+        self.record_path.write_text(text.replace(row, row + "\n" + row))
+        code, _, err = self.replay()
+        self.assertEqual(code, 1)
+        self.assertIn("2 raw-evidence rows", err)
+        self.assertFalse((self.exp / cli.REPLAY_SCRATCH_DIRNAME).exists())
+
 
 class FrozenInputTest(MovedBundle):
     def test_matching_frozen_inputs_verify(self):
         provenance = replay.read_record(replay.locate(self.deck))
-        manifest, fragment = replay.verify_frozen(self.exp, provenance)
+        manifest, fragment, required = replay.verify_frozen(self.exp, provenance)
+        self.assertEqual(required, {"v_mid"})
         self.assertEqual(manifest, self.frozen / "tb.json")
         self.assertEqual(fragment, self.frozen / "frag.spice")
 
@@ -517,8 +558,8 @@ class FrozenInputTest(MovedBundle):
         stray.write_text(self.deck.read_text())
         code, _out, err = self.replay(deck=stray)
         self.assertEqual(code, 1)
-        self.assertIn("names no point 'ff_27c_1.80v'", err)
-        self.assertIn(CORNER_ID, err)
+        self.assertIn("0 raw-evidence rows", err)
+        self.assertIn(stray.name, err)
 
 
 class PdkMatchTest(unittest.TestCase):
@@ -583,7 +624,7 @@ class RunReplayTest(unittest.TestCase):
         proc = subprocess.CompletedProcess([], returncode, stdout, stderr)
         with patch.object(replay.subprocess, "run", return_value=proc):
             return replay.run_replay("* scratch deck\n", self.retained, CORNER_ID,
-                                     self.workdir)
+                                     self.workdir, required_measurements={"v_mid"})
 
     def test_requires_the_same_measurement_names_and_values(self):
         matched = self.run_with_output("m_v_mid = 0.9\n")
@@ -619,7 +660,7 @@ class RunReplayTest(unittest.TestCase):
         )
         with patch.object(replay.subprocess, "run", side_effect=timeout):
             result = replay.run_replay("* scratch deck\n", self.retained, CORNER_ID,
-                                       self.workdir, timeout_s=2)
+                                       self.workdir, timeout_s=2, required_measurements={"v_mid"})
         self.assertEqual(result.status, "failed")
         self.assertIn("timed out after 2s", result.message)
         self.assertEqual(result.retained, {"v_mid": 0.9})
@@ -633,6 +674,38 @@ class ReplayCliTest(MovedBundle):
         version = patch.object(cli, "ngspice_version", return_value="ngspice-47")
         version.start()
         self.addCleanup(version.stop)
+
+    def test_extra_subckts_cannot_claim_either_owned_include(self):
+        pdk = fixture_pdk(self.pdk_root / "fixtureA")
+        tb = load(self.exp / "testbench")
+        tb.frozen_netlist = self.frozen / tb.netlist.name
+        for foreign in (self.tmp / tb.netlist.name, self.tmp / pdk.design_include.name,
+                        tb.frozen_netlist, pdk.design_include):
+            with self.subTest(path=foreign):
+                self.deck.write_text(runner.compose_deck(
+                    tb, pdk, nominal_point(), extra_subckts=lambda _: [f'.include "{foreign}"']
+                ))
+                with patch.object(cli, "run_replay") as simulate:
+                    code, _, err = self.replay()
+                self.assertEqual(code, 1)
+                self.assertIn(str(foreign), err)
+                simulate.assert_not_called()
+                self.assertFalse((self.exp / cli.REPLAY_SCRATCH_DIRNAME).exists())
+
+    def test_scratch_parent_inside_evidence_is_refused_before_allocation(self):
+        alias = self.tmp / "alias"
+        alias.symlink_to(self.frozen, target_is_directory=True)
+        before = tree(self.exp)
+        entries = sorted(self.exp.rglob("*"))
+        for parent in (self.bundle, self.frozen / "new", alias / "nested",
+                       self.exp / "records", self.exp / "netlist-snapshots"):
+            with self.subTest(parent=parent), patch.object(cli, "_allocate_workspace") as allocate:
+                code, _, err = self.replay(workdir=parent)
+                self.assertEqual(code, 1)
+                self.assertIn("inside retained evidence", err)
+                allocate.assert_not_called()
+                self.assertEqual(tree(self.exp), before)
+                self.assertEqual(sorted(self.exp.rglob("*")), entries)
 
     def test_a_block_library_is_refused_before_creating_scratch_or_running(self):
         path = self.tmp / "producer" / "block" / "mim.lib"
@@ -660,6 +733,14 @@ class ReplayCliTest(MovedBundle):
         self.assertIn("FAIL: replay mismatch", err)
         self.assertNotIn("ok:", out)
         self.assertEqual(replay.snapshot(self.bundle, self.record_path), before)
+
+    def test_two_empty_measurement_sets_do_not_match_the_frozen_manifest(self):
+        self.deck.with_suffix(".log").write_text("")
+        proc = subprocess.CompletedProcess([], 0, "", "")
+        with patch.object(replay.subprocess, "run", return_value=proc):
+            code, _, err = self.replay()
+        self.assertEqual(code, 1)
+        self.assertIn("missing required measurement(s) in both logs: v_mid", err)
 
     def test_cli_does_not_report_success_if_the_retained_evidence_changes(self):
         original = self.record_path.read_text()
@@ -689,7 +770,7 @@ class ReplayEndToEnd(unittest.TestCase):
         producer = self.tmp / "producer"
         pdk_root = write_pdk_root(producer / "pdk")
         sim = write_sim_dir(producer / "repo" / "sim", pdk_config(pdk_root))
-        exp = write_experiment(sim / "divider" / "testbench").experiment_dir
+        exp = write_experiment(sim / "divider" / "testbench", netlist="design.ngspice").experiment_dir
         out = StringIO()
         with patch.object(cli, "SIM_DIR", sim), redirect_stdout(out):
             code = cli.main(["run", str(exp), "--corners", "tt",
@@ -739,7 +820,7 @@ class ReplayEndToEnd(unittest.TestCase):
         code, out, err = self.replay()
         self.assertEqual(code, 0, err)
         self.assertIn(f"point {self.corner_id} was ok", out)
-        self.assertIn("frozen inputs verified against the record: tb.json, frag.spice", out)
+        self.assertIn("frozen inputs verified against the record: tb.json, design.ngspice", out)
         self.assertIn("pdk: fixture fixtureA (fixture-pdk-rev1) via PDK_ROOT", out)
         self.assertIn("v_mid: retained 0.9, replayed 0.9  [match]", out)
         self.assertIn("ok: replay reproduced the retained measurements", out)
@@ -759,7 +840,7 @@ class ReplayEndToEnd(unittest.TestCase):
         for rel in (
             f"corners/{self.record_id}/{self.corner_id}.spice",
             f"corners/{self.record_id}/{self.corner_id}.log",
-            f"corners/{self.record_id}/frozen/frag.spice",
+            f"corners/{self.record_id}/frozen/design.ngspice",
             f"corners/{self.record_id}/frozen/tb.json",
             f"records/{self.record_id}.md",
         ):
@@ -781,7 +862,7 @@ class ReplayEndToEnd(unittest.TestCase):
             [
                 f'.include "{self.pdk_root / "fixtureA" / "libs.tech" / "design.ngspice"}"',
                 f'.lib "{self.pdk_root / "fixtureA" / "libs.tech" / "models.lib"}" tt',
-                f'.include "{self.bundle / "frozen" / "frag.spice"}"',
+                f'.include "{self.bundle / "frozen" / "design.ngspice"}"',
             ],
         )
         self.assertNotIn(str(self.tmp / "producer"), "\n".join(file_lines(scratch_deck)))
@@ -796,6 +877,50 @@ class ReplayEndToEnd(unittest.TestCase):
         self.assertEqual(self.replay()[0], 0)
         self.assertEqual(self.replay()[0], 0)
         self.assertEqual(len(self.workspaces()), 2)
+
+    def test_equal_partial_or_empty_logs_cannot_reproduce_a_failed_point(self):
+        for measure in ({"v_mid": "mean(v(mid))", "wave": "v(mid)"}, {"wave": "v(mid)"}):
+            with self.subTest(measure=measure):
+                exp = self.sim / f"transient-{len(measure)}"
+                tb = write_experiment(exp / "testbench", analyses=["tran 1n 2n"], measure=measure,
+                                      checks={"wave": {"min": 0}})
+                with patch.object(cli, "SIM_DIR", self.sim), \
+                        patch.dict(os.environ, {"PDK_ROOT": str(self.pdk_root)}), \
+                        redirect_stdout(StringIO()):
+                    code = cli.main(["run", str(exp), "--corners", "tt",
+                                     "--subset-reason", "transient fixture"])
+                self.assertEqual(code, 1)
+                (deck,) = (exp / "corners").glob("*/*.spice")
+                parsed = runner.parse_measurements(deck.with_suffix(".log").read_text())
+                self.assertEqual(set(parsed), set(measure) - {"wave"})
+                # Only the hashed manifest in the bundle describes this point.
+                (tb.directory / "tb.json").unlink()
+                code, out, err = self.replay(deck)
+                self.assertEqual(code, 1)
+                self.assertIn("missing required measurement(s) in both logs: wave", err)
+                self.assertNotIn("ok: replay reproduced", out)
+
+    def test_replay_uses_the_deck_and_log_recorded_by_run_sample(self):
+        tb = load(self.exp / "testbench")
+        pdk = fixture_pdk(self.pdk_root / "fixtureA")
+        plan = montecarlo.MonteCarloPlan(resolve_corners(["tt_mm"])[0], 27.0, 1.8,
+                                         n=1, base_seed=7, min_samples=1)
+        bundle = self.exp / "corners" / RECORD_ID
+        freeze(tb, bundle / "frozen")
+        result = montecarlo.run_sample(tb, pdk, plan, 0, self.tmp / "mc", log_dir=bundle)
+        self.assertEqual(result.status, "ok", result.message)
+        record = report.build_record(
+            tb, pdk, [plan.point], [result], "ngspice-47", self.sim.parent, RECORD_ID,
+            "2026-12-21T00:00:00+00:00", 1.0, git=NO_GIT, evidence_dir=bundle,
+        )
+        report.write_record(record, self.exp)
+        self.assertEqual(result.deck_path.name, f"{plan.point.corner_id}_mc0000.spice")
+        code, out, err = self.replay(result.deck_path)
+        self.assertEqual(code, 0, err)
+        self.assertIn(f"point {plan.point.corner_id} was ok", out)
+        self.assertIn("v_mid: retained 0.9, replayed 0.9  [match]", out)
+        (workspace,) = self.workspaces()
+        self.assertIn(f".options seed={plan.seed(0)}", (workspace / result.deck).read_text())
 
     def test_workdir_names_the_scratch_parent(self):
         parent = self.tmp / "scratch"
@@ -829,7 +954,7 @@ class ReplayEndToEnd(unittest.TestCase):
         self.assertEqual(self.workspaces(), [])
 
     def test_an_altered_frozen_fragment_is_refused_before_any_simulation(self):
-        fragment = self.bundle / "frozen" / "frag.spice"
+        fragment = self.bundle / "frozen" / "design.ngspice"
         fragment.chmod(0o644)
         fragment.write_text(FRAGMENT + "* edited after the run\n")
         code, _out, err = self.replay()
@@ -838,7 +963,7 @@ class ReplayEndToEnd(unittest.TestCase):
         self.assertEqual(self.workspaces(), [])
 
     def test_a_missing_frozen_fragment_is_refused_before_any_simulation(self):
-        fragment = self.bundle / "frozen" / "frag.spice"
+        fragment = self.bundle / "frozen" / "design.ngspice"
         fragment.chmod(0o644)
         fragment.unlink()
         code, _out, err = self.replay()

@@ -26,7 +26,7 @@ this file:
               workspace or grid); --allow-toolchain-drift overrides drift
               with a printed warning but never malformed pins.
     replay    re-run one retained deck (``sim/<slug>/corners/<record-id>/
-               <corner-id>.spice``) from wherever its bundle lives now: bind
+               <artifact-id>.spice``) from wherever its bundle lives now: bind
                it to its finished record, verify the bundle's frozen inputs
                against the record's SHA-256s, resolve the PDK the record
                names, rebind only the harness-owned file references, and
@@ -79,10 +79,12 @@ from .pdk import Pdk, PdkConfigError, PdkNotFound, find_pdk
 from .replay import (
     ReplayError,
     check_pdk,
+    evidence_for_deck,
     locate,
     read_record,
     rebind_deck,
     run_replay,
+    scratch_parent,
     snapshot,
     verify_frozen,
 )
@@ -583,28 +585,22 @@ def cmd_replay(args: argparse.Namespace) -> int:
     try:
         retained = locate(args.deck)
         provenance = read_record(retained)
-        evidence = provenance.points.get(retained.corner_id)
-        if evidence is None:
-            known = ", ".join(sorted(provenance.points)) or "(none)"
-            raise ReplayError(
-                f"record {retained.record_id} names no point {retained.corner_id!r}; "
-                f"its points are: {known}"
-            )
-        if absolute_path(retained.experiment_dir / evidence.deck) != retained.path:
-            raise ReplayError(
-                f"{retained.path} is not the deck the record names for point "
-                f"{retained.corner_id!r} ({evidence.deck})"
-            )
+        evidence = evidence_for_deck(retained, provenance)
         retained_log = absolute_path(retained.experiment_dir / evidence.log)
         if not retained_log.is_file():
             raise ReplayError(f"the retained log {retained_log} is missing")
-        frozen_manifest, frozen_netlist = verify_frozen(retained.experiment_dir, provenance)
-    except ReplayError as exc:
+        frozen_manifest, frozen_netlist, required = verify_frozen(
+            retained.experiment_dir, provenance
+        )
+        parent = scratch_parent(
+            args.workdir or retained.experiment_dir / REPLAY_SCRATCH_DIRNAME, retained
+        )
+    except (ReplayError, OSError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
 
     print(f"retained deck: {retained.path}")
-    print(f"  record {retained.record_id}: point {retained.corner_id} was {evidence.status}")
+    print(f"  record {retained.record_id}: point {evidence.corner_id} was {evidence.status}")
     print("  frozen inputs verified against the record: "
           f"{frozen_manifest.name}, {frozen_netlist.name}")
 
@@ -630,19 +626,18 @@ def cmd_replay(args: argparse.Namespace) -> int:
     try:
         deck_text = retained.path.read_text(encoding="utf-8")
         log_text = retained_log.read_text(encoding="utf-8", errors="replace")
-        rebound = rebind_deck(deck_text, pdk, frozen_netlist)
+        rebound = rebind_deck(deck_text, pdk, frozen_netlist, retained.experiment_dir)
     except (ReplayError, OSError, UnicodeDecodeError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
 
-    workdir = _allocate_workspace(
-        args.workdir or retained.experiment_dir / REPLAY_SCRATCH_DIRNAME, "replay"
-    )
+    workdir = _allocate_workspace(parent, "replay")
     if workdir is None:
         return 1
     before = snapshot(retained.bundle, retained.record_path)
     try:
-        result = run_replay(rebound, log_text, retained.corner_id, workdir)
+        result = run_replay(rebound, log_text, retained.path.stem, workdir,
+                            required_measurements=required)
     except (NgspiceMissing, OSError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
@@ -733,7 +728,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_replay.add_argument(
         "deck",
-        help="a retained deck: sim/<experiment-slug>/corners/<record-id>/<corner-id>.spice",
+        help="a retained deck: sim/<experiment-slug>/corners/<record-id>/<artifact-id>.spice",
     )
     p_replay.add_argument("--workdir", default="",
                           help="parent directory for this replay's own scratch workspace "
