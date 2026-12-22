@@ -12,6 +12,7 @@ sim/build/
 # per-invocation harness scratch workspaces (kept for diagnosis, never evidence)
 sim/*/_build/
 sim/*/_selftest/
+sim/*/_replay/
 # local klt install, created by the setup script
 .venv/
 # >>> loom-managed (do not edit) >>>
