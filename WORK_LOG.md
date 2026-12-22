@@ -10,6 +10,17 @@ Entries are grouped by date, newest first. Each entry references the merged PR o
 
 ## Entries
 
+### 2026-12-22
+
+- **PR #28**: feat: add harness replay for retained ngspice decks
+- **Issue #26** (closed): Replay a retained ngspice deck from a fresh checkout
+
+### 2026-12-21
+
+- **PR #29**: fix: require a mismatch-enabled corner in Monte Carlo plans
+- **PR #23**: docs: write the roadmap
+- **Issue #25** (closed): Require a mismatch-enabled model section when planning local-mismatch samples
+
 ### 2026-12-19
 
 - **PR #9**: feat: add repo hygiene gate, CI workflow and signoff manifest
