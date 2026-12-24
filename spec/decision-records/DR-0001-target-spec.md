@@ -27,9 +27,17 @@
 
 `README.md` opened this repo with a DRAFT target table of eight rows and
 marked every row `DRAFT` until issue #1 closed. Issue #1 ratifies the
-`spec`-stage target bounds in this record. At revision `d5c5610`, Market
-rated the bounds [`adequate-for-catalog`](https://github.com/2AMLogic/sky130-sram/pull/11#issuecomment-7755812220)
+`spec`-stage target bounds in this record. On 2026-12-16, at revision
+`d5c5610`, Market rated the bounds then written
+[`adequate-for-catalog`](https://github.com/2AMLogic/sky130-sram/pull/11#issuecomment-7755812220)
 and [Judge approved the specification](https://github.com/2AMLogic/sky130-sram/pull/11#issuecomment-7756018543).
+Both verdicts predate later revisions, including
+[the 2026-12-24 changes](#revision-of-2026-12-24-ee-findings-f1-to-f6), and do
+not cover them.
+
+No row has been measured. Every figure in this record about this macro is a
+target or an estimate: as of 2026-12-24 there is no sized circuit, no macro
+testbench result and no layout.
 
 Issue #4 owns the post-design gates for full-macro timing, noise-margin,
 power, layout, and integration-view evidence. The ratified bounds supply the
@@ -117,11 +125,47 @@ the falling edge. At TT / 25 °C / 1.8 V, a 0.040 ns clock slew and a
 At 100 MHz and 50 % duty cycle the capture-to-output delay is therefore
 5.000 ns + 0.484 ns = 5.484 ns at that published point. This macro's 5.0 ns
 target starts at the rising capture edge. The 27.56 fF load and typical PVT
-point match condition A. Its 0.282 ns slew lies outside the published grid.
+point match condition A. Its 0.282 ns slew (20 %–80 %, the
+`sky130_fd_sc_hd` Liberty thresholds) lies outside the published grid, which
+is indexed at 10 %–90 % thresholds.
 A numerical comparison at condition A needs both macros evaluated at
 the same slew, load, PVT point and clock period, with access time measured
 from address capture. The public analytical data provide no matched
 `f_MAX`, `t_AA`, `t_su` or `t_h` for that condition.
+
+### Access time at the binding corner
+
+The `t_AA` bound is graded at all 45 corners and is predicted to bind at
+`ss` / 125 °C / 1.62 V. The public 0.484 ns arc is a TT / 25 °C / 1.8 V
+entry, so it is derated here before it is used as a reference.
+
+- The PDK has no `sky130_fd_sc_hd` Liberty at `ss` / 125 °C / 1.62 V. The
+  nearest hot slow file is `ss_100C_1v60`.
+- The factor is the ratio of `ss_100C_1v60` to `tt_025C_1v80` cell delay at
+  the same table entry, for `inv_1`, `inv_2`, `nand2_1`, `nor2_1`, `buf_4`,
+  `and3_1`, `mux2_1` and the `dfxtp_1` clock-to-Q, both output edges, input
+  slews from 0.04 to 0.3 ns and loads from 0.004 to 0.06 pF. It ranges from
+  1.73 to 3.77. The largest is used.
+- Extrapolating from 100 °C to 125 °C with a mobility law
+  `(398 K / 373 K)^1.5` adds a factor of 1.10. This is an assumption. The
+  0.02 V by which 1.62 V exceeds the file's 1.60 V is not credited.
+- The derated arc is `0.484 ns × 3.77 × 1.10` ≈ **2.0 ns**.
+
+This is an estimate from standard cells applied to an analytical OpenRAM
+figure. It does not model the bitline signal development of a 6T column and
+is not a measurement of either macro. Two consequences:
+
+- A half-cycle launch does not fit. OpenRAM's convention at 100 MHz gives
+  5.484 ns at TT and about 7.0 ns derated, both above 5.0 ns. This macro's
+  read therefore has to start from the rising capture edge under its own
+  timing control.
+- Started from that edge, the derated arc leaves about 3.0 ns of the 5.0 ns
+  to the limit for what the arc does not cover. The 2.5 ns stretch leaves
+  about 0.5 ns and is correspondingly aggressive.
+
+The bound is unchanged at 5.0 ns. It is the half-cycle allocation to the
+consumer, and the estimate shows the room left at the binding corner rather
+than deriving the limit.
 
 ### Power evidence
 
@@ -270,7 +314,7 @@ without a number; they are ratified as targets with no "met" claim.
 | Supply (`VDD`) | **Revised upper bound**: 1.62–1.95 V with 1.80 V nominal, −40 °C to 125 °C. The draft's 1.98 V point exceeds the device-model range (section C). |
 | Clock frequency (`f_MAX`) | **Carried**: ≥ 100 MHz at every corner post-layout; stretch ≥ 180 MHz. The test condition is made explicit (functional suite, condition A). |
 | Read / hold / write static noise margin | **Split into three rows**, each carried: > 0 at every corner, ≥ 6σ under mismatch. The grading rule is made explicit (lower confidence bound, per corner). Write margin gains a numeric limit, **new bound**: ≥ 50 mV driver-inclusive. |
-| Sense-amplifier differential margin | **Carried** as N ≥ 200 draws with a seeded negative control; the row gains its missing numeric bound, **new bound**: σ ≤ 15 mV at the typical point. Both signed tails must fit the available signal for their polarity and the ±100 mV cap at the 20 extremes and the typical point. |
+| Sense-amplifier differential margin | **Carried** as N ≥ 200 draws with a seeded negative control; the row gains its missing numeric bound, **new bound**: σ ≤ 15 mV at each of the 20 extremes and the typical point. Both signed tails must fit the available signal for their polarity and the ±100 mV cap at the 20 extremes and the typical point. |
 | Standby leakage current | **Carried**: ≤ 5 µA at `tt` / 25 °C / 1.8 V; stretch ≤ 2 µA. Standby is defined (`CSB` high, `CLK` static). |
 | Integration views | **Carried**: `.lib`, `.lef`, behavioural Verilog, `klt erc` supply specification; the Liberty scope (45 corners, index ranges, constraint tables) is made explicit. |
 | Area | **Carried**: ≤ 0.18 mm²; stretch ≤ 0.12 mm²; expressed per bit as well. |
@@ -285,7 +329,9 @@ reads from a README's `## Target specification (...)` table.
 - **`t_AA` ≤ 5.0 ns, `t_su` ≤ 0.50 ns, `t_h` ≤ 0.10 ns.** At 100 MHz the
   consumer's budget is 10 ns per cycle; the macro may take no more than half
   of it from the rising address-capture edge, leaving 5 ns for logic and
-  the clock tree. The setup and hold budgets leave room for the sampled
+  the clock tree. The bound is checked against a
+  [derated estimate at the binding corner](#access-time-at-the-binding-corner).
+  The setup and hold budgets leave room for the sampled
   input register. The [public analytical entries](#timing-on-a-common-reference)
   give nominal reference points; the specification grades all four timing
   rows at condition A across 45 corners.
@@ -303,9 +349,19 @@ reads from a README's `## Target specification (...)` table.
   8.7 mV (NMOS) or 19.0 mV (PMOS). The larger pair gives 4.3 or 9.5 mV,
   respectively.
 
-  The nominal latch σ budget is 15 mV, with a 10 mV stretch. If the PMOS
+  The latch σ budget is 15 mV at each of the 21 graded points, with a 10 mV
+  stretch. The ±100 mV cap under a 6σ gate already implies σ ≤ 16.7 mV at
+  every extreme for a zero-mean offset (10 mV for the ±60 mV stretch), so a
+  15 mV limit applied only at nominal left the extremes, where
+  input-referred offset is expected to grow (cold, low `VDD`), without a
+  budget of their own. A design therefore needs a nominal σ below 15 mV by
+  whatever that growth measures. At σ = 15 mV the distance to 100 mV is
+  6.67σ, close to the roughly 6.6σ point estimate that 200 draws need, so
+  almost no mean offset remains; a smaller σ, more draws or both are needed
+  to carry one. The estimates below use the pinned threshold coefficients
+  and do not predict the temperature or supply dependence. If the PMOS
   threshold difference appears one-for-one at the latch input, 19.0 mV
-  already exceeds the nominal budget. At 9.5 mV the remaining rms allowance
+  already exceeds the budget. At 9.5 mV the remaining rms allowance
   for independent input-referred terms is `√(15² − 9.5²)` ≈ 11.6 mV,
   or `√(10² − 9.5²)` ≈ 3.1 mV for stretch. Final sizing depends on the
   measured offset distribution of the complete latch. Each polarity must
@@ -328,10 +384,32 @@ reads from a README's `## Target specification (...)` table.
   On a read, one line in each of 64 pairs develops a signal. A 100 mV
   swing on all 64 costs about **0.75 pJ** to restore. At condition A,
   complementary reads charge an average of 16 external loads per cycle,
-  another **1.43 pJ**. Writes hold `DOUT`. These estimates cover only
-  the stated capacitances. Decoder, word-line, cell, sense-amplifier,
-  driver and control currents belong in the measured rail integral.
-  Both ceilings remain design budgets until separate read, write and
+  another **1.43 pJ**. Writes hold `DOUT`.
+
+  The rest of each ceiling is allocated below, so that every contributor to
+  the rail integral has a budget. An allocation `E` corresponds to a switched
+  capacitance `E / VDD²` (1 pJ ≈ 0.31 pF at 1.8 V). The bitline, half-select
+  and load lines are the estimates above. The word-line and cell lines are
+  rough estimates, and the decoder, sense, driver and control lines are
+  planning allocations with no circuit behind them.
+
+  | Contributor | Read (pJ) | Write (pJ) | Basis |
+  |---|---:|---:|---|
+  | Selected bitline restore | 0.75 | 6.74 | estimate above |
+  | Half-selected bitlines | in the line above | 0.37 | estimate above (read: all 64 pairs) |
+  | External `DOUT` load | 1.43 | 0 | estimate above |
+  | Word line | 0.50 | 0.50 | about 0.15 pF: 128 pass gates and the wire across 64 columns |
+  | Cell nodes | 0.10 | 0.20 | write: 32 cells flip both storage nodes, a few fF each |
+  | Address decoder and word-line driver chain | 2.50 | 2.50 | allocation, about 0.77 pF |
+  | Sense amplifiers, enable and output latches | 2.50 | 0 | allocation, about 24 fF per bit |
+  | Write drivers, column select and data buffering | 0 | 6.00 | allocation, about 58 fF per bit |
+  | Clock, input capture, precharge control and self-timing | 4.00 | 6.00 | allocation, write includes `DIN` and `WMASK` capture |
+  | Unallocated reserve | 3.22 | 7.69 | includes short-circuit current and estimate error |
+  | **Total, the row's ceiling** | **15.00** | **30.00** | |
+
+  Only the totals are graded. The split is a design budget: a measurement
+  records the total per access and may move energy between lines without a
+  new record. Both ceilings remain unmeasured until separate read, write and
   idle measurements exist.
 - **Area-Eff.** See "Area-efficiency calibration" below.
 - **Statistical grading.** The DRAFT table's "6σ yield positive" is read as
@@ -434,6 +512,28 @@ when the first harness change lands, not by copying.
 | Physical array split | **Keep this repo's** 128 × 64 with 2:1 (the compiler's mux range includes 2) | this repo |
 | Interface and views checks (LEF, Liberty and Verilog agree on pins) | **Adopt** the method when the views land | both |
 | Liberty clock-edge convention | **Keep** `sky130_fd_sc_hd`'s rising-edge convention | this PDK |
+| Timing limits: `t_AA`, `t_su`, `t_h` | **Depart**: absolute limits at all 45 corners, see below | this repo |
+
+**Departure on the timing rows.** `gf180-sram`
+[`spec/sram.md`](https://github.com/2AMLogic/gf180-sram/blob/e84795e51d64fe18a9fa6aace2f0a29b5320daf7/spec/sram.md)
+records access time with no pass threshold. `sg13g2-sram` has an
+[access-time record](https://github.com/2AMLogic/sg13g2-sram/blob/58b16c46d1c9d6c5ca8b6cc9da4c0fa871efc8f8/spec/access-time-target-decision.md)
+that grades one typical point against the shipped comparison macro's typical
+clock-to-Q, records every other corner, and states that it invents no
+absolute figure. That record's status line reads `Proposed` at the cited
+revision. Neither sibling spec, at the cited revisions, sets a setup or hold
+limit.
+
+This record sets absolute `t_AA`, `t_su` and `t_h` limits instead. The
+sibling approach needs a comparison macro characterized at a matched point.
+The sky130 public macros are dual-port, launch reads on the falling edge and
+publish no entry at condition A's slew
+([timing reference](#timing-on-a-common-reference)), so a ratio against them
+would have no matched basis. Issue #1 asks for numeric timing rows, and the
+limits come from the consumer's cycle budget at 100 MHz. They are therefore
+**allocations, not comparisons**: meeting them shows no parity with another
+macro, and nothing measured yet shows that they are achievable. A miss is an
+open result, and the limit changes only through a new decision record.
 
 ### F. Boundary with `2AMLogic/sky130-sram-compiler`
 
@@ -583,6 +683,34 @@ revision and ngspice floor tested with the harness.
   so its figures carry their method in every record.
 - **The boundary with the compiler is now written down**, so a reader of
   either repo can tell which one owns a given question.
+
+## Revision of 2026-12-24: EE findings F1 to F6
+
+The [EE review](https://github.com/2AMLogic/sky130-sram/pull/11#issuecomment-7918340150)
+of revision `21fc0a2` requested changes. No numeric timing, energy or margin
+limit is raised or removed.
+
+| Finding | Change | Effect on the bound |
+|---|---|---|
+| F1 slew convention | Condition A's 0.282 ns is now a 20 %–80 % transition, the convention of the library the index comes from, and the Liberty views use the same thresholds | Test condition changed; numbers unchanged. Input edges are 1.33 times slower than the former 10 %–90 % reading of a linear ramp. **It may be looser for `t_su` and `t_h`**: see below |
+| F2 `t_AA` derating | [Derated estimate](#access-time-at-the-binding-corner) recorded at the binding corner | Unchanged |
+| F3 sibling departure | Recorded in [section E](#e-sibling-decisions-adopt-or-keep) | Unchanged |
+| F4 sense offset budget | σ ≤ 15 mV (stretch 10 mV) graded at all 21 points instead of nominal only | **Tighter** |
+| F5 evidence statement | "No row is measured" restored; verdicts at `d5c5610` dated and limited to that revision | No bound |
+| F6 energy rows | Both ceilings [itemized](#a-ratification-dispositions-row-by-row) | Unchanged |
+
+On F1: a slower edge is expected to make the delay measurements (`t_AA`,
+`f_MAX`) no easier. Setup and hold depend on the difference between the data
+and clock paths, both now driven by the slower edge, so their measured values
+can move either way, and no circuit exists to say which. A `t_su` or `t_h`
+result could therefore pass under this condition and fail under the former
+one. The reason for accepting that is consistency: 0.282 ns is a 20 %–80 %
+index in `sky130_fd_sc_hd`, this macro's Liberty tables are indexed on that
+grid, and a table measured with a different edge than its index states would
+be wrong for the consumer.
+
+The `sg13g2-sram` access-time record cited for F3 reads `Proposed`, not
+ratified, at the revision linked in section E.
 
 ## Open items
 

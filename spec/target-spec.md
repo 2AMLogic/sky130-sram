@@ -20,11 +20,18 @@
   bootstrap until this record. `README.md`'s table is now a copy of the
   summary table below, row for row.
 
-Issue #1 ratifies the target bounds at the `spec` stage. Market rated these
-bounds [`adequate-for-catalog`](https://github.com/2AMLogic/sky130-sram/pull/11#issuecomment-7755812220)
+Every value here is a **target**. Nothing in this file is a measured result:
+as of 2026-12-24 `design/`, `sim/` and `layout/` hold no sized circuit, no
+macro testbench result and no layout, so no row carries a "met" claim.
+
+Issue #1 ratifies the target bounds at the `spec` stage. On 2026-12-16, at
+revision `d5c5610`, Market rated the bounds then written
+[`adequate-for-catalog`](https://github.com/2AMLogic/sky130-sram/pull/11#issuecomment-7755812220)
 and [Judge approved](https://github.com/2AMLogic/sky130-sram/pull/11#issuecomment-7756018543)
-the specification at revision `d5c5610`. Changing a bound after ratification
-requires a new decision record.
+the specification. Both verdicts predate later revisions, including the
+2026-12-24 changes to the slew convention and the sense-amplifier row, and do
+not cover them. Reviews of a later head are recorded on the pull request.
+Changing a bound after ratification requires a new decision record.
 
 Issue #4 owns the post-design [signoff gates](#signoff-definition). It
 requires full-macro timing, noise-margin, power, layout, and integration-view
@@ -73,7 +80,7 @@ verbatim into `README.md`; keep the two tables identical row for row.
 | Hold static noise margin (hold SNM) | > 0 V at every corner; ≥ 6σ under local mismatch at every statistical corner (`N` ≥ 200 draws per corner) | — | `sf` / 125 °C / 1.62 V (predicted) | `stat` | [DR-0001] |
 | Read static noise margin (read SNM) | > 0 V at every corner; ≥ 6σ under local mismatch at every statistical corner (`N` ≥ 200 draws per corner) | — | `sf` / 125 °C / 1.62 V (predicted) | `stat` | [DR-0001] |
 | Write margin | ≥ 50 mV driver-inclusive (`V_trip − V_DRV`) at every corner with a 2.0 ns word-line pulse; ≥ 6σ under local mismatch at every statistical corner (`N` ≥ 200 draws per corner) | — | `fs` / 125 °C / 1.62 V (predicted) | `stat` | [DR-0001] |
-| Sense-amplifier differential margin | both signed 6σ offset tails within the per-polarity input at enable and within ±100 mV at the 20 extremes and nominal TT (`N` ≥ 200 each, seeded negative control). At TT / 25 °C / 1.80 V, σ ≤ 15 mV | both tails within ±60 mV and the available input, nominal σ ≤ 10 mV | all 21 sense points graded | `stat` | [P] |
+| Sense-amplifier differential margin | both signed 6σ offset tails within the per-polarity input at enable and within ±100 mV, and σ ≤ 15 mV, at each of the 20 extremes and nominal TT (`N` ≥ 200 each, seeded negative control) | both tails within ±60 mV and the available input, σ ≤ 10 mV at all 21 points | all 21 sense points graded | `stat` | [P] |
 | Read energy | ≤ 15 pJ per read access at `tt` / 25 °C / 1.80 V, alternating-data pattern (design budget pending a matched measurement) | ≤ 8 pJ | `tt` / 25 °C / 1.80 V (defined condition) | `pvt` post-layout | [P] |
 | Write energy | ≤ 30 pJ per write cycle at `tt` / 25 °C / 1.80 V, alternating-data pattern, all four bytes unmasked (design budget pending a matched measurement) | ≤ 16 pJ | `tt` / 25 °C / 1.80 V (defined condition) | `pvt` post-layout | [P] |
 | Standby leakage current | ≤ 5 µA at `tt` / 25 °C / 1.80 V with `CSB` high and `CLK` static | ≤ 2 µA | `tt` / 25 °C / 1.80 V (defined condition) | `pvt` post-layout | [DR-0001] |
@@ -137,7 +144,8 @@ leakage row, carried unchanged. The default PVT grid and the nominal
 Every `pvt` row is measured with this model, named **condition A**:
 
 - every input driven by an ideal voltage source through no series
-  resistance, with 10 %–90 % rise and fall transitions of 0.282 ns;
+  resistance, with linear rise and fall ramps whose **20 %–80 %** transition
+  time is 0.282 ns (0.47 ns from rail to rail);
 - every `DOUT` pin loaded by 27.56 fF to `VSS` and nothing else;
 - `CLK` with a 50 % duty cycle at the period the row names;
 - no bond-pad, package, electrostatic-discharge or board model.
@@ -145,8 +153,13 @@ Every `pvt` row is measured with this model, named **condition A**:
 27.56 fF matches the largest output load in the PDK-shipped OpenRAM macro's
 Liberty tables. Its slew grid ends at 0.040 ns. The 0.282 ns slew comes from
 the `sky130_fd_sc_hd` transition grid and is an explicit index in this
-macro's own Liberty tables. A matched timing comparison at condition A
-requires new OpenRAM characterization at that slew (see
+macro's own Liberty tables. Transition times follow the
+`sky130_fd_sc_hd` Liberty convention: slew thresholds 20 % and 80 %, slew
+derate 1.0, delay thresholds 50 %. The same convention applies to every
+input slew and output transition in this spec. The PDK-shipped OpenRAM
+Liberty files use 10 % and 90 %, so their slew indices are not directly
+comparable. A matched timing comparison at condition A
+requires new OpenRAM characterization at the same edge (see
 [`DR-0001`](decision-records/DR-0001-target-spec.md#timing-on-a-common-reference)).
 
 ## Row definitions
@@ -213,6 +226,11 @@ corners on the extracted circuit or a validated reduction. See the
   the 32 `DOUT` bits, both output transitions, for a full-swing data change
   on every read. Save the signed BL/BLB signal at sense enable in the same
   runs for the [sense-margin check](#sense-amplifier-differential-margin).
+  The 5.0 ns bound is measured from the rising edge. An estimate of the
+  public TT arc derated to the predicted binding corner is about 2.0 ns
+  ([derivation](decision-records/DR-0001-target-spec.md#access-time-at-the-binding-corner)).
+  A design that waits for the falling edge to launch the read spends the
+  whole 5.0 ns before the arc starts, and cannot meet this row at 100 MHz.
 - **`t_su`**, **`t_h`**: the latest and earliest 50 % crossing of each
   input at which every pattern still passes, searched on a 10 ps grid, for
   both input transitions on each pin in an operation that uses it. Record
@@ -263,8 +281,10 @@ and at `tt_mm` / 25 °C / 1.80 V. With sample mean µ and standard deviation σ,
 the upper tail µ + 6σ must be ≤ `min(D+, 100 mV)` and the lower tail
 µ − 6σ must be ≥ `−min(D−, 100 mV)`. Use the corresponding PVT read
 measurements for each limit. For stretch, reduce both offset caps to 60 mV.
-Apply the confidence gate below to the distance to **each** limit. At the
-nominal point also grade σ ≤ 15 mV (stretch ≤ 10 mV).
+Apply the confidence gate below to the distance to **each** limit. At
+**each of the 21 points** also grade σ ≤ 15 mV (stretch ≤ 10 mV), using the
+sample standard deviation of that point. This is the per-corner offset
+budget: a point is not excused by a smaller σ at another point.
 
 For example, µ = −60 mV and σ = 10 mV give a lower tail of −120 mV.
 This fails the 100 mV cap even though the upper tail is 0 mV.
@@ -318,7 +338,9 @@ characterization.
   `E/access = VDD × (∫ I_supply dt − I_standby × elapsed time) / accesses`.
   Record the rail-current trace, integration window, idle baseline and the
   per-read or per-write result. The 15 pJ read and 30 pJ write limits are
-  design budgets pending these measurements.
+  design budgets pending these measurements, itemized by contributor in
+  [`DR-0001`](decision-records/DR-0001-target-spec.md). Only the totals are
+  graded.
 - **Standby leakage** uses the settled current into `VDD` with `CSB` high,
   `CLK` low, static logic levels on the other inputs and unloaded `DOUT`.
   Record the stored pattern and pin levels. Use the same stored patterns
@@ -335,7 +357,8 @@ and layout, never copied from the PDK-shipped macros.
   for the output transitions, with `input_net_transition` indices 0.010,
   0.023, 0.053, 0.122, 0.282, 0.651, 1.500 ns and
   `total_output_net_capacitance` indices 0.00172, 0.00689, 0.01378, 0.02756
-  pF; `setup_rising` and `hold_rising` constraint tables for `ADDR`, `DIN`,
+  pF; all transition indices and values use the 20 %–80 % slew thresholds of
+  [condition A](#external-load-model), declared in each file's header; `setup_rising` and `hold_rising` constraint tables for `ADDR`, `DIN`,
   `CSB`, `WEB` and `WMASK` against `CLK` over 0.010, 0.282, 0.500, 1.500 ns on both
   axes; `min_pulse_width` for `CLK`; internal power per arc for a read, a
   write and a deselected cycle; and `cell_leakage_power`. Each file is
@@ -417,7 +440,7 @@ Local mismatch Monte Carlo on the `*_mm` sections, per statistical row:
 5 × 2 × 2 = **20 statistical corners** for each of hold SNM, read SNM,
 write margin and sense offset. Run the nominal `tt_mm` / 25 °C / 1.80 V
 point as well. It is a reference for the three bitcell rows and a **21st
-graded point for sense offset**, including its nominal σ bound. Use at least
+graded point for sense offset**; the sense σ bound applies at all 21. Use at least
 200 draws per row and point. Keep the draws, seed, control results and
 per-corner confidence report together. Each required point must pass.
 
@@ -458,7 +481,7 @@ The macro meets this spec when all of the following hold:
    Post-layout results follow the modeling boundary above;
 3. all four statistical rows pass the per-corner confidence and negative
    control gates at the 20 extremes. Sense offset also passes both tail
-   gates and its σ limit at nominal. The deterministic sweep accompanies
+   gates and its σ limit at all 21 points. The deterministic sweep accompanies
    each report;
 4. every `define` row passes its structural check, and the four integration
    views exist, agree with each other and agree with the recorded
