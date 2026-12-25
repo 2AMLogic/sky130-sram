@@ -86,7 +86,7 @@ verbatim into `README.md`; keep the two tables identical row for row.
 | Standby leakage current | ≤ 5 µA at `tt` / 25 °C / 1.80 V with `CSB` high and `CLK` static | ≤ 2 µA | `tt` / 25 °C / 1.80 V (defined condition) | `pvt` post-layout | [DR-0001] |
 | Integration views (`views/`) | `.lib` timing and power at all 45 corners, `.lef` abstract, behavioural Verilog model, `klt erc` supply specification | — | — | `define` | [DR-0001] |
 | Area | ≤ 0.18 mm² (≤ 21.97 µm² per bit), the bounding box of the DRC-clean, LVS-matched layout | ≤ 0.12 mm² (≤ 14.65 µm² per bit) | — | `layout` | [DR-0001] |
-| Area-Eff | bounding box tight to the drawn content (tightness 1.0), dead margin ≤ 2.0 µm on every edge, content utilization ≥ 0.35, no single empty region ≥ 10 % of the bounding box | content utilization ≥ 0.45, no single empty region ≥ 5 % | — | `layout` | [P] |
+| Area-Eff | bounding box tight to the drawn content (tightness 1.0), dead margin ≤ 2.0 µm on every edge, content utilization ≥ 0.35, no single empty region ≥ 10 % of the bounding box, `economy-review` verdict `pass` | content utilization ≥ 0.45, no single empty region ≥ 5 % | — | `layout` | [P] |
 
 ## Global operating conditions
 
@@ -276,6 +276,12 @@ at sense enable. Over the addressed cells and access patterns record
 for reads that require negative input. Both minima must reach 100 mV.
 A reversed sign or a late differential fails even if `DOUT` later settles.
 
+A first-order estimate at `ss` / 125 °C / 1.62 V puts the time to develop
+100 mV on a 65 fF bitline at about 0.09 ns, using the candidate bitcell widths
+([derivation](decision-records/DR-0001-target-spec.md#the-100-mv-sense-differential-at-the-binding-corner)).
+It shows that the level is reachable within `t_AA`. It is not a measurement,
+and the bench above still grades `D+` and `D−`.
+
 Grade the signed offset distribution at each of the 20 statistical extremes
 and at `tt_mm` / 25 °C / 1.80 V. With sample mean µ and standard deviation σ,
 the upper tail µ + 6σ must be ≤ `min(D+, 100 mV)` and the lower tail
@@ -409,6 +415,11 @@ and layout, never copied from the PDK-shipped macros.
   The layout harness computes these with KLayout and records the method and
   the layer set with every figure; `klt economy` is cited for the same
   metrics wherever its report is not saturated.
+  - **judgment layer**: an `economy-review` skill verdict of `pass` on the
+    final layout, as the `AREA-EFF` convention requires. The review takes the
+    content-layer-set figures above in place of any saturated `klt economy`
+    field. A `revise` verdict fails the row. A `pass` does not excuse a
+    failed numeric bound.
 
 ## Corner matrices
 
@@ -486,7 +497,8 @@ The macro meets this spec when all of the following hold:
 4. every `define` row passes its structural check, and the four integration
    views exist, agree with each other and agree with the recorded
    measurements;
-5. `Area` and `Area-Eff` are measured on the final layout and pass.
+5. `Area` and `Area-Eff` are measured on the final layout and pass, including
+   the recorded `economy-review` verdict of `pass` for `Area-Eff`.
 
 A result is not superseded by deletion; it is superseded by a later record
 that says why.

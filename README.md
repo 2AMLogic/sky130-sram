@@ -76,7 +76,7 @@ matrices; the decisions behind the rows are in
 | Standby leakage current | ≤ 5 µA at `tt` / 25 °C / 1.80 V with `CSB` high and `CLK` static | ≤ 2 µA | `tt` / 25 °C / 1.80 V (defined condition) |
 | Integration views (`views/`) | `.lib` timing and power at all 45 corners, `.lef` abstract, behavioural Verilog model, `klt erc` supply specification | — | — |
 | Area | ≤ 0.18 mm² (≤ 21.97 µm² per bit), the bounding box of the DRC-clean, LVS-matched layout | ≤ 0.12 mm² (≤ 14.65 µm² per bit) | — |
-| Area-Eff | bounding box tight to the drawn content (tightness 1.0), dead margin ≤ 2.0 µm on every edge, content utilization ≥ 0.35, no single empty region ≥ 10 % of the bounding box | content utilization ≥ 0.45, no single empty region ≥ 5 % | — |
+| Area-Eff | bounding box tight to the drawn content (tightness 1.0), dead margin ≤ 2.0 µm on every edge, content utilization ≥ 0.35, no single empty region ≥ 10 % of the bounding box, `economy-review` verdict `pass` | content utilization ≥ 0.45, no single empty region ≥ 5 % | — |
 
 Ratification is the merge of the pull request that carries `DR-0001`, after a
 separate EE reviewer and a separate market reviewer, neither the author of the

@@ -167,6 +167,66 @@ The bound is unchanged at 5.0 ns. It is the half-cycle allocation to the
 consumer, and the estimate shows the room left at the binding corner rather
 than deriving the limit.
 
+### The 100 mV sense differential at the binding corner
+
+The bitline develops `ΔV ≈ I_cell · t_sense / C_BL`, so reaching 100 mV takes
+`t_sense ≈ C_BL · ΔV / I_cell`.
+
+- `C_BL` = 65 fF per bitline, the figure this record assumes for the energy
+  rows. It is not extracted.
+- `I_cell` = **70 µA** at `ss` / 125 °C / 1.62 V, with the bitline at 1.52 V
+  (70.8 µA at 1.62 V). This is one DC operating point of one schematic cell
+  with the candidate widths (pull-down 0.84 µm, access and pull-up 0.42 µm,
+  all L = 0.15 µm), on the pinned open_pdks revision with ngspice 47. The
+  deck is below. Set `$PDK_ROOT` to a literal path before running it.
+- The same run puts an unselected access device at 2.5 pA. The 127
+  unselected taps on a bitline then total about 0.3 nA, which is negligible
+  beside `I_cell`.
+
+`t_sense` ≈ 65 fF × 100 mV / 70 µA ≈ **0.09 ns**. The
+[access-time estimate](#access-time-at-the-binding-corner) leaves about
+3.0 ns of the 5.0 ns `t_AA` bound beyond the derated public arc, for what
+that arc does not cover. At a quarter of the current, or four times the
+capacitance, the time is about 0.37 ns. **100 mV is therefore reachable at
+this corner, and the value is kept.**
+
+The estimate has limits. It leaves out word-line rise time, bitline and
+word-line wire RC, the column multiplexer's series resistance, cell mismatch
+and the sense-enable timing margin. The bitcell widths are not ratified, so a
+narrower access or pull-down device needs this figure redone. It shows that
+the level can be developed, not that 100 mV is the best level. The level
+itself is a design choice that leaves room for a 6σ offset of 90 mV at the
+σ ≤ 15 mV budget. The extracted read bench grades `D+` and `D−` at all 45
+corners.
+
+```spice
+* 6T read current, one cell, ss / 125 C / VDD = 1.62 V (schematic, no wire RC)
+.lib "$PDK_ROOT/sky130A/libs.tech/ngspice/sky130.lib.spice" ss
+.temp 125
+Vdd vdd 0 1.62
+Vwl wl 0 1.62
+Vbl bl 0 1.62
+Vblb blb 0 1.62
+XPGL bl wl q 0 sky130_fd_pr__nfet_01v8 w=0.42 l=0.15
+XPDL q qb 0 0 sky130_fd_pr__nfet_01v8 w=0.84 l=0.15
+XPUL q qb vdd vdd sky130_fd_pr__pfet_01v8 w=0.42 l=0.15
+XPGR blb wl qb 0 sky130_fd_pr__nfet_01v8 w=0.42 l=0.15
+XPDR qb q 0 0 sky130_fd_pr__nfet_01v8 w=0.84 l=0.15
+XPUR qb q vdd vdd sky130_fd_pr__pfet_01v8 w=0.42 l=0.15
+* unselected access device, WL low, its cell node at 0: bitline leakage per tap
+Vlk lk 0 1.62
+XOFF lk 0 0 0 sky130_fd_pr__nfet_01v8 w=0.42 l=0.15
+.nodeset v(q)=0.1 v(qb)=1.62
+.control
+op
+print v(q) v(qb) i(Vbl) i(Vlk)
+alter Vbl 1.52
+op
+print v(q) v(qb) i(Vbl)
+.endc
+.end
+```
+
 ### Power evidence
 
 The OpenRAM clock internal-power entries do not isolate read and write
@@ -318,7 +378,7 @@ without a number; they are ratified as targets with no "met" claim.
 | Standby leakage current | **Carried**: ≤ 5 µA at `tt` / 25 °C / 1.8 V; stretch ≤ 2 µA. Standby is defined (`CSB` high, `CLK` static). |
 | Integration views | **Carried**: `.lib`, `.lef`, behavioural Verilog, `klt erc` supply specification; the Liberty scope (45 corners, index ranges, constraint tables) is made explicit. |
 | Area | **Carried**: ≤ 0.18 mm²; stretch ≤ 0.12 mm²; expressed per bit as well. |
-| (not in DRAFT) | **New rows**: Interface; PVT corner set; access time `t_AA` ≤ 5.0 ns (stretch 2.5 ns); setup ≤ 0.50 ns (stretch 0.25 ns); hold ≤ 0.10 ns (stretch ≤ 0 ns); read energy ≤ 15 pJ (stretch 8 pJ); write energy ≤ 30 pJ (stretch 16 pJ); Area-Eff. |
+| (not in DRAFT) | **New rows**: Interface; PVT corner set; access time `t_AA` ≤ 5.0 ns (stretch 2.5 ns); setup ≤ 0.50 ns (stretch 0.25 ns); hold ≤ 0.10 ns (stretch ≤ 0 ns); read energy ≤ 15 pJ (stretch 8 pJ); write energy ≤ 30 pJ (stretch 16 pJ); Area-Eff, which includes an `economy-review` verdict of `pass`. |
 
 The issue names the two area rows `AREA` and `AREA-EFF`; they are written
 `Area` and `Area-Eff`, the row-name convention `klayout-tools`' canary ingest
@@ -370,6 +430,8 @@ reads from a README's `## Target specification (...)` table.
   100 mV in each direction (60 mV for stretch). Grade the distance from
   the signed mean to each endpoint
   with the per-corner 6σ confidence gate. A bias toward either output consumes margin.
+- **Sense-amplifier input level, 100 mV.** See
+  [the estimate at the binding corner](#the-100-mv-sense-differential-at-the-binding-corner).
 - **Read energy ≤ 15 pJ, write energy ≤ 30 pJ.** Assume 65 fF per bitline
   (128 contacted drains at about 0.35 fF each plus wire capacitance) and
   1.8 V precharge. Restoring one line after a droop ΔV draws approximately
@@ -411,7 +473,10 @@ reads from a README's `## Target specification (...)` table.
   records the total per access and may move energy between lines without a
   new record. Both ceilings remain unmeasured until separate read, write and
   idle measurements exist.
-- **Area-Eff.** See "Area-efficiency calibration" below.
+- **Area-Eff.** See "Area-efficiency calibration" below. The row carries the
+  `AREA-EFF` convention's judgment layer, an `economy-review` verdict of
+  `pass`, because the numeric bounds alone cannot tell a needed gap from a
+  wasted one.
 - **Statistical grading.** The DRAFT table's "6σ yield positive" is read as
   `klt yield`'s `target_sigma: 6` with `target_sigma_scope: "per_corner"`:
   the lower bound of the 95 % confidence interval of sigma-to-spec must
@@ -711,6 +776,16 @@ be wrong for the consumer.
 
 The `sg13g2-sram` access-time record cited for F3 reads `Proposed`, not
 ratified, at the revision linked in section E.
+
+## Revision of 2026-12-25: EE findings on revision `6c99353`
+
+The [EE review](https://github.com/2AMLogic/sky130-sram/pull/11#issuecomment-8036238094)
+of revision `6c99353` requested changes on two points.
+
+| Finding | Change | Effect on the bound |
+|---|---|---|
+| F1 100 mV sense differential | [Estimated at `ss` / 125 °C / 1.62 V](#the-100-mv-sense-differential-at-the-binding-corner) from the 65 fF bitline figure and a simulated cell current | Unchanged: the level is reachable there, so it is not marked provisional |
+| F2 `Area-Eff` judgment layer | `economy-review` verdict `pass` added to the row and to signoff item 5 | **Tighter** |
 
 ## Open items
 
