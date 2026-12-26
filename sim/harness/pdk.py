@@ -18,7 +18,7 @@ Resolution order (first hit wins):
 3. ``sim/pdk.local.json`` -- machine-local override, git-ignored.
 4. ``sim/pdk.json`` -- committed defaults: name, variant, search roots, and
    the relative paths to the files that make a variant directory "valid".
-5. Built-in search roots -- volare store, ciel store, common install
+5. Built-in search roots -- Ciel store, Volare store, common install
    prefixes.
 
 EXTENSION POINT -- ``sim/pdk.json`` (block-authored, not part of this core):
@@ -66,8 +66,8 @@ LOCAL_CONFIG_FILENAME = "pdk.local.json"
 # Search roots used when nothing else pins the PDK down. Each is a directory
 # expected to *contain* variant directories.
 BUILTIN_SEARCH_ROOTS: tuple[str, ...] = (
-    "~/.volare",
     "~/.ciel",
+    "~/.volare",
     "/usr/share/pdk",
     "/usr/local/share/pdk",
     "~/share/pdk",
