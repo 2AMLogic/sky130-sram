@@ -80,13 +80,13 @@ verbatim into `README.md`; keep the two tables identical row for row.
 | Hold static noise margin (hold SNM) | > 0 V at every corner; ≥ 6σ under local mismatch at every statistical corner (`N` ≥ 200 draws per corner) | — | `sf` / 125 °C / 1.62 V (predicted) | `stat` | [DR-0001] |
 | Read static noise margin (read SNM) | > 0 V at every corner; ≥ 6σ under local mismatch at every statistical corner (`N` ≥ 200 draws per corner) | — | `sf` / 125 °C / 1.62 V (predicted) | `stat` | [DR-0001] |
 | Write margin | ≥ 50 mV driver-inclusive (`V_trip − V_DRV`) at every corner with a 2.0 ns word-line pulse; ≥ 6σ under local mismatch at every statistical corner (`N` ≥ 200 draws per corner) | — | `fs` / 125 °C / 1.62 V (predicted) | `stat` | [DR-0001] |
-| Sense-amplifier differential margin | both signed 6σ offset tails within the per-polarity input at enable and within ±100 mV, and σ ≤ 15 mV, at each of the 20 extremes and nominal TT (`N` ≥ 200 each, seeded negative control) | both tails within ±60 mV and the available input, σ ≤ 10 mV at all 21 points | all 21 sense points graded | `stat` | [P] |
+| Sense-amplifier differential margin | both signed 6σ offset tails within ±100 mV, each leaving ≥ 10 mV at enable for a decision within `t_AA`, and σ ≤ 15 mV at each of the 20 extremes and nominal TT (`N` ≥ 200 each, seeded negative control) | both tails within ±60 mV, same 10 mV reserve at stretch `t_AA`, σ ≤ 10 mV at all 21 points | all 21 sense points graded | `stat` | [P] |
 | Read energy | ≤ 15 pJ per read access at `tt` / 25 °C / 1.80 V, alternating-data pattern (design budget pending a matched measurement) | ≤ 8 pJ | `tt` / 25 °C / 1.80 V (defined condition) | `pvt` post-layout | [P] |
 | Write energy | ≤ 30 pJ per write cycle at `tt` / 25 °C / 1.80 V, alternating-data pattern, all four bytes unmasked (design budget pending a matched measurement) | ≤ 16 pJ | `tt` / 25 °C / 1.80 V (defined condition) | `pvt` post-layout | [P] |
 | Standby leakage current | ≤ 5 µA at `tt` / 25 °C / 1.80 V with `CSB` high and `CLK` static | ≤ 2 µA | `tt` / 25 °C / 1.80 V (defined condition) | `pvt` post-layout | [DR-0001] |
 | Integration views (`views/`) | `.lib` timing and power at all 45 corners, `.lef` abstract, behavioural Verilog model, `klt erc` supply specification | — | — | `define` | [DR-0001] |
 | Area | ≤ 0.18 mm² (≤ 21.97 µm² per bit), the bounding box of the DRC-clean, LVS-matched layout | ≤ 0.12 mm² (≤ 14.65 µm² per bit) | — | `layout` | [DR-0001] |
-| Area-Eff | bounding box tight to the drawn content (tightness 1.0), dead margin ≤ 2.0 µm on every edge, content utilization ≥ 0.35, no single empty region ≥ 10 % of the bounding box, `economy-review` verdict `pass` | content utilization ≥ 0.45, no single empty region ≥ 5 % | — | `layout` | [P] |
+| Area-Eff | bounding box tight to the drawn content (tightness 1.0), dead margin ≤ 2.0 µm on every edge, content utilization ≥ 0.418, no single empty region ≥ 10 % of the bounding box, `economy-review` verdict `pass` | content utilization ≥ 0.45, no single empty region ≥ 5 % | — | `layout` | [P] |
 
 ## Global operating conditions
 
@@ -235,6 +235,9 @@ corners on the extracted circuit or a validated reduction. See the
   input at which every pattern still passes, searched on a 10 ps grid, for
   both input transitions on each pin in an operation that uses it. Record
   the pass/fail bracket and report the worst pin and transition.
+  A reference input register at condition A's slew gives worst passing
+  estimates of 0.26 ns setup at slow/hot/low and −0.03 ns hold at
+  fast/cold/high ([binding-corner estimates](decision-records/DR-0001-target-spec.md#setup-and-hold-at-the-predicted-binding-corners)).
 - **Clock pulse width**: the macro is guaranteed for a 50 % duty clock at
   every period it passes `f_MAX` for; the Liberty files carry the measured
   minimum high and low pulse widths as `min_pulse_width` constraints.
@@ -284,16 +287,28 @@ and the bench above still grades `D+` and `D−`.
 
 Grade the signed offset distribution at each of the 20 statistical extremes
 and at `tt_mm` / 25 °C / 1.80 V. With sample mean µ and standard deviation σ,
-the upper tail µ + 6σ must be ≤ `min(D+, 100 mV)` and the lower tail
-µ − 6σ must be ≥ `−min(D−, 100 mV)`. Use the corresponding PVT read
-measurements for each limit. For stretch, reduce both offset caps to 60 mV.
+reserve 10 mV of the corresponding PVT input for regeneration on **each**
+polarity. The upper limit for µ + 6σ is `min(100 mV, D+ − 10 mV)`.
+The lower limit for µ − 6σ is `−min(100 mV, D− − 10 mV)`. For stretch,
+replace the 100 mV offset cap with 60 mV and keep the 10 mV reserve.
 Apply the confidence gate below to the distance to **each** limit. At
 **each of the 21 points** also grade σ ≤ 15 mV (stretch ≤ 10 mV), using the
 sample standard deviation of that point. This is the per-corner offset
 budget: a point is not excused by a smaller σ at another point.
 
-For example, µ = −60 mV and σ = 10 mV give a lower tail of −120 mV.
-This fails the 100 mV cap even though the upper tail is 0 mV.
+At each of the 21 points, test that the reserved input resolves in time.
+In the loaded transient bench for each offset draw, replay the limiting
+read for each polarity with the differential adjusted about that draw's
+decision threshold to `V_OS + 10 mV` or `V_OS − 10 mV` at enable.
+Preserve the read common mode, source impedance, enable timing and output
+load. Use the measured threshold bracket to keep the applied overdrive
+positive and at most 10 mV in the intended direction. Start with the opposite output and require the correct
+`DOUT` transition by the original capture edge plus 5.0 ns (2.5 ns for
+stretch). A wrong or late decision fails even if both tail limits pass.
+
+For example, with `D+` = `D−` = 100 mV and σ = 15 mV, µ = +10 mV
+gives an upper tail of +100 mV against a +90 mV limit. Reversing the
+bias gives a lower tail of −100 mV against a −90 mV limit. Both fail.
 
 Calibrate a seeded negative control for each polarity. Start by narrowing
 one input device by 10 % of its original width. Repeat on the opposite
@@ -407,7 +422,7 @@ and layout, never copied from the PDK-shipped macros.
   - **dead margin**: the width of the empty band between the content layer
     set and the macro's bounding box on each edge, at most 2.0 µm;
   - **content utilization**: the area of the union of the content layer set
-    divided by the bounding-box area, at least 0.35;
+    divided by the bounding-box area, at least 0.418;
   - **largest empty region**: the largest connected region of the bounding
     box not covered by the content layer set, strictly below 10 % of the
     bounding-box area.
@@ -492,8 +507,8 @@ The macro meets this spec when all of the following hold:
    Post-layout results follow the modeling boundary above;
 3. all four statistical rows pass the per-corner confidence and negative
    control gates at the 20 extremes. Sense offset also passes both tail
-   gates and its σ limit at all 21 points. The deterministic sweep accompanies
-   each report;
+   gates, its σ limit and the timed 10 mV test at all 21 points. The
+   deterministic sweep accompanies each report;
 4. every `define` row passes its structural check, and the four integration
    views exist, agree with each other and agree with the recorded
    measurements;

@@ -167,6 +167,40 @@ The bound is unchanged at 5.0 ns. It is the half-cycle allocation to the
 consumer, and the estimate shows the room left at the binding corner rather
 than deriving the limit.
 
+### Setup and hold at the predicted binding corners
+
+We simulated the input register from the public 1 kB 1RW1R macro at the
+two specified PVT points. Use the `sky130_fd_bd_sram__openram_dff`
+subcircuit in `sky130_sram_1kbyte_1rw1r_32x256_8.spice` from the pinned
+PDK, ngspice 47 with mismatch off, and a lumped 27.56 fF load on Q.
+Drive D and CLK directly with condition A's 0.47 ns linear ramps
+(0.282 ns between 20 % and 80 %). This includes the input slew that the
+public TT Liberty constraint tables omit.
+
+| Constraint and corner | Rising D, fail / pass (ns) | Falling D, fail / pass (ns) |
+|---|---|---|
+| Setup, `ss` / 125 °C / 1.62 V | 0.18 / **0.19** | 0.25 / **0.26** |
+| Hold, `ff` / −40 °C / 1.95 V | −0.04 / **−0.03** | −0.17 / **−0.16** |
+
+To reproduce the brackets, use a 2 ps transient step and a 10 ns, 50 %
+clock with rising midpoints at 3 and 13 ns. Capture the opposite bit on
+the first edge. For setup, switch D to the required value at
+`13 ns − separation`. For hold, switch D to that value at 10 ns and
+back at `13 ns + separation`. All times refer to 50 % crossings.
+Search separation on a 10 ps grid. Require Q within 10 % of the correct
+rail at 15.9 ns and clock-to-Q (50 % to 50 %) at most 1.10 times its
+value with 2 ns separation for the same corner and direction. For Q
+rise/fall the reference delays are 0.278/0.368 ns at SS and
+0.101/0.135 ns at FF.
+
+The worse passing setup estimate is **0.26 ns**, leaving **0.24 ns** of
+the 0.50 ns budget for excess data delay relative to clock. The worse
+passing hold estimate is **−0.03 ns**, leaving **0.13 ns** of the 0.10 ns
+budget for excess clock delay relative to data. Both targets are kept.
+These are single-register feasibility estimates. Clock distribution,
+pin buffering, internal slew, fanout and extracted routing determine the
+actual worst pin and the limits at all 45 corners.
+
 ### The 100 mV sense differential at the binding corner
 
 The bitline develops `ΔV ≈ I_cell · t_sense / C_BL`, so reaching 100 mV takes
@@ -195,9 +229,21 @@ word-line wire RC, the column multiplexer's series resistance, cell mismatch
 and the sense-enable timing margin. The bitcell widths are not ratified, so a
 narrower access or pull-down device needs this figure redone. It shows that
 the level can be developed, not that 100 mV is the best level. The level
-itself is a design choice that leaves room for a 6σ offset of 90 mV at the
-σ ≤ 15 mV budget. The extracted read bench grades `D+` and `D−` at all 45
-corners.
+allocates 90 mV to offset and 10 mV to regeneration when the delivered
+input is at its 100 mV minimum. The extracted read bench grades `D+` and
+`D−` at all 45 corners.
+
+As a check on the 10 mV allocation, we simulated the published 1 kB
+1RW1R macro's `sky130_fd_bd_sram__openram_sense_amp` subcircuit in
+ngspice 47 at `ss` / 125 °C / 1.62 V. Hold BL and BR at 1.57 V ± half
+the swept differential, ramp EN from 0 to 1.62 V in 0.47 ns, and load
+DOUT with 27.56 fF. With a 2 ps transient step and mismatch off, the
+decision flips between +82 and +83 mV. At +73 and +92 mV (9–10 mV on
+either side of that threshold), the internal `dint − dint_bar` reaches
+−0.8 VDD and +0.8 VDD respectively, 0.319 and 0.332 ns after EN
+crosses 50 %. These times estimate regeneration in the reference latch.
+The macro must demonstrate a timely output transition at both signs of
+the reserved overdrive in its own loaded bench.
 
 ```spice
 * 6T read current, one cell, ss / 125 C / VDD = 1.62 V (schematic, no wire RC)
@@ -374,7 +420,7 @@ without a number; they are ratified as targets with no "met" claim.
 | Supply (`VDD`) | **Revised upper bound**: 1.62–1.95 V with 1.80 V nominal, −40 °C to 125 °C. The draft's 1.98 V point exceeds the device-model range (section C). |
 | Clock frequency (`f_MAX`) | **Carried**: ≥ 100 MHz at every corner post-layout; stretch ≥ 180 MHz. The test condition is made explicit (functional suite, condition A). |
 | Read / hold / write static noise margin | **Split into three rows**, each carried: > 0 at every corner, ≥ 6σ under mismatch. The grading rule is made explicit (lower confidence bound, per corner). Write margin gains a numeric limit, **new bound**: ≥ 50 mV driver-inclusive. |
-| Sense-amplifier differential margin | **Carried** as N ≥ 200 draws with a seeded negative control; the row gains its missing numeric bound, **new bound**: σ ≤ 15 mV at each of the 20 extremes and the typical point. Both signed tails must fit the available signal for their polarity and the ±100 mV cap at the 20 extremes and the typical point. |
+| Sense-amplifier differential margin | **Carried** as N ≥ 200 draws with a seeded negative control; the row gains its missing numeric bound, **new bound**: σ ≤ 15 mV at each of the 20 extremes and the typical point. Both signed tails must fit the ±100 mV cap and leave 10 mV of the delivered signal for a timed decision on each polarity. |
 | Standby leakage current | **Carried**: ≤ 5 µA at `tt` / 25 °C / 1.8 V; stretch ≤ 2 µA. Standby is defined (`CSB` high, `CLK` static). |
 | Integration views | **Carried**: `.lib`, `.lef`, behavioural Verilog, `klt erc` supply specification; the Liberty scope (45 corners, index ranges, constraint tables) is made explicit. |
 | Area | **Carried**: ≤ 0.18 mm²; stretch ≤ 0.12 mm²; expressed per bit as well. |
@@ -391,10 +437,10 @@ reads from a README's `## Target specification (...)` table.
   of it from the rising address-capture edge, leaving 5 ns for logic and
   the clock tree. The bound is checked against a
   [derated estimate at the binding corner](#access-time-at-the-binding-corner).
-  The setup and hold budgets leave room for the sampled
-  input register. The [public analytical entries](#timing-on-a-common-reference)
-  give nominal reference points; the specification grades all four timing
-  rows at condition A across 45 corners.
+  The [reference input register](#setup-and-hold-at-the-predicted-binding-corners)
+  leaves 0.24 ns of setup budget and 0.13 ns of hold budget at the
+  respective predicted binding corners. The specification grades all four
+  timing rows at condition A across 45 corners.
 - **Write margin ≥ 50 mV.** The sibling specs grade a driver-inclusive
   `V_trip − V_DRV`; `sg13g2-sram` at 1.2 V uses a 25 mV guard band on a
   25 mV grid. At 1.8 V this spec keeps the 25 mV grid and doubles the band
@@ -415,21 +461,21 @@ reads from a README's `## Target specification (...)` table.
   15 mV limit applied only at nominal left the extremes, where
   input-referred offset is expected to grow (cold, low `VDD`), without a
   budget of their own. A design therefore needs a nominal σ below 15 mV by
-  whatever that growth measures. At σ = 15 mV the distance to 100 mV is
-  6.67σ, close to the roughly 6.6σ point estimate that 200 draws need, so
-  almost no mean offset remains; a smaller σ, more draws or both are needed
-  to carry one. The estimates below use the pinned threshold coefficients
-  and do not predict the temperature or supply dependence. If the PMOS
+  whatever that growth measures. At the minimum 100 mV input the reserve
+  limits offset to ±90 mV. With zero mean and 200 draws the roughly 6.6σ
+  point estimate needed for the confidence gate leaves σ ≲ 13.6 mV.
+  Mean bias further reduces this allowance on one side. The device-pair
+  estimates use the pinned threshold coefficients and do not predict the
+  temperature or supply dependence. If the PMOS
   threshold difference appears one-for-one at the latch input, 19.0 mV
   already exceeds the budget. At 9.5 mV the remaining rms allowance
   for independent input-referred terms is `√(15² − 9.5²)` ≈ 11.6 mV,
   or `√(10² − 9.5²)` ≈ 3.1 mV for stretch. Final sizing depends on the
   measured offset distribution of the complete latch. Each polarity must
   deliver at least 100 mV at sense enable at all 45 PVT corners.
-  The signed offset window uses the smaller of the delivered signal and
-  100 mV in each direction (60 mV for stretch). Grade the distance from
-  the signed mean to each endpoint
-  with the per-corner 6σ confidence gate. A bias toward either output consumes margin.
+  Subtract the 10 mV reserve from each polarity's delivered signal before
+  applying the 100 mV cap (60 mV for stretch). Grade the distance from the
+  signed mean to each resulting endpoint with the per-corner confidence gate.
 - **Sense-amplifier input level, 100 mV.** See
   [the estimate at the binding corner](#the-100-mv-sense-differential-at-the-binding-corner).
 - **Read energy ≤ 15 pJ, write energy ≤ 30 pJ.** Assume 65 fF per bitline
@@ -646,10 +692,13 @@ The content union covers 79,719.45 µm² of 190,712.55 µm² (**0.418**).
 Dead margin is 0 µm on all four edges. The largest connected empty region
 is 21,548.47 µm² (**11.30 %**). The proposed < 10 % limit is tighter
 than this reference. The `areaid.core` boundary covers 54,720 µm², 28.7 %
-of the macro. The 0.35 utilization floor allows for a different internal
-layout. The 0.45 stretch exceeds the public figure. The dead-margin bound of 2.0 µm and the tightness requirement
-are met by the public macro at zero and are set so that a power ring, not
-empty silicon, reaches the bounding box.
+of the macro. Set the utilization floor to **0.418**, the measured
+content-to-box ratio rounded to three decimals. The reference uses the
+same layer set and denominator. This block has no measured layout to
+support a lower floor. Grade the unrounded layout ratio against 0.418.
+The stretch remains 0.45. The dead-margin bound of 2.0 µm and the tightness
+requirement are met by the public macro at zero and are set so that a
+power ring, not empty silicon, reaches the bounding box.
 
 ## Alternatives considered
 
@@ -786,6 +835,14 @@ of revision `6c99353` requested changes on two points.
 |---|---|---|
 | F1 100 mV sense differential | [Estimated at `ss` / 125 °C / 1.62 V](#the-100-mv-sense-differential-at-the-binding-corner) from the 65 fF bitline figure and a simulated cell current | Unchanged: the level is reachable there, so it is not marked provisional |
 | F2 `Area-Eff` judgment layer | `economy-review` verdict `pass` added to the row and to signoff item 5 | **Tighter** |
+
+## Revision of 2026-12-28
+
+The [EE review of `cfd3946`](https://github.com/2AMLogic/sky130-sram/pull/11#issuecomment-8070559887)
+identified three gaps. F1 reserves 10 mV beyond each signed offset tail
+and requires a timed decision at that overdrive. F2 supplies setup and hold
+estimates at their respective binding corners. F3 raises the utilization
+floor from 0.35 to the comparable layout's measured 0.418.
 
 ## Open items
 

@@ -70,13 +70,13 @@ matrices; the decisions behind the rows are in
 | Hold static noise margin (hold SNM) | > 0 V at every corner; ≥ 6σ under local mismatch at every statistical corner (`N` ≥ 200 draws per corner) | — | `sf` / 125 °C / 1.62 V (predicted) |
 | Read static noise margin (read SNM) | > 0 V at every corner; ≥ 6σ under local mismatch at every statistical corner (`N` ≥ 200 draws per corner) | — | `sf` / 125 °C / 1.62 V (predicted) |
 | Write margin | ≥ 50 mV driver-inclusive (`V_trip − V_DRV`) at every corner with a 2.0 ns word-line pulse; ≥ 6σ under local mismatch at every statistical corner (`N` ≥ 200 draws per corner) | — | `fs` / 125 °C / 1.62 V (predicted) |
-| Sense-amplifier differential margin | both signed 6σ offset tails within the per-polarity input at enable and within ±100 mV, and σ ≤ 15 mV, at each of the 20 extremes and nominal TT (`N` ≥ 200 each, seeded negative control) | both tails within ±60 mV and the available input, σ ≤ 10 mV at all 21 points | all 21 sense points graded |
+| Sense-amplifier differential margin | both signed 6σ offset tails within ±100 mV, each leaving ≥ 10 mV at enable for a decision within `t_AA`, and σ ≤ 15 mV at each of the 20 extremes and nominal TT (`N` ≥ 200 each, seeded negative control) | both tails within ±60 mV, same 10 mV reserve at stretch `t_AA`, σ ≤ 10 mV at all 21 points | all 21 sense points graded |
 | Read energy | ≤ 15 pJ per read access at `tt` / 25 °C / 1.80 V, alternating-data pattern (design budget pending a matched measurement) | ≤ 8 pJ | `tt` / 25 °C / 1.80 V (defined condition) |
 | Write energy | ≤ 30 pJ per write cycle at `tt` / 25 °C / 1.80 V, alternating-data pattern, all four bytes unmasked (design budget pending a matched measurement) | ≤ 16 pJ | `tt` / 25 °C / 1.80 V (defined condition) |
 | Standby leakage current | ≤ 5 µA at `tt` / 25 °C / 1.80 V with `CSB` high and `CLK` static | ≤ 2 µA | `tt` / 25 °C / 1.80 V (defined condition) |
 | Integration views (`views/`) | `.lib` timing and power at all 45 corners, `.lef` abstract, behavioural Verilog model, `klt erc` supply specification | — | — |
 | Area | ≤ 0.18 mm² (≤ 21.97 µm² per bit), the bounding box of the DRC-clean, LVS-matched layout | ≤ 0.12 mm² (≤ 14.65 µm² per bit) | — |
-| Area-Eff | bounding box tight to the drawn content (tightness 1.0), dead margin ≤ 2.0 µm on every edge, content utilization ≥ 0.35, no single empty region ≥ 10 % of the bounding box, `economy-review` verdict `pass` | content utilization ≥ 0.45, no single empty region ≥ 5 % | — |
+| Area-Eff | bounding box tight to the drawn content (tightness 1.0), dead margin ≤ 2.0 µm on every edge, content utilization ≥ 0.418, no single empty region ≥ 10 % of the bounding box, `economy-review` verdict `pass` | content utilization ≥ 0.45, no single empty region ≥ 5 % | — |
 
 Ratification is the merge of the pull request that carries `DR-0001`, after a
 separate EE reviewer and a separate market reviewer, neither the author of the
