@@ -37,11 +37,11 @@ BENCH = os.path.join(HERE, "tb_sram_256x32.v")
 # A path that exists for the scripted-runner smoke tests, which never read it.
 ANY_FILE = os.path.abspath(__file__)
 
-# The template's interface: the issue-1 naming (CLK, CEB, WEB, WMASK[3:0],
+# The specified interface (CLK, CSB, WEB, WMASK[3:0],
 # ADDR[7:0], DIN[31:0], DOUT[31:0]) plus the two supplies.
 PINS = [
     cp.Pin("CLK", "input"),
-    cp.Pin("CEB", "input"),
+    cp.Pin("CSB", "input"),
     cp.Pin("WEB", "input"),
     cp.Pin("WMASK", "input", 0, 3),
     cp.Pin("ADDR", "input", 0, 7),
@@ -249,7 +249,7 @@ class VerilogParserTests(unittest.TestCase):
     def test_comments_in_the_header_are_ignored(self):
         text = (
             verilog(PINS)
-            .replace("    input wire CEB,", "    input wire CEB, /* chip enable */")
+            .replace("    input wire CSB,", "    input wire CSB, /* chip select */")
             .replace(
                 "module sram_256x32 (",
                 "// module sram_256x32_fake ();\nmodule sram_256x32 (",
@@ -353,7 +353,7 @@ class LibertyParserTests(unittest.TestCase):
         pin = "    pin (CLK) {\n      direction : input ;\n"
         with self.assertRaisesRegex(cp.PinError, "duplicate"):
             cp.liberty_pins(
-                liberty(PINS).replace(pin, pin.replace("CLK", "CEB") + "    }\n" + pin)
+                liberty(PINS).replace(pin, pin.replace("CLK", "CSB") + "    }\n" + pin)
             )
 
     def test_backslash_continuation_and_line_comments(self):

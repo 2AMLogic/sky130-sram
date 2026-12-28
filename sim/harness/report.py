@@ -534,9 +534,9 @@ def matrix_conformance(tb: Testbench, points) -> dict:
 
     The matrix uses the block's required axes (``tb.mandated_axes``), which
     :func:`testbench.load` captures from ``sim/pdk.json``. It includes every
-    configured temperature and supply rail, at least
-    :data:`MIN_PROCESS_CORNERS` processes, and every process/temperature/
-    supply tuple present. A manifest may request a narrower grid, but that
+    configured temperature and supply rail, every process section the config
+    pins in ``process_corners`` (else at least :data:`MIN_PROCESS_CORNERS`
+    processes), and every process/temperature/supply tuple present. A manifest may request a narrower grid, but that
     run is a subset however complete it is on its own axes.
 
     A block's evidence convention should require the "corner matrix run"
@@ -561,7 +561,10 @@ def matrix_conformance(tb: Testbench, points) -> dict:
         missing.append(
             "supply: missing " + ", ".join(f"{v:.2f} V" for v in sorted(required_supplies - supplies))
         )
-    if len(process) < MIN_PROCESS_CORNERS:
+    required_process = set(axes.process_corners)
+    if required_process and not required_process <= process:
+        missing.append("process: missing " + ", ".join(sorted(required_process - process)))
+    elif len(process) < MIN_PROCESS_CORNERS:
         missing.append(
             f"process: only {len(process)} corner(s) ({', '.join(sorted(process))}); "
             f"at least {MIN_PROCESS_CORNERS} expected"
