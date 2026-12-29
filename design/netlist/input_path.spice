@@ -1,0 +1,64 @@
+** klt-netlist-inputs: {"pdk_variant": null, "rcfile": "xschemrc", "xschem_version": "3.4.7"}
+** sch_path: design/input_path.sch
+.subckt input_path D CLK Q VPWR VGND
+*.ipin D
+*.ipin CLK
+*.opin Q
+*.iopin VPWR
+*.iopin VGND
+Xx1 CLK CLKI VPWR VGND clock_buffer
+Xx2 D CLKI Q VPWR VGND input_register
+.ends
+
+* expanding   symbol:  clock_buffer.sym # of pins=4
+** sym_path: design/clock_buffer.sym
+** sch_path: design/clock_buffer.sch
+.subckt clock_buffer CLK CLKI VPWR VGND
+*.ipin CLK
+*.opin CLKI
+*.iopin VPWR
+*.iopin VGND
+XMP1 c1 CLK VPWR VPWR sky130_fd_pr__pfet_01v8 L=0.15 W=1.6 nf=1 ad=0.464 as=0.464 pd=3.78 ps=3.78 nrd=0.18125 nrs=0.18125 sa=0 sb=0 sd=0 mult=1 m=1
+XMN1 c1 CLK VGND VGND sky130_fd_pr__nfet_01v8 L=0.15 W=1.0 nf=1 ad=0.29 as=0.29 pd=2.58 ps=2.58 nrd=0.29 nrs=0.29 sa=0 sb=0 sd=0 mult=1 m=1
+XMP2 CLKI c1 VPWR VPWR sky130_fd_pr__pfet_01v8 L=0.15 W=1.6 nf=1 ad=0.464 as=0.464 pd=3.78 ps=3.78 nrd=0.18125 nrs=0.18125 sa=0 sb=0 sd=0 mult=5 m=5
+XMN2 CLKI c1 VGND VGND sky130_fd_pr__nfet_01v8 L=0.15 W=1.0 nf=1 ad=0.29 as=0.29 pd=2.58 ps=2.58 nrd=0.29 nrs=0.29 sa=0 sb=0 sd=0 mult=5 m=5
+.ends
+
+
+* expanding   symbol:  input_register.sym # of pins=5
+** sym_path: design/input_register.sym
+** sch_path: design/input_register.sch
+.subckt input_register D CLKI Q VPWR VGND
+*.ipin D
+*.ipin CLKI
+*.opin Q
+*.iopin VPWR
+*.iopin VGND
+XMPD1 d1 D VPWR VPWR sky130_fd_pr__pfet_01v8 L=0.5 W=0.64 nf=1 ad=0.1856 as=0.1856 pd=1.86 ps=1.86 nrd=0.453125 nrs=0.453125 sa=0 sb=0 sd=0 mult=1 m=1
+XMND1 d1 D VGND VGND sky130_fd_pr__nfet_01v8 L=0.5 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619 nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+XMPD2 dd d1 VPWR VPWR sky130_fd_pr__pfet_01v8 L=0.5 W=0.64 nf=1 ad=0.1856 as=0.1856 pd=1.86 ps=1.86 nrd=0.453125 nrs=0.453125 sa=0 sb=0 sd=0 mult=1 m=1
+XMND2 dd d1 VGND VGND sky130_fd_pr__nfet_01v8 L=0.5 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619 nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+XMPCK1 clkb CLKI VPWR VPWR sky130_fd_pr__pfet_01v8 L=0.15 W=1.0 nf=1 ad=0.29 as=0.29 pd=2.58 ps=2.58 nrd=0.29 nrs=0.29 sa=0 sb=0 sd=0 mult=1 m=1
+XMNCK1 clkb CLKI VGND VGND sky130_fd_pr__nfet_01v8 L=0.15 W=0.65 nf=1 ad=0.1885 as=0.1885 pd=1.88 ps=1.88 nrd=0.446153846153846 nrs=0.446153846153846 sa=0 sb=0 sd=0 mult=1 m=1
+XMPCK2 clkp clkb VPWR VPWR sky130_fd_pr__pfet_01v8 L=0.15 W=1.0 nf=1 ad=0.29 as=0.29 pd=2.58 ps=2.58 nrd=0.29 nrs=0.29 sa=0 sb=0 sd=0 mult=1 m=1
+XMNCK2 clkp clkb VGND VGND sky130_fd_pr__nfet_01v8 L=0.15 W=0.65 nf=1 ad=0.1885 as=0.1885 pd=1.88 ps=1.88 nrd=0.446153846153846 nrs=0.446153846153846 sa=0 sb=0 sd=0 mult=1 m=1
+XMPTM m clkp dd VPWR sky130_fd_pr__pfet_01v8 L=0.15 W=1.0 nf=1 ad=0.29 as=0.29 pd=2.58 ps=2.58 nrd=0.29 nrs=0.29 sa=0 sb=0 sd=0 mult=1 m=1
+XMNTM m clkb dd VGND sky130_fd_pr__nfet_01v8 L=0.15 W=0.65 nf=1 ad=0.1885 as=0.1885 pd=1.88 ps=1.88 nrd=0.446153846153846 nrs=0.446153846153846 sa=0 sb=0 sd=0 mult=1 m=1
+XMPM1 mb m VPWR VPWR sky130_fd_pr__pfet_01v8 L=0.15 W=1.0 nf=1 ad=0.29 as=0.29 pd=2.58 ps=2.58 nrd=0.29 nrs=0.29 sa=0 sb=0 sd=0 mult=1 m=1
+XMNM1 mb m VGND VGND sky130_fd_pr__nfet_01v8 L=0.15 W=0.65 nf=1 ad=0.1885 as=0.1885 pd=1.88 ps=1.88 nrd=0.446153846153846 nrs=0.446153846153846 sa=0 sb=0 sd=0 mult=1 m=1
+XMPM2 mf mb VPWR VPWR sky130_fd_pr__pfet_01v8 L=0.15 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619 nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+XMNM2 mf mb VGND VGND sky130_fd_pr__nfet_01v8 L=0.15 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619 nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+XMPTMF m clkb mf VPWR sky130_fd_pr__pfet_01v8 L=0.15 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619 nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+XMNTMF m clkp mf VGND sky130_fd_pr__nfet_01v8 L=0.15 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619 nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+XMPTS s clkb mb VPWR sky130_fd_pr__pfet_01v8 L=0.15 W=1.0 nf=1 ad=0.29 as=0.29 pd=2.58 ps=2.58 nrd=0.29 nrs=0.29 sa=0 sb=0 sd=0 mult=1 m=1
+XMNTS s clkp mb VGND sky130_fd_pr__nfet_01v8 L=0.15 W=0.65 nf=1 ad=0.1885 as=0.1885 pd=1.88 ps=1.88 nrd=0.446153846153846 nrs=0.446153846153846 sa=0 sb=0 sd=0 mult=1 m=1
+XMPS1 sb s VPWR VPWR sky130_fd_pr__pfet_01v8 L=0.15 W=1.0 nf=1 ad=0.29 as=0.29 pd=2.58 ps=2.58 nrd=0.29 nrs=0.29 sa=0 sb=0 sd=0 mult=1 m=1
+XMNS1 sb s VGND VGND sky130_fd_pr__nfet_01v8 L=0.15 W=0.65 nf=1 ad=0.1885 as=0.1885 pd=1.88 ps=1.88 nrd=0.446153846153846 nrs=0.446153846153846 sa=0 sb=0 sd=0 mult=1 m=1
+XMPS2 sf sb VPWR VPWR sky130_fd_pr__pfet_01v8 L=0.15 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619 nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+XMNS2 sf sb VGND VGND sky130_fd_pr__nfet_01v8 L=0.15 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619 nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+XMPTSF s clkp sf VPWR sky130_fd_pr__pfet_01v8 L=0.15 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619 nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+XMNTSF s clkb sf VGND sky130_fd_pr__nfet_01v8 L=0.15 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619 nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+XMPQ Q s VPWR VPWR sky130_fd_pr__pfet_01v8 L=0.15 W=2.0 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0 sd=0 mult=1 m=1
+XMNQ Q s VGND VGND sky130_fd_pr__nfet_01v8 L=0.15 W=1.26 nf=1 ad=0.3654 as=0.3654 pd=3.1 ps=3.1 nrd=0.23015873015873 nrs=0.23015873015873 sa=0 sb=0 sd=0 mult=1 m=1
+.ends
+
