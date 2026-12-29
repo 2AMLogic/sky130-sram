@@ -1,0 +1,115 @@
+# One-bit bitline periphery
+
+This bench measures the selected array-side low level, precharge recovery and
+column isolation of one SRAM data bit. Each of its four array-side bitlines
+carries the 65 fF lumped load assumed in DR-0001. Each common bus carries an
+additional assumed 5 fF for local wiring and the receiver input. The PDK
+devices contribute their own parasitics. Array RC, the cell fighting a
+write, sense-amplifier decisions and macro timing require integration.
+[Target specification](../../spec/target-spec.md#stability-rows) ·
+[Topology and load assumptions](../../spec/decision-records/DR-0001-target-spec.md#b-topology-selection)
+
+## Circuit
+
+All transistors use the four-terminal sky130 standard-threshold 1.8 V models
+with L = 0.15 µm for the logic, driver and precharge devices. PMOS bodies connect to VDD and NMOS bodies to VSS. The
+netlists use micrometre dimensions with ngspice `.options scale=1u`.
+
+| Subcircuit | Function and candidate sizing |
+|---|---|
+| [precharge](../../design/bitline/precharge.sch) | One instance per array pair. Low `PRE_B` turns on two 2 µm PMOS pull-ups and a 1 µm PMOS equalizer between BL and BLB. |
+| [column_mux](../../design/bitline/column_mux.sch) | `SEL = ADDR[7]` selects pair 0 or 1. A local inverter supplies its complement. Four transmission gates (2 µm NMOS and 3 µm PMOS, both L=0.30 µm to limit off-state leakage) connect only the selected BL to IO and its BLB to IOB. |
+| [write_driver](../../design/bitline/write_driver.sch) | One open-drain driver per bit. A CMOS NAND generates `INHIBIT = !(WR & MASK)`. Two NORs decode the data with that inhibit. DIN=0 discharges IO, DIN=1 discharges IOB. The opposite line holds its precharge. Each pull-down uses eight parallel W=0.42 µm devices. |
+
+`WR` is the decoded active-high write request. `MASK` is the active-high
+WMASK bit for this byte. When either is low the NOR outputs hold both
+pull-down gates low. This component assumes SEL and DIN settle before the
+write and remain stable through release.
+
+## Transient measurements
+
+Each PVT point runs four independent transients, one for every fixed
+`(SEL, DIN)`. The DC operating point has precharge on, WR low, and the four
+bitlines at VDD. The fixtures share an ideal supply and control sources.
+They begin again from that operating point for each combination.
+[Stimulus and connections](stimulus.spice) · [Measurement commands](measure.ctl)
+
+| Time (ns) | Event |
+|---:|---|
+| 0.600 | PRE_B starts rising, releasing both prechargers. |
+| 1.000 | WR starts rising in the enabled and masked fixtures. The emulated word-line window opens. |
+| 2.275–2.925 | In the separate read fixture, a current sink on the selected array line ramps from 0 to 20 µA in 50 ps, holds for 550 ps and ramps down in 50 ps. The packet removes 12 fC. DIN chooses the low side for this stimulus. WR stays low. |
+| 3.000 | WR begins falling. The 2.000 ns window closes at the start of this edge. |
+| 3.400 | PRE_B starts falling. Recovery timing starts here. |
+| 7.400 | End of the 4.000 ns precharge observation. |
+
+All digital transitions in the bench take 50 ps from rail to rail. The
+read packet has the same edge duration. ngspice uses a maximum transient
+step of 5 ps, `reltol=1e-4` and `vntol=1u`. Voltages are reported in volts
+and recovery in ns. The declared voltage measurement resolution for the
+sizing comparison is 1 mV. Raw values below this resolution are retained.
+
+- **Capacitive-load `V_DRV`** is the minimum selected array-side voltage
+  from 1.000 through 3.000 ns, including control slew and decode delay.
+  The probed line is BL for DIN=0 or BLB for DIN=1. The output side of the
+  driver and the array side of the mux are probed independently. At 3.000 ns
+  the expected high side must exceed its low side by at least 0.8 V after a
+  write and 50 mV after an emulated read, on both the selected pair and the
+  common buses. The read drives the array side and the write drives the bus side.
+- **Recovery** requires both lines within 20 mV of VDD and absolute BL–BLB
+  differential at most 10 mV. From assertion through 7.400 ns, the grader
+  finds the last violating solver sample and reports the time of the next
+  sample relative to 3.400 ns. This bounds settling to the sample spacing.
+  A pair already within both bands throughout takes zero time. A violation at
+  the end produces `-1` and fails the recovery check. The record includes both
+  starting line voltages at assertion and the absolute end differential.
+- **Isolation** compares simultaneous fixtures at the same solver timepoints.
+  Each idle twin has identical SEL, DIN, MASK and PRE_B, with WR tied low.
+  For the enabled write the grader takes the peak absolute voltage difference
+  from idle on BL and BLB of the unselected pair. For the masked write it
+  measures both lines of both pairs while WR pulses with MASK=0. Each peak
+  over 1.000–3.000 ns must be at most 10 mV. Over the entire transient the
+  larger of the two masked pull-down gate voltages must stay below 100 mV.
+- **Sizing control** repeats the enabled write with just one W=0.42 µm
+  pull-down on each output. The strong and weak instances share the corner,
+  control edges, loads and mux. The preselected comparison is SEL=0, DIN=0
+  at ss, 125 °C, 1.62 V. The increase in `V_DRV` must exceed 1 mV.
+- **Read budget** uses a 10 ns cycle. Measured from the previous access's
+  release to the next access's deadline, allow 0.4 ns from release to
+  precharge assertion and another 0.4 ns from precharge release to the next
+  active edge. The intervals use the start of each edge and include the
+  50 ps slews. Releasing precharge once the pair has recovered gives
+  `10 − 0.4 − recovery − 0.4` ns left for the next read. The fixed 4 ns
+  bench observation verifies that the pair stays recovered.
+
+## Reproduce
+
+From the repository root, with xschem (recorded with 3.4.7), ngspice 47 or
+newer, and the sky130A install pinned in
+[sim/toolchain.json](../toolchain.json), run
+
+```sh
+python3 sim/bitline/prepare.py &&
+  (cd sim && python3 -m harness.cli run bitline --jobs 4 --num-threads 1)
+```
+
+The harness discovers a Ciel install or uses `SKY130_PDK_PATH` pointing at
+the variant directory. The first command checks three derived netlists and
+the assembled harness inputs byte for byte. Use `prepare.py --write` after
+changing a schematic, stimulus or measurement. The second command runs
+the 45-point matrix and prints the path of a new append-only record. A
+missing measurement or invalid simulation fails the point. A failed bench
+limit appears in the record with the corner and metric.
+
+```sh
+python3 sim/bitline/results.py sim/bitline/records/<record-id>.md
+python3 sim/bitline/results.py sim/bitline/records/<record-id>.md --csv
+(cd sim && python3 -m harness.cli replay bitline/corners/<record-id>/ss_125c_1.62v.spice)
+```
+
+The first two commands verify the sizing comparison and read the raw logs.
+`s0d1` in the logs denotes SEL=0, DIN=1. In the case table, `w` and `r`
+denote enabled write and emulated read, and `m` denotes masked write.
+`start_bl[b]_v` and `end_diff_v` refer to the selected pair during recovery.
+`other` and `selected` isolation values are peak absolute deviations from
+the matching idle twin.

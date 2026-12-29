@@ -14,10 +14,8 @@ Area (measured, post-layout): not yet measured
 Design stage: spec
 ```
 
-<!-- The two fields above are correct as they stand for a repo where nothing is
-     built yet, so there is nothing to fill in here — only to keep current. They
-     are a fixed-location summary a chip-level integrator reads without parsing
-     the prose below, so the keys, their spelling, and their order do not change.
+<!-- The two fields above give a chip-level integrator a fixed-location summary.
+     Keep the keys, their spelling and their order.
 
      Area (measured, post-layout): the as-built area of a DRC-clean,
      LVS-matched layout, as a number with units (e.g. 1.059 mm²), taken from
@@ -30,9 +28,10 @@ Design stage: spec
      — describing what this repo has produced and recorded evidence for, never
      what it is aiming at. One token; not a range, not a hedge, not prose. -->
 
-**Specification phase.** DR-0001 defines the targets below. The behavioural
-model exercises the digital interface. Physical characterization and signoff
-are pending.
+DR-0001 defines the macro targets below. The behavioural model exercises the
+digital interface. The [bitline periphery bench](sim/bitline/) characterizes
+one bit's transistor-level write and precharge paths on assumed loads.
+Full-macro schematic verification and physical signoff are pending.
 
 **Not being built yet:**
 - **Parameterized multi-configuration compiler.** This repository builds and verifies one concrete fixed macro geometry to full transistor-level sign-off (`2AMLogic/sky130-sram-compiler` owns the multi-size generator problem).
