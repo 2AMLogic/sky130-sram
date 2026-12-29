@@ -11,35 +11,40 @@ write, sense-amplifier decisions and macro timing require integration.
 
 ## Model-range qualification
 
-**All 180 cases exceed a device-model voltage range.** Every quantity in this
-guide is model extrapolation. It does not show that the circuit works, or is
-safe, at any supply.
+**Every fixture in all 180 cases exceeds a published device-model voltage
+range.** The functional measurements and timing budgets use model extrapolation.
 
 | Voltage | NMOS range | PMOS range | Source |
 |---|---|---|---|
-| \|VDS\|, \|VGS\| | up to 1.95 V | up to 1.95 V | [DR-0001, section C](../../spec/decision-records/DR-0001-target-spec.md#c-pdk-device-and-metal-choices) |
+| \|VDS\|, gate-to-either-end magnitude | up to 1.95 V | up to 1.95 V | [DR-0001, section C](../../spec/decision-records/DR-0001-target-spec.md#c-pdk-device-and-metal-choices) |
+| Gate minus source (VGS) | 0 to +1.95 V | −1.95 to 0 V | SkyWater [NMOS](https://github.com/google/skywater-pdk/blob/7198cf6/docs/rules/device-details/nfet_01v8/index.rst#L10-L14) and [PMOS](https://github.com/google/skywater-pdk/blob/7198cf6/docs/rules/device-details/pfet_01v8/index.rst#L10-L14) details |
 | Body minus source | −1.95 to +0.3 V | −0.1 to +1.95 V | SkyWater [NMOS](https://github.com/google/skywater-pdk/blob/7198cf6/docs/rules/device-details/nfet_01v8/index.rst#L10-L14) and [PMOS](https://github.com/google/skywater-pdk/blob/7198cf6/docs/rules/device-details/pfet_01v8/index.rst#L10-L14) details |
 
 A case is flagged when any of its fixtures, including the idle twins and the
 sizing control, leaves a range during the transient.
 
-| VDD | Cases flagged | Enabled write `w` and sizing control `k` | Emulated read `r`, masked write `m`, idle twins `wi`, `mi` | Highest \|VDS\| or \|VGS\| | Lowest PMOS body minus source |
-|---:|---:|---:|---:|---:|---:|
-| 1.62 V | 60 of 60 | 60 | 0 | 1.857 V | −0.237 V |
-| 1.80 V | 60 of 60 | 60 | 0 | 2.065 V | −0.265 V |
-| 1.95 V | 60 of 60 | 60 | 60 | 2.236 V | −0.286 V |
+| VDD | Cases flagged | Cases flagged in each of `w`, `wi`, `m`, `mi`, `r`, `k` | Highest \|VDS\| or \|VGS\| | Lowest PMOS body minus source |
+|---:|---:|---:|---:|---:|
+| 1.62 V | 60 of 60 | 60 of 60 | 1.857 V | −0.237 V |
+| 1.80 V | 60 of 60 | 60 of 60 | 2.065 V | −0.265 V |
+| 1.95 V | 60 of 60 | 60 of 60 | 2.236 V | −0.286 V |
 
+- The fixture counts come from the retained initial operating points. The
+  deselected BL pass NMOS starts with its gate near 0 V and its two channel
+  terminals at VDD in each fixture. At tt, 25 °C, 1.80 V, SEL=0 and DIN=0, the
+  read fixture's `XMnBL1` starts at VGS = −1.80 V. The regression checks this
+  point and the same violation across all six fixtures and 180 cases.
+  [Nominal log](corners/20261229-053612-2f527df/tt_25c_1.80v.log) ·
+  [Regression](../test_bitline_results.py)
 - The enabled write forward-biases a PMOS body beyond −0.1 V at every point.
   A replay of sf, −40 °C, 1.62 V, SEL=1 located it on the write driver's
   series PMOS (`XMpLOW11` for DIN=0, `XMpLOW01` for DIN=1) during the
   1.5125 ns recovery.
-- At 1.62 and 1.80 V, the `r`, `m`, `wi` and `mi` waveforms stay within every
-  checked range. Their cases are still flagged because of `w` and `k`.
-- At 1.95 V, every fixture leaves a range.
 
 The largest |VDS| is 2.236 V (`w`, sf, −40 °C, 1.95 V, SEL=1, DIN=1) and the
-largest |VGS| is 2.171 V (`k`, ss, −40 °C, 1.95 V, SEL=0, DIN=0). The record
-does not identify which transistor or instant sets a peak.
+largest |VGS| is 2.171 V (`k`, ss, −40 °C, 1.95 V, SEL=0, DIN=0). The
+retained sweep recorded these magnitude peaks and signed body extrema.
+Fresh runs also record signed VGS extrema over the transient.
 
 ## Recorded measurements
 
@@ -71,9 +76,9 @@ of 210.75 mV exceeds the 1 mV resolution.
 After the slowest write recovery, the next read has an estimated
 **7.6875 ns** available (10 − 0.4 − 1.5125 − 0.4 ns). After the slowest
 read recovery it has **8.7625 ns**. Both estimates use the lumped loads
-and the edge references below. Both are extrapolated: the write-recovery case
-itself leaves the PMOS body range, and the read-recovery case is flagged for
-its `w` and `k` fixtures, although its `r` waveform stays in range.
+and the edge references below. The write fixture leaves the PMOS body range
+during recovery, and the read fixture already exceeds the signed NMOS gate
+range at its initial operating point. Both budgets use model extrapolation.
 
 ## Circuit
 
@@ -150,12 +155,14 @@ sizing comparison is 1 mV. Raw values below this resolution are retained.
   bench observation verifies that the pair stays recovered.
 
 - **Terminal voltages** are taken over the whole transient across every DUT
-  transistor in a fixture: peak |VDS| and |VGS| (gate to either channel
-  terminal), and the signed minimum and maximum body-minus-channel-terminal
-  voltage for NMOS and PMOS separately. Checking both channel terminals covers
-  whichever acts as source. [prepare.py](prepare.py) derives the node pairs
-  from the netlist, and [results.py](results.py) sets `over_model_range`
-  against the ranges above.
+  transistor in a fixture. The bench records peak |VDS| and the peak
+  absolute gate-to-either-channel-terminal voltage. It also records signed
+  body-bias and gate-bias extrema separately for NMOS and PMOS. The body
+  check covers both channel ends. For signed VGS, the source is the lower
+  channel voltage for NMOS and the higher for PMOS at each sample.
+  [prepare.py](prepare.py) derives the probes from the netlist.
+  [results.py](results.py) sets `over_model_range` using the fields in the
+  frozen record and reports which limits those fields cover.
 
 ## Reproduce
 

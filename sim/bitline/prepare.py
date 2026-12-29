@@ -38,6 +38,8 @@ def netlists(scratch):
 
 
 FIXTURES = ("w", "wi", "m", "mi", "r", "k")
+DEVICE_TYPES = ("n", "p")
+SIGNED_BIASES = ("vbs", "vgs")
 
 
 def devices(netlist):
@@ -77,45 +79,48 @@ def devices(netlist):
 def voltage_analyses(netlist):
     """Terminal-voltage extremes of the DUT transistors over the whole transient, per fixture.
 
-    Peak |VDS| and |VGS|, plus the signed minimum and maximum body-minus-channel-terminal
-    voltage of each device type, whose model limits differ and are asymmetric. Source and
-    drain exchange roles in switches, so VGS and VBS cover both channel ends.
+    Measure peak |VDS| and gate-to-either-end |VGS|, plus signed VBS and VGS
+    extrema by device type. Check both channel ends for VBS. For signed VGS,
+    the effective source can change at each sample in a bidirectional switch.
     """
-    pairs = {(fixture, kind): set() for fixture in FIXTURES for kind in ("vds", "vgs")}
-    body_pairs = {(fixture, device): set() for fixture in FIXTURES for device in ("n", "p")}
-    for fixture, device, drain, gate, source, body in devices(netlist):
-        body_pairs[fixture, device].update((body, end) for end in (drain, source))
-        for kind, a, b in (("vds", drain, source), ("vgs", gate, source), ("vgs", gate, drain)):
-            if a != b:
-                pairs[fixture, kind].add(tuple(sorted((a, b))))
-
     def difference(a, b):
+        if a == b:
+            return "0"
         return f"-v({b})" if a == "0" else f"v({a})" if b == "0" else f"v({a})-v({b})"
 
+    peaks = {(fixture, kind): set() for fixture in FIXTURES for kind in ("vds", "vgs")}
+    signed = {(fixture, device + bias): set()
+              for fixture in FIXTURES for device in DEVICE_TYPES for bias in SIGNED_BIASES}
+    for fixture, device, drain, gate, source, body in devices(netlist):
+        for kind, a, b in (("vds", drain, source), ("vgs", gate, source), ("vgs", gate, drain)):
+            peaks[fixture, kind].add(difference(*sorted((a, b))))
+        signed[fixture, device + "vbs"].update(difference(body, end) for end in (drain, source))
+        # The lower channel voltage is the NMOS source and the higher is the
+        # PMOS source. In gate-minus-channel terms those are max and min.
+        reduce_gate = "max" if device == "n" else "min"
+        gate_a, gate_b = (difference(gate, end) for end in sorted((drain, source)))
+        signed[fixture, device + "vgs"].add(f"{reduce_gate}({gate_a},{gate_b})")
+
     lines = []
-    for (fixture, kind), found in pairs.items():
+    for (fixture, kind), found in peaks.items():
         if not found:
             raise ValueError(f"no {kind} terminals found for fixture {fixture}")
-        lines.append("let peak_v = 0")
-        for a, b in sorted(found):
-            lines += [f"let one_v = vecmax(abs({difference(a, b)}))",
-                      "if one_v > peak_v", "  let peak_v = one_v", "end"]
+        first, *rest = sorted(found)
+        lines.append(f"let peak_v = vecmax(abs({first}))")
+        for expr in rest:
+            lines.append(f"let peak_v = max(peak_v, vecmax(abs({expr})))")
         lines.append(f"let const.{{$case}}_{fixture}_{kind}_v = peak_v")
-    for (fixture, device), found in body_pairs.items():
+    for (fixture, bias), found in signed.items():
         if not found:
-            raise ValueError(f"no {device}-type devices found for fixture {fixture}")
-        # A terminal tied to its body stays at zero, which seeds both extremes.
-        lines += ["let low_vbs = 0", "let high_vbs = 0"]
-        for body, end in sorted(found):
-            if body == end:
-                continue
-            diff = difference(body, end)
-            lines += [f"let one_v = vecmin({diff})",
-                      "if one_v < low_vbs", "  let low_vbs = one_v", "end",
-                      f"let one_v = vecmax({diff})",
-                      "if one_v > high_vbs", "  let high_vbs = one_v", "end"]
-        lines += [f"let const.{{$case}}_{fixture}_{device}vbs_min_v = low_vbs",
-                  f"let const.{{$case}}_{fixture}_{device}vbs_max_v = high_vbs"]
+            raise ValueError(f"no {bias} terminals found for fixture {fixture}")
+        first, *rest = sorted(found)
+        lines += [f"let bias_v = {first}", "let low_v = vecmin(bias_v)", "let high_v = vecmax(bias_v)"]
+        for expr in rest:
+            lines += [f"let bias_v = {expr}",
+                      "let low_v = min(low_v, vecmin(bias_v))",
+                      "let high_v = max(high_v, vecmax(bias_v))"]
+        lines += [f"let const.{{$case}}_{fixture}_{bias}_min_v = low_v",
+                  f"let const.{{$case}}_{fixture}_{bias}_max_v = high_v"]
     return lines
 
 
@@ -136,9 +141,10 @@ def manifest(cells, bench_netlist):
     for fixture in FIXTURES:
         limits[f"{fixture}_vds_v"] = {}
         limits[f"{fixture}_vgs_v"] = {}
-        for device in ("n", "p"):
-            for end in ("min", "max"):
-                limits[f"{fixture}_{device}vbs_{end}_v"] = {}
+        for device in DEVICE_TYPES:
+            for bias in SIGNED_BIASES:
+                for end in ("min", "max"):
+                    limits[f"{fixture}_{device}{bias}_{end}_v"] = {}
     cases = {f"s{sel}d{din}_{metric}": bound
              for sel in (0, 1) for din in (0, 1) for metric, bound in limits.items()}
     hashes = {}
