@@ -38,7 +38,7 @@ MODEL_LIB = "$PDK_ROOT/sky130A/libs.tech/ngspice/sky130.lib.spice"
 
 #: label -> (library section, temperature C, supply V)
 POINTS = {"nom": ("tt_mm", 25.0, 1.80), "slow": ("ss_mm", 125.0, 1.62)}
-NOMINAL_WIDTH_UM = 4.0
+NOMINAL_WIDTH_UM = 8.0
 PROBE_SEEDS = (101, 102)
 
 
@@ -101,16 +101,35 @@ def sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def collect(directory: Path, out: Path) -> int:
+def public_environment(report: dict) -> dict:
+    """The report's tool and worker identity, without fleet account details
+    (bucket names, instance ids) or host paths."""
+    env = report.get("environment", {})
+    keep = {k: env.get(k) for k in ("engine", "engine_version", "engine_build",
+                                    "klt_version", "max_workers")}
+    remote = env.get("remote") or {}
+    jobs = remote.get("fleet") or [remote]
+    keep["jobs"] = [{k: j.get(k) for k in ("job_id", "state", "runner_klt_version")}
+                    for j in jobs if j]
+    keep["pdk_match"] = remote.get("pdk_match")
+    return keep
+
+
+def collect(directory: Path, out: Path, skip_unrun: bool = False) -> int:
     """Reduce every unit's stdout under ``DIR/out`` to one compact record. A
-    draw with no log or no resolved threshold is kept and marked failed."""
+    draw with no log or no resolved threshold is kept and marked failed.
+    ``skip_unrun`` (for a run stopped part way, never for a graded one) leaves
+    out the units that never ran."""
     request = json.loads((directory / "request.json").read_text())
-    report = json.loads((directory / "report.json").read_text())
+    path = directory / "report.json"      # absent when the run was stopped part way
+    report = json.loads(path.read_text()) if path.is_file() else {}
     draws, probes = [], {}
     for entry in request["decks"]:
         unit = entry["id"]
         deck = (directory / entry["deck"]).read_bytes()
         stdout = directory / "out" / unit / "stdout.bin"
+        if skip_unrun and not stdout.is_file():
+            continue                      # never ran: absent from a partial record
         log = stdout.read_text(errors="replace") if stdout.is_file() else ""
         if unit.startswith("probe-"):
             probes[unit] = probe.parse(log)
@@ -121,9 +140,8 @@ def collect(directory: Path, out: Path) -> int:
         seed = int(re.search(rb"^\.options seed=(\d+)", deck, re.M)[1])
         draws.append({"point": point, "trial": trial, "index": int(index), "seed": seed,
                       "deck_sha256": sha256(deck), **result})
-    remote = report.get("environment", {}).get("remote")
-    data = {"environment": report.get("environment"), "remote": remote,
-            "draws": draws, "probes": probes}
+    data = {"environment": public_environment(report), "request_decks": len(request["decks"]),
+            "skipped_unrun": skip_unrun, "draws": draws, "probes": probes}
     out.write_bytes(gzip.compress((json.dumps(data, separators=(",", ":"), sort_keys=True)
                                    + "\n").encode(), mtime=0))
     bad = [d for d in draws if not d["ok"]]
@@ -143,10 +161,11 @@ def main(argv: list[str] | None = None) -> int:
     c = sub.add_parser("collect")
     c.add_argument("--dir", type=Path, required=True)
     c.add_argument("--out", type=Path, required=True)
+    c.add_argument("--skip-unrun", action="store_true")
     args = parser.parse_args(argv)
     if args.cmd == "build":
         return build(args.out, args.trial, args.probe)
-    return collect(args.dir, args.out)
+    return collect(args.dir, args.out, args.skip_unrun)
 
 
 if __name__ == "__main__":

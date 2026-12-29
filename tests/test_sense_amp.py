@@ -65,10 +65,10 @@ class DeckTest(unittest.TestCase):
     def test_narrowing_changes_one_device_only(self):
         text = bench.NETLIST.read_text()
         before = bench.dut(text).splitlines()
-        after = bench.dut(text, {"minp": 3.6}).splitlines()
+        after = bench.dut(text, {"minp": 7.2}).splitlines()
         changed = [(a, b) for a, b in zip(before, after, strict=True) if a != b]
         self.assertEqual(len(changed), 1)
-        self.assertIn("W=3.6 ", changed[0][1])
+        self.assertIn("W=7.2 ", changed[0][1])
         self.assertTrue(changed[0][1].startswith("XMINP "))
         with self.assertRaises(ValueError):
             bench.dut(text, {"nosuch": 1})
@@ -83,7 +83,7 @@ class DeckTest(unittest.TestCase):
     def test_trials_share_seeds(self):
         self.assertEqual(run.plan("slow", 200).seeds(), run.plan("slow", 200).seeds())
         self.assertNotEqual(run.plan("slow", 5).seeds(), run.plan("nom", 5).seeds())
-        self.assertEqual(run.parse_trial("minn@0.40:6"), ("minn-40", {"minn": 2.4}, 6))
+        self.assertEqual(run.parse_trial("minn@0.40:6"), ("minn-40", {"minn": 4.8}, 6))
 
     def test_slow_point_selects_its_section_temperature_and_supply(self):
         point = run.plan("slow", 200).point

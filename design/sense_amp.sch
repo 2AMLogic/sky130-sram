@@ -8,7 +8,7 @@ V {}
 S {}
 E {}
 C {sky130_fd_pr/nfet_01v8.sym} 0 0 0 0 {name=MTAIL
-W=4
+W=2
 L=0.15
 nf=1
 mult=1
@@ -20,7 +20,7 @@ C {lab_pin.sym} 20 30 0 0 {name=l2 lab=VSS}
 C {lab_pin.sym} -20 0 0 0 {name=l3 lab=SAE}
 C {lab_pin.sym} 20 0 0 0 {name=l4 lab=VSS}
 C {sky130_fd_pr/nfet_01v8.sym} 220 0 0 0 {name=MINP
-W=4
+W=8
 L=0.15
 nf=1
 mult=1
@@ -32,7 +32,7 @@ C {lab_pin.sym} 240 30 0 0 {name=l6 lab=tail}
 C {lab_pin.sym} 200 0 0 0 {name=l7 lab=BL}
 C {lab_pin.sym} 240 0 0 0 {name=l8 lab=VSS}
 C {sky130_fd_pr/nfet_01v8.sym} 440 0 0 0 {name=MINN
-W=4
+W=8
 L=0.15
 nf=1
 mult=1
@@ -44,7 +44,7 @@ C {lab_pin.sym} 460 30 0 0 {name=l10 lab=tail}
 C {lab_pin.sym} 420 0 0 0 {name=l11 lab=BLB}
 C {lab_pin.sym} 460 0 0 0 {name=l12 lab=VSS}
 C {sky130_fd_pr/nfet_01v8.sym} 660 0 0 0 {name=MNC1
-W=2
+W=8
 L=0.15
 nf=1
 mult=1
@@ -56,7 +56,7 @@ C {lab_pin.sym} 680 30 0 0 {name=l14 lab=x}
 C {lab_pin.sym} 640 0 0 0 {name=l15 lab=outp}
 C {lab_pin.sym} 680 0 0 0 {name=l16 lab=VSS}
 C {sky130_fd_pr/nfet_01v8.sym} 880 0 0 0 {name=MNC2
-W=2
+W=8
 L=0.15
 nf=1
 mult=1
@@ -68,7 +68,7 @@ C {lab_pin.sym} 900 30 0 0 {name=l18 lab=y}
 C {lab_pin.sym} 860 0 0 0 {name=l19 lab=outn}
 C {lab_pin.sym} 900 0 0 0 {name=l20 lab=VSS}
 C {sky130_fd_pr/pfet_01v8.sym} 1100 0 0 0 {name=MPC1
-W=1
+W=2
 L=0.15
 nf=1
 mult=1
@@ -80,7 +80,7 @@ C {lab_pin.sym} 1120 30 0 0 {name=l22 lab=outn}
 C {lab_pin.sym} 1080 0 0 0 {name=l23 lab=outp}
 C {lab_pin.sym} 1120 0 0 0 {name=l24 lab=VDD}
 C {sky130_fd_pr/pfet_01v8.sym} 0 160 0 0 {name=MPC2
-W=1
+W=2
 L=0.15
 nf=1
 mult=1
@@ -92,7 +92,7 @@ C {lab_pin.sym} 20 190 0 0 {name=l26 lab=outp}
 C {lab_pin.sym} -20 160 0 0 {name=l27 lab=outn}
 C {lab_pin.sym} 20 160 0 0 {name=l28 lab=VDD}
 C {sky130_fd_pr/pfet_01v8.sym} 220 160 0 0 {name=MPRE1
-W=1
+W=2
 L=0.15
 nf=1
 mult=1
@@ -104,7 +104,7 @@ C {lab_pin.sym} 240 190 0 0 {name=l30 lab=outn}
 C {lab_pin.sym} 200 160 0 0 {name=l31 lab=SAE}
 C {lab_pin.sym} 240 160 0 0 {name=l32 lab=VDD}
 C {sky130_fd_pr/pfet_01v8.sym} 440 160 0 0 {name=MPRE2
-W=1
+W=2
 L=0.15
 nf=1
 mult=1
@@ -116,7 +116,7 @@ C {lab_pin.sym} 460 190 0 0 {name=l34 lab=outp}
 C {lab_pin.sym} 420 160 0 0 {name=l35 lab=SAE}
 C {lab_pin.sym} 460 160 0 0 {name=l36 lab=VDD}
 C {sky130_fd_pr/pfet_01v8.sym} 660 160 0 0 {name=MPRE3
-W=1
+W=2
 L=0.15
 nf=1
 mult=1
@@ -128,7 +128,7 @@ C {lab_pin.sym} 680 190 0 0 {name=l38 lab=x}
 C {lab_pin.sym} 640 160 0 0 {name=l39 lab=SAE}
 C {lab_pin.sym} 680 160 0 0 {name=l40 lab=VDD}
 C {sky130_fd_pr/pfet_01v8.sym} 880 160 0 0 {name=MPRE4
-W=1
+W=2
 L=0.15
 nf=1
 mult=1

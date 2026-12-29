@@ -12,7 +12,7 @@ import re
 
 #: (label, device, width in um) -- every geometry in design/netlist/sense_amp.spice
 GEOMETRIES = (
-    ("n4", "nfet", 4), ("n2", "nfet", 2), ("n065", "nfet", 0.65),
+    ("n8", "nfet", 8), ("n2", "nfet", 2), ("n065", "nfet", 0.65),
     ("p3", "pfet", 3), ("p2", "pfet", 2), ("p1", "pfet", 1),
 )
 
