@@ -4,6 +4,9 @@ Grades the [control block](../../design/control/README.md) at the 45 PVT
 points of [`../pdk.json`](../pdk.json). It closes no spec row: there is no
 extraction, and only one column is complete.
 
+**No 45-corner record exists yet.** The batch fleet refused the grid for lack
+of vCPU budget on 2026-12-29. Only single points have been run locally.
+
 ## Circuit
 
 - The clock buffer and input registers, with 46 register clock pins in all.

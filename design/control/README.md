@@ -65,10 +65,10 @@ The costs of the choice:
 
 - The delay line does not track bitline capacitance, cell current or cell
   mismatch. The margin between the differential and `SAE` has to cover them.
-- Its delay spreads by almost 3 to 1 over the 45 corners. Holding 2.0 ns at
-  the fastest corner makes the pulse about 6 ns at the slowest one. That fits
-  a 10 ns clock with little to spare and does **not** fit the 5.56 ns stretch
-  period.
+- Its delay spreads widely with corner. At the points simulated so far the
+  far-end pulse runs from 2.16 ns (`ff`, -40 °C, 1.95 V) to 5.9 ns (`ss`,
+  125 °C, 1.62 V). That fits a 10 ns clock with 0.24 ns to spare and does
+  **not** fit the 5.56 ns stretch period.
 
 Revisit it if extracted bitlines, or mismatch analysis of the cell, show that
 the sense margin at the delay-line tap is not enough.
