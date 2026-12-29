@@ -118,12 +118,67 @@ class ReductionTest(unittest.TestCase):
         self.assertEqual(group["wrong_decisions"], {"pos": 3, "neg": 4})
         self.assertEqual(group["values"].count(None), 3)
         self.assertEqual(draws[1]["reason"], "mismatch changed within the draw")
+        self.assertEqual(group["failed_draws"]["neg"],
+                         {"mismatch_changed": [1, 2], "missing_measurement": [3],
+                          "transition": [4]})
 
     def test_overdrive_is_limited_at_the_pins_over_the_whole_bracket(self):
         self.assertEqual(self.draw()["checks"]["pos"]["ok"], True)
         for drive in (0.01002, 0.00005):    # above 10 mV; not positive at the far end
-            checks = self.draw(drive=drive)["checks"]
-            self.assertEqual((checks["pos"]["ok"], checks["neg"]["ok"]), (False, False))
+            draw = self.draw(drive=drive)
+            self.assertEqual((draw["checks"]["pos"]["ok"], draw["checks"]["neg"]["ok"]),
+                             (False, False))
+            self.assertEqual(analyze.reduce_group([draw], VDD)["failed_draws"]["pos"],
+                             {"invalid_span": [0]})
+
+    def test_v6_baseline_keeps_offsets_but_fails_decisions_without_pin_measurements(self):
+        record = REPO_ROOT / "sim/sense_amp/records/20261229-v6"
+        draws = json.loads(gzip.decompress((record / "results-A.json.gz").read_bytes()))["draws"]
+        nominal = [d for d in draws if d["point"] == "nom"]
+        group = analyze.reduce_group(nominal, VDD)
+        samples = json.loads((record / "samples-nom-base.json").read_text())
+        self.assertEqual(group["values"], samples["measurements"][0]["samples"])
+        self.assertEqual(group["unresolved"], 0)
+        for pol in ("pos", "neg"):
+            self.assertEqual(group["failed_draws"][pol], {"missing_measurement": list(range(200))})
+            self.assertEqual(group["wrong_decisions"][pol], 200)
+            self.assertIsNone(group["overdrive_range_v"][pol])
+            self.assertIsNone(group["worst_decision_s"][pol])
+        group.update(upper={"pass": True}, lower={"pass": True})
+        self.assertFalse(analyze.point_passes(group))
+
+    def test_stored_pass_requires_a_bounded_pin_interval(self):
+        for span in ([0.009, 0.01003], [0.0, 0.009], [0.0099, 0.009], [0.009],
+                     [0.009, float("nan")]):
+            with self.subTest(span=span):
+                draw = self.draw()
+                draw["checks"]["pos"]["overdrive_v"] = span
+                group = analyze.reduce_group([draw], VDD)
+                self.assertEqual(group["failed_draws"], {"pos": {"invalid_span": [0]}, "neg": {}})
+                self.assertEqual(group["worst_decision_s"], {"pos": None, "neg": 5e-10})
+
+    def test_stored_pass_requires_a_decision_time_in_the_sampling_window(self):
+        for time, cause in ((None, "missing_measurement"), (float("inf"), "missing_measurement"),
+                            (0.0, "transition"), (-1.0, "transition"), (3e-9, "transition")):
+            with self.subTest(time=time):
+                draw = self.draw()
+                check = draw["checks"]["neg"]
+                if time is None:
+                    del check["decision_s"]
+                else:
+                    check["decision_s"] = time
+                group = analyze.reduce_group([draw], VDD)
+                self.assertEqual(group["wrong_decisions"], {"pos": 0, "neg": 1})
+                self.assertEqual(group["failed_draws"]["neg"], {cause: [0]})
+                self.assertEqual(group["worst_decision_s"], {"pos": 4e-10, "neg": None})
+                self.assertIsNotNone(group["values"][0])
+
+    def test_decision_at_the_pin_and_sample_limits_passes(self):
+        draw = self.draw()
+        draw["checks"]["pos"].update(overdrive_v=[0.0099, 0.010], decision_s=2.85e-9)
+        group = analyze.reduce_group([draw], VDD)
+        self.assertEqual(group["wrong_decisions"], {"pos": 0, "neg": 0})
+        self.assertEqual(group["worst_decision_s"]["pos"], 2.85e-9)
 
     def test_failed_measurement_fails_the_draw(self):
         text = log().replace(f"REPEAT lo {-VDD}", f"REPEAT lo {bench.UNMEASURED:g}")
