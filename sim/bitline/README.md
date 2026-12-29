@@ -11,55 +11,58 @@ write, sense-amplifier decisions and macro timing require integration.
 
 ## Model-range qualification
 
-**116 of the 180 cases exceed the device models' range.** Both 1.8 V models
-are published to 1.95 V in |VDS| and |VGS|
-([DR-0001, section C](../../spec/decision-records/DR-0001-target-spec.md#c-pdk-device-and-metal-choices)).
-Switching transients take the DUT terminals past the supply. A case is flagged
-when any of its fixtures, including the idle twins and the sizing control,
-exceeds the limit.
+**All 180 cases exceed a device-model voltage range.** Every quantity in this
+guide is model extrapolation. It does not show that the circuit works, or is
+safe, at any supply.
 
-| VDD | Cases beyond the range | Enabled write (`w`) beyond | Emulated read (`r`) beyond | Highest peak, any fixture |
-|---:|---:|---:|---:|---:|
-| 1.62 V | 0 of 60 | 0 | 0 | 1.857 V |
-| 1.80 V | 56 of 60 | 56 | 0 | 2.065 V |
-| 1.95 V | 60 of 60 | 60 | 60 | 2.236 V |
+| Voltage | NMOS range | PMOS range | Source |
+|---|---|---|---|
+| \|VDS\|, \|VGS\| | up to 1.95 V | up to 1.95 V | [DR-0001, section C](../../spec/decision-records/DR-0001-target-spec.md#c-pdk-device-and-metal-choices) |
+| Body minus source | −1.95 to +0.3 V | −0.1 to +1.95 V | SkyWater [NMOS](https://github.com/google/skywater-pdk/blob/7198cf6/docs/rules/device-details/nfet_01v8/index.rst#L10-L14) and [PMOS](https://github.com/google/skywater-pdk/blob/7198cf6/docs/rules/device-details/pfet_01v8/index.rst#L10-L14) details |
+
+A case is flagged when any of its fixtures, including the idle twins and the
+sizing control, leaves a range during the transient.
+
+| VDD | Cases flagged | Enabled write `w` and sizing control `k` | Emulated read `r`, masked write `m`, idle twins `wi`, `mi` | Highest \|VDS\| or \|VGS\| | Lowest PMOS body minus source |
+|---:|---:|---:|---:|---:|---:|
+| 1.62 V | 60 of 60 | 60 | 0 | 1.857 V | −0.237 V |
+| 1.80 V | 60 of 60 | 60 | 0 | 2.065 V | −0.265 V |
+| 1.95 V | 60 of 60 | 60 | 60 | 2.236 V | −0.286 V |
+
+- The enabled write forward-biases a PMOS body beyond −0.1 V at every point.
+  A replay of sf, −40 °C, 1.62 V, SEL=1 located it on the write driver's
+  series PMOS (`XMpLOW11` for DIN=0, `XMpLOW01` for DIN=1) during the
+  1.5125 ns recovery.
+- At 1.62 and 1.80 V, the `r`, `m`, `wi` and `mi` waveforms stay within every
+  checked range. Their cases are still flagged because of `w` and `k`.
+- At 1.95 V, every fixture leaves a range.
 
 The largest |VDS| is 2.236 V (`w`, sf, −40 °C, 1.95 V, SEL=1, DIN=1) and the
-largest |VGS| is 2.171 V (sizing control `k`, ss, −40 °C, 1.95 V, SEL=0,
-DIN=0). The record does not identify which transistor or instant sets a peak.
-Results from flagged cases are model extrapolation. They do not show that the
-circuit works, or is safe, at nominal or high supply.
+largest |VGS| is 2.171 V (`k`, ss, −40 °C, 1.95 V, SEL=0, DIN=0). The record
+does not identify which transistor or instant sets a peak.
 
 ## Recorded measurements
 
 All 180 selection and data combinations met the bench polarity and isolation
 limits. All 180 emulated-read and 180 write recoveries settled within 4 ns.
 The record identifies the schematic, netlist and bench inputs and the pinned
-toolchain. It supersedes [the earlier record](records/20261229-011920-60ffae9.md),
-which lacked terminal voltages and whose shared measurements it reproduces
-exactly. [Characterization record](records/20261229-034510-cb4ad94.md) ·
-[180-row case table (CSV)](records/20261229-034510-cb4ad94.csv) ·
-[Raw ngspice decks and logs](corners/20261229-034510-cb4ad94/)
+toolchain. It supersedes
+[the earlier record](records/20261229-034510-cb4ad94.md), which did not measure
+body bias and whose shared measurements it reproduces exactly. [Characterization record](records/20261229-053612-2f527df.md) ·
+[180-row case table (CSV)](records/20261229-053612-2f527df.csv) ·
+[Raw ngspice decks and logs](corners/20261229-053612-2f527df/)
 
-The first table covers only the 64 cases within the model range: all of
-1.62 V and four cases at 1.80 V.
+These are maxima over the whole grid. All come from flagged cases, so all are
+model extrapolation.
 
-| Quantity, within range | Maximum | Process, temperature, VDD | SEL, DIN |
-|---|---:|---|---|
-| Capacitive-load `V_DRV` | 1.786 mV | fs, 125 °C, 1.80 V | 0, 1 |
-| Recovery after write | 1.5125 ns | sf, −40 °C, 1.62 V | 1, either |
-| Recovery after emulated read | 0.4375 ns | sf, −40 °C, 1.62 V | either, either |
-| Unselected line deviation, enabled write | 0.980 mV | sf, 125 °C, 1.62 V | 0, 1 |
-| Any line deviation, masked write | 0.00961 mV | ss, 125 °C, 1.62 V | 0, 1 |
-| Masked pull-down gate voltage | 2.284 mV | ss, 125 °C, 1.62 V | 1, 1 |
-
-These maxima over the whole grid differ, and rely on model extrapolation.
-
-| Quantity, extrapolated | Maximum | Process, temperature, VDD | SEL, DIN |
+| Quantity | Maximum | Process, temperature, VDD | SEL, DIN |
 |---|---:|---|---|
 | Capacitive-load `V_DRV` | 2.092 mV | fs, 125 °C, 1.95 V | 0, 1 |
+| Recovery after write | 1.5125 ns | sf, −40 °C, 1.62 V | 1, either |
+| Recovery after emulated read | 0.4375 ns | sf, −40 °C, 1.62 V | either, either |
 | Unselected line deviation, enabled write | 1.273 mV | sf, 125 °C, 1.95 V | 0, 1 |
 | Any line deviation, masked write | 0.00963 mV | ss, 125 °C, 1.80 V | 0, 1 |
+| Masked pull-down gate voltage | 2.284 mV | ss, 125 °C, 1.62 V | 1, 1 |
 
 At ss, 125 °C and 1.62 V, writing zero to column 0 reached 0.02272 mV
 with eight parallel output devices and 210.77 mV with one. The increase
@@ -68,7 +71,9 @@ of 210.75 mV exceeds the 1 mV resolution.
 After the slowest write recovery, the next read has an estimated
 **7.6875 ns** available (10 − 0.4 − 1.5125 − 0.4 ns). After the slowest
 read recovery it has **8.7625 ns**. Both estimates use the lumped loads
-and the edge references below.
+and the edge references below. Both are extrapolated: the write-recovery case
+itself leaves the PMOS body range, and the read-recovery case is flagged for
+its `w` and `k` fixtures, although its `r` waveform stays in range.
 
 ## Circuit
 
@@ -144,11 +149,13 @@ sizing comparison is 1 mV. Raw values below this resolution are retained.
   `10 − 0.4 − recovery − 0.4` ns left for the next read. The fixed 4 ns
   bench observation verifies that the pair stays recovered.
 
-- **Terminal voltages** are the peak |VDS| and |VGS| (gate to either channel
-  terminal) over the whole transient across every DUT transistor in a fixture.
-  [prepare.py](prepare.py) derives the node pairs from the netlist. A case is
-  flagged `over_model_range` when any fixture, including the idle twins and the
-  sizing control, exceeds 1.95 V.
+- **Terminal voltages** are taken over the whole transient across every DUT
+  transistor in a fixture: peak |VDS| and |VGS| (gate to either channel
+  terminal), and the signed minimum and maximum body-minus-channel-terminal
+  voltage for NMOS and PMOS separately. Checking both channel terminals covers
+  whichever acts as source. [prepare.py](prepare.py) derives the node pairs
+  from the netlist, and [results.py](results.py) sets `over_model_range`
+  against the ranges above.
 
 ## Reproduce
 
@@ -175,7 +182,7 @@ To check the fresh sweep, substitute the record id it printed. The commands
 below use the committed record.
 
 ```sh
-record_id=20261229-034510-cb4ad94
+record_id=20261229-053612-2f527df
 python3 sim/bitline/results.py "sim/bitline/records/${record_id}.md"
 python3 sim/bitline/results.py "sim/bitline/records/${record_id}.md" --csv
 (cd sim && python3 -m harness.cli replay "bitline/corners/${record_id}/ss_125c_1.62v.spice")
