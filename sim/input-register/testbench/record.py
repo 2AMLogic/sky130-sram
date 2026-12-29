@@ -66,6 +66,9 @@ def write(points: dict, rep: dict, units, build: Path, out: Path, pdk_info):
 
     env = rep.get("environment", {})
     remote = env.get("remote", {})
+    # a split run keeps one block per job under remote.shards[] (or fleet[])
+    blocks = remote.get("shards") or remote.get("fleet") or [remote]
+    jobs = [b.get("remote") or b for b in blocks]
     inputs = {str(p.relative_to(ROOT)): sha(p) for p in [
         ROOT / "design/input_register.sch", ROOT / "design/clock_buffer.sch",
         ROOT / "design/input_path.sch",
@@ -77,9 +80,9 @@ def write(points: dict, rep: dict, units, build: Path, out: Path, pdk_info):
         "ngspice": env.get("engine_version"),
         "klt_client": env.get("klt_version"),
         "python": platform.python_version(),
-        "batch": {k: remote.get(k) for k in
-                  ("job_id", "instance_type", "runner_klt_version",
-                   "worker_environment")},
+        "batch": [{k: j.get(k) for k in
+                   ("job_id", "instance_type", "runner_klt_version",
+                    "worker_environment")} for j in jobs],
         "conditions": {
             "ramp_ns": bench.RAMP, "grid_ns": bench.STEP,
             "tran_step_ps": bench.TRAN_STEP_PS, "q_load_fF": bench.Q_LOAD_FF,
@@ -172,8 +175,9 @@ def write(points: dict, rep: dict, units, build: Path, out: Path, pdk_info):
         f"- Commit: `{git['commit']}`",
         f"- PDK: {pdk_info.variant}, {pdk_info.version}",
         f"- Simulator: ngspice {data['ngspice']} on the batch fleet",
-        f"- klt: client {data['klt_client']}, runner "
-        f"{remote.get('runner_klt_version')}; job `{remote.get('job_id')}`",
+        f"- klt client: {data['klt_client']}",
+        *[f"- Batch job `{j.get('job_id')}`: {j.get('instance_type')}, runner "
+          f"klt {j.get('runner_klt_version')}" for j in jobs],
         *[f"- `{k}` sha256 `{v}`" for k, v in inputs.items()],
         f"- Netlist snapshot: `../netlist-snapshots/{record_id}.spice`",
         f"- Decks, logs (progress meter stripped) and klt report: "
