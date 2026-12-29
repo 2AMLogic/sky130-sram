@@ -142,5 +142,5 @@ sources, so it did not check those levels, and its decoder cross-check was not
 independent of the logic table. It also names the worker's klt 0.10.9 as the
 client; its retained report gives the client as `0.10.16.dev370+gf51f301c52d7`.
 The bench now leaves those nodes open, but no record has been made with it:
-the two fleet submissions did not get capacity in time. Its decks differ from
+four fleet submissions over two passes did not get capacity in time. Its decks differ from
 the recorded ones, so the old job cannot be collected again.
