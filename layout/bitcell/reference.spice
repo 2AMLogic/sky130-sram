@@ -1,0 +1,25 @@
+* Logical connectivity for the tapped test layouts. Each cell has private Q/QB.
+.include upstream/bitcell_6t.spice
+
+.subckt tapped_1x1 BL0 BLB0 WL0 VDD VSS
+X00 BL0 BLB0 WL0 VDD VSS bitcell_6t
+.ends tapped_1x1
+
+.subckt tapped_4x4 BL0 BLB0 BL1 BLB1 BL2 BLB2 BL3 BLB3 WL0 WL1 WL2 WL3 VDD VSS
+X00 BL0 BLB0 WL0 VDD VSS bitcell_6t
+X01 BL1 BLB1 WL0 VDD VSS bitcell_6t
+X02 BL2 BLB2 WL0 VDD VSS bitcell_6t
+X03 BL3 BLB3 WL0 VDD VSS bitcell_6t
+X10 BL0 BLB0 WL1 VDD VSS bitcell_6t
+X11 BL1 BLB1 WL1 VDD VSS bitcell_6t
+X12 BL2 BLB2 WL1 VDD VSS bitcell_6t
+X13 BL3 BLB3 WL1 VDD VSS bitcell_6t
+X20 BL0 BLB0 WL2 VDD VSS bitcell_6t
+X21 BL1 BLB1 WL2 VDD VSS bitcell_6t
+X22 BL2 BLB2 WL2 VDD VSS bitcell_6t
+X23 BL3 BLB3 WL2 VDD VSS bitcell_6t
+X30 BL0 BLB0 WL3 VDD VSS bitcell_6t
+X31 BL1 BLB1 WL3 VDD VSS bitcell_6t
+X32 BL2 BLB2 WL3 VDD VSS bitcell_6t
+X33 BL3 BLB3 WL3 VDD VSS bitcell_6t
+.ends tapped_4x4

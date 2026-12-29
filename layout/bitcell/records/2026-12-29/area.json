@@ -1,0 +1,34 @@
+{
+  "tapped_1x1": {
+    "bits": 1,
+    "bbox_um": {
+      "left": -1.935,
+      "bottom": -0.18,
+      "right": 5.18,
+      "top": 2.23,
+      "width": 7.115,
+      "height": 2.41
+    },
+    "bbox_area_um2": 17.14715,
+    "um2_per_bit": 17.14715,
+    "macro_budget_um2_per_bit": 21.97,
+    "headroom_um2_per_bit": 4.82285,
+    "layout_sha256": "fd8225f368c609e0ae198869df41a19db46438799a4057c0f4a27895530f8de4"
+  },
+  "tapped_4x4": {
+    "bits": 16,
+    "bbox_um": {
+      "left": -1.935,
+      "bottom": -0.18,
+      "right": 21.32,
+      "top": 8.38,
+      "width": 23.255,
+      "height": 8.56
+    },
+    "bbox_area_um2": 199.0628,
+    "um2_per_bit": 12.441425,
+    "macro_budget_um2_per_bit": 21.97,
+    "headroom_um2_per_bit": 9.528575,
+    "layout_sha256": "9462f6f2988ff4293eaa1e4ec5ce417decf4f44f05ccf5b2e7635d075f4edbd2"
+  }
+}
