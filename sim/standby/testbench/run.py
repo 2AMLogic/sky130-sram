@@ -121,7 +121,10 @@ def worker_stamps(report: dict) -> set[str]:
     the image, which --require-pdk-match refuses to compare."""
     remote = report.get("environment", {}).get("remote", {})
     blocks = remote.get("shards") or remote.get("fleet") or [remote]
-    return {(b.get("worker_pdk") or {}).get("stamp_text") for b in blocks}
+    # a split run states it per shard, a single job in its worker environment
+    return {(b.get("worker_pdk")
+             or (b.get("worker_environment") or {}).get("pdk")
+             or {}).get("stamp_text") for b in blocks}
 
 
 def unit_status(unit: dict) -> str:
@@ -308,7 +311,8 @@ def main(argv=None) -> int:
               file=sys.stderr)
     elif args.record:
         import record
-        record.write(graded, report, units, logs, build, pdk_info)
+        record.write(graded, report, units, logs, build, pdk_info,
+                     worker_stamps(report))
     return 1 if graded["summary"]["failures"] else 0
 
 

@@ -25,7 +25,8 @@ def ua(amps: float) -> str:
     return f"{amps * 1e6:.4f}"
 
 
-def write(graded: dict, rep: dict, units, logs, build: Path, pdk_info):
+def write(graded: dict, rep: dict, units, logs, build: Path, pdk_info,
+          stamps: set[str]):
     git = report.git_provenance(ROOT)
     if git["dirty"]:
         raise SystemExit("commit the bench and design before recording")
@@ -60,8 +61,7 @@ def write(graded: dict, rep: dict, units, logs, build: Path, pdk_info):
         "pdk": {"variant": pdk_info.variant, "version": pdk_info.version},
         "ngspice": env.get("engine_version"),
         "klt_client": env.get("klt_version"),
-        "worker_pdk": sorted({(b.get("worker_pdk") or {}).get("stamp_text")
-                              for b in blocks}),
+        "worker_pdk": sorted(stamps),
         "python": platform.python_version(),
         "batch": [{k: j.get(k) for k in
                    ("job_id", "instance_type", "runner_klt_version")}
