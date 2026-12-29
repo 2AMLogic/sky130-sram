@@ -8,6 +8,8 @@ measurements -- the same ``V_OS`` draws against the upper and the lower limit
 ``summary.md``. A draw with no resolved threshold is a ``null`` sample
 (counted as errored) and fails its point; if that leaves ``klt yield`` too few
 samples, the confidence result is reported unavailable and grading continues.
+The required differential uses the measured BL/BLB bracket replays. The
+sample and yield files retain the source sweep used by the earlier records.
 """
 
 from __future__ import annotations
@@ -55,6 +57,36 @@ def offset(draw: dict, vdd: float) -> float | None:
 
 def finite_number(value: object) -> bool:
     return type(value) in (int, float) and math.isfinite(value)
+
+
+def pin_offset(draw: dict, vdd: float) -> float | None:
+    """Interpolate the zero crossing between the two replays at the loaded pins."""
+    if not draw["ok"]:
+        return None
+    pins = draw.get("bracket_pin_v")
+    outputs = draw.get("repeat")
+    if not isinstance(pins, dict) or not isinstance(outputs, dict):
+        return None
+    lo, hi = pins.get("lo"), pins.get("hi")
+    low_out, high_out = outputs.get("lo"), outputs.get("hi")
+    if not all(finite_number(x) for x in (lo, hi, low_out, high_out)):
+        return None
+    if not -vdd <= lo < hi <= vdd or bench.UNMEASURED in (low_out, high_out):
+        return None
+    return sa_offset([(lo, low_out), (hi, high_out)], resolve_v=0.9 * vdd).value
+
+
+def offset_statistics(values: list[float]) -> dict:
+    """Signed tails and their approximate 95 % bounds for resolved thresholds."""
+    if len(values) < 2:
+        return {}
+    mean, sigma = statistics.fmean(values), statistics.stdev(values)
+    # Normal approximation to the standard error of mean +/- K sigma.
+    se = sigma * math.sqrt(1 / len(values) + K * K / (2 * (len(values) - 1)))
+    return {"mean_v": mean, "sigma_v": sigma,
+            "upper_tail_v": mean + K * sigma, "lower_tail_v": mean - K * sigma,
+            "upper_tail_bound95_v": mean + K * sigma + 1.96 * se,
+            "lower_tail_bound95_v": mean - K * sigma - 1.96 * se}
 
 
 def measured_span(check: dict) -> tuple[float, float] | None:
@@ -116,14 +148,7 @@ def reduce_group(draws: list[dict], vdd: float) -> dict:
         out["worst_decision_s"][pol] = max(times, default=None)
     out["bracket_width_v"] = max((d["bracket"][1] - d["bracket"][0]
                                   for d in draws if d["ok"]), default=None)
-    if len(good) > 1:
-        mean, sigma = statistics.fmean(good), statistics.stdev(good)
-        # Normal approximation to the standard error of mean +/- K sigma.
-        se = sigma * math.sqrt(1 / len(good) + K * K / (2 * (len(good) - 1)))
-        out |= {"mean_v": mean, "sigma_v": sigma,
-                "upper_tail_v": mean + K * sigma, "lower_tail_v": mean - K * sigma,
-                "upper_tail_bound95_v": mean + K * sigma + 1.96 * se,
-                "lower_tail_bound95_v": mean - K * sigma - 1.96 * se}
+    out |= offset_statistics(good)
     return out
 
 
@@ -174,14 +199,91 @@ def point_passes(g: dict) -> bool:
             and g["upper"]["pass"] and g["lower"]["pass"])
 
 
+def required_differential(group: dict, draws: list[dict]) -> dict:
+    """One baseline's signed pin tails plus the reserved overdrive at enable.
+    ``margin_v`` uses the point estimate, not the 95 % bound."""
+    section, temp_c, vdd = POINTS[group["point"]]
+    # Match reduce_group's index order and exclude any unresolved source sweeps.
+    ordered = sorted(draws, key=lambda d: d["index"])
+    pins = []
+    for draw, source in zip(ordered, group["values"], strict=True):
+        if source is not None and (pin := pin_offset(draw, vdd)) is not None:
+            pins.append(pin)
+    grade = "pilot"
+    if "pass" in group:
+        grade = "pass" if group["pass"] else "fail"
+    row = {"point": group["point"], "section": section, "temp_c": temp_c, "vdd": vdd,
+           "n": group["n"], "usable": len(pins), "grade": grade,
+           "provisional": len(pins) < MIN_DRAWS or len(pins) < group["n"],
+           "pos_v": None, "neg_v": None, "pos_bound95_v": None, "neg_bound95_v": None,
+           "worst_v": None, "worst_bound95_v": None, "margin_v": None}
+    stats = offset_statistics(pins)
+    if stats:
+        row["pos_v"] = stats["upper_tail_v"] + bench.OVERDRIVE_V
+        row["neg_v"] = bench.OVERDRIVE_V - stats["lower_tail_v"]
+        row["pos_bound95_v"] = stats["upper_tail_bound95_v"] + bench.OVERDRIVE_V
+        row["neg_bound95_v"] = bench.OVERDRIVE_V - stats["lower_tail_bound95_v"]
+        row["worst_v"] = max(row["pos_v"], row["neg_v"])
+        row["worst_bound95_v"] = max(row["pos_bound95_v"], row["neg_bound95_v"])
+        row["margin_v"] = D_MIN_V - row["worst_v"]
+    return row
+
+
+def control_results(groups: list[dict]) -> list[dict]:
+    """Compare the matching tail's measured lower bound with K independently
+    of sample sufficiency. No bound means the control is indeterminate."""
+    rows = []
+    for g in groups:
+        if g["trial"] == "base":
+            continue
+        side = "upper" if g["trial"].startswith("minp") else "lower"
+        tail = g.get(side, {})
+        bound = tail.get("lower_bound")
+        rows.append({"point": g["point"], "trial": g["trial"], "tail": side,
+                     "tail_v": g.get(f"{side}_tail_v"), "lower_bound": bound,
+                     "sample_size": tail.get("sample_size", "pilot"),
+                     "fails": bound < K if finite_number(bound) else None})
+    return rows
+
+
+def differential_markdown(rows: list[dict]) -> str:
+    complete = sum(not r["provisional"] for r in rows)
+    out = ["", f"Bitline difference required at enable by the unmodified pair "
+           f"(BL/BLB 6σ tail + {bench.OVERDRIVE_V * 1e3:.0f} mV), "
+           f"against the assumed {D_MIN_V * 1e3:.0f} mV.", "",
+           f"Baseline coverage is {len(rows)} of {len(POINTS)} points, including {complete} "
+           f"with at least {MIN_DRAWS} usable pin thresholds and no missing draws."]
+    if complete < len(POINTS):
+        out.append("Partial ranking by available estimates only. Pilots and estimates from "
+                   "incomplete draws are provisional.")
+    else:
+        out.append("Worst estimate first.")
+    out += ["", "| Point | Section | °C | V | Usable / N | Grade | positive mV (95 % bound) | "
+            "negative mV (95 % bound) | margin mV (from the estimate) |",
+            "|---|---|---:|---:|---:|---|---|---|---:|"]
+    for r in rows:
+        prefix = (f"| {r['point']} | {r['section']} | {r['temp_c']:g} | {r['vdd']:.2f} | "
+                  f"{r['usable']} / {r['n']} | {r['grade']} |")
+        if r["worst_v"] is None:
+            out.append(prefix + " unavailable | unavailable | unavailable |")
+        else:
+            out.append(prefix + f" {r['pos_v'] * 1e3:.2f} ({r['pos_bound95_v'] * 1e3:.2f}) | "
+                       f"{r['neg_v'] * 1e3:.2f} ({r['neg_bound95_v'] * 1e3:.2f}) | "
+                       f"{r['margin_v'] * 1e3:+.2f} |")
+    return "\n".join(out) + "\n"
+
+
 def markdown(summary: dict) -> str:
-    def mv(x):
-        return "-" if x is None else f"{x * 1e3:+.2f}"
+    def mv(x, fmt="+.2f"):
+        return "-" if x is None else f"{x * 1e3:{fmt}}"
 
     def stn(t):
         lb = t["lower_bound"]
-        lb = "-" if lb is None else f"{lb:.2f}"
-        return f"{lb} ({t['sample_size']}) {'pass' if t['pass'] else 'FAIL'}"
+        if not finite_number(lb):
+            return f"- ({t['sample_size']}) indeterminate"
+        if lb >= K and t["sample_size"] == "insufficient":
+            return f"{lb:.2f} (insufficient) meets bound"
+        return f"{lb:.2f} ({t['sample_size']}) {'pass' if t['pass'] else 'FAIL'}"
 
     rows = ["| Point | Trial | N | unres. | mean mV | sigma mV | +6σ mV (95 % bound) | "
             "−6σ mV (95 % bound) | upper: σ-to-spec lower bound | lower: σ-to-spec lower bound | "
@@ -194,16 +296,16 @@ def markdown(summary: dict) -> str:
         ps = "/".join("-" if t[p] is None else f"{t[p] * 1e12:.0f}" for p in ("pos", "neg"))
         rows.append(
             f"| {g['point']} | {g['trial']} | {g['n']} | {g['unresolved']} | {mv(g.get('mean_v'))} | "
-            f"{g.get('sigma_v', 0) * 1e3:.2f} | {mv(g.get('upper_tail_v'))} "
+            f"{mv(g.get('sigma_v'), '.2f')} | {mv(g.get('upper_tail_v'))} "
             f"({mv(g.get('upper_tail_bound95_v'))}) | "
             f"{mv(g.get('lower_tail_v'))} ({mv(g.get('lower_tail_bound95_v'))}) | {stn(g['upper'])} | "
             f"{stn(g['lower'])} | {g['wrong_decisions']['pos']}/{g['wrong_decisions']['neg']} | {ps} |")
     pilots = [g for g in summary["groups"] if "upper" not in g]
     if pilots:
-        rows += ["", "Sizing pilots for the negative control (too few draws to grade):", "",
+        rows += ["", "Pilot trials with too few draws to grade", "",
                  "| Point | Trial | N | unres. | mean mV | sigma mV |", "|---|---|---:|---:|---:|---:|"]
         rows += [f"| {g['point']} | {g['trial']} | {g['n']} | {g['unresolved']} | "
-                 f"{mv(g.get('mean_v'))} | {g.get('sigma_v', 0) * 1e3:.2f} |" for g in pilots]
+                 f"{mv(g.get('mean_v'))} | {mv(g.get('sigma_v'), '.2f')} |" for g in pilots]
     rows += ["", "Decision checks by polarity (overdrive at `BL`/`BLB` against every threshold "
              "in the pin bracket; failures by cause):", "",
              "| Point | Trial | Polarity | overdrive mV | failed | causes |",
@@ -220,7 +322,10 @@ def markdown(summary: dict) -> str:
     for section, terms in summary["mismatch_terms"].items():
         for label, names in terms.items():
             rows.append(f"- `{section}` {label}: {', '.join(f'`{n}`' for n in names) or 'none'}")
-    return "\n".join(rows) + "\n"
+    out = "\n".join(rows) + "\n"
+    if summary.get("required_differential"):
+        out += differential_markdown(summary["required_differential"])
+    return out
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -235,18 +340,19 @@ def main(argv: list[str] | None = None) -> int:
         data = json.loads(gzip.decompress(path.read_bytes()))
         draws += data["draws"]
         probes |= data["probes"]
-    keys = sorted({(d["point"], d["trial"]) for d in draws})
     if len({(d["point"], d["trial"], d["index"]) for d in draws}) != len(draws):
         raise ValueError("a draw appears twice across the results files")
-    groups = []
-    for point, trial in keys:
+    by_group = {}
+    for draw in draws:
+        by_group.setdefault((draw["point"], draw["trial"]), []).append(draw)
+    groups, differentials = [], []
+    for (point, trial), samples in sorted(by_group.items()):
         section, temp_c, vdd = POINTS[point]
-        group = reduce_group([d for d in draws if (d["point"], d["trial"]) == (point, trial)], vdd)
-        values = group.pop("values")
-        group = {"point": point, "trial": trial, **group}
+        group = {"point": point, "trial": trial, **reduce_group(samples, vdd)}
         if group["n"] >= MIN_DRAWS:
             path = args.out / f"samples-{point}-{trial}.json"
-            path.write_text(json.dumps(sample_set(values, f"{section}_{temp_c:g}c_{vdd:.2f}v")) + "\n")
+            sample_data = sample_set(group["values"], f"{section}_{temp_c:g}c_{vdd:.2f}v")
+            path.write_text(json.dumps(sample_data) + "\n")
             try:
                 report = klt_yield(path, version)
             except RuntimeError as exc:
@@ -261,7 +367,11 @@ def main(argv: list[str] | None = None) -> int:
                 group["upper"] = tail_verdict(by_name["vos_upper"])
                 group["lower"] = tail_verdict(by_name["vos_lower"])
             group["pass"] = point_passes(group)
+        if trial == "base":
+            differentials.append(required_differential(group, samples))
+        group.pop("values")
         groups.append(group)
+    differentials.sort(key=lambda r: -r["worst_v"] if r["worst_v"] is not None else math.inf)
     terms = {}
     for section, _, _ in POINTS.values():
         off = probes.get(f"probe-{section.removesuffix('_mm')}")
@@ -269,7 +379,9 @@ def main(argv: list[str] | None = None) -> int:
         if off and on:
             terms[section] = probe.active_terms(off, on)
     summary = {"tail_limit_v": TAIL_LIMIT_V, "sigma_limit_v": SIGMA_LIMIT_V, "k": K,
-               "klt_yield_version": version, "mismatch_terms": terms, "groups": groups}
+               "klt_yield_version": version, "mismatch_terms": terms, "groups": groups,
+               "required_differential": differentials,
+               "controls": control_results(groups)}
     (args.out / "summary.json").write_text(json.dumps(summary, indent=1) + "\n")
     (args.out / "summary.md").write_text(markdown(summary))
     print(markdown(summary))

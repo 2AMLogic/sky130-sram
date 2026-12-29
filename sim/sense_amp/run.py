@@ -1,13 +1,15 @@
 """Sense-amplifier offset campaign: compose the deck list, collect the results.
 
-    python3 -m sim.sense_amp.run build --out DIR --trial base:200 --trial minp@0.10:200 [--probe]
+    python3 -m sim.sense_amp.run build --out DIR --all-points --trial base:200 --trial minp@0.10:200
+    python3 -m sim.sense_amp.run build --out DIR --point nom --probe
     klt sim DIR/request.json --wait-for-capacity 600 --require-pdk-match \\
         --max-units-per-job 200 -o DIR/out --report-out DIR/report.json
     python3 -m sim.sense_amp.run collect --dir DIR --out results.json.gz
 
 A trial is ``base`` (the pair as drawn) or ``<device>@<fraction>`` (that input
 device narrowed by the fraction of its width -- the negative control), followed
-by ``:<draws>``. Draw ``i`` of a point uses the same seed in every trial.
+by ``:<draws>``. ``build`` has no default point set: name each with ``--point``,
+or pass ``--all-points``. Draw ``i`` of a point uses the same seed in every trial.
 The grid runs on the batch fleet (``klt sim`` deck list), never here.
 
 The ``showmod`` probe is its own run (``build --probe``, no trials). A graded
@@ -43,6 +45,15 @@ MODEL_LIB = "$PDK_ROOT/sky130A/libs.tech/ngspice/sky130.lib.spice"
 
 #: label -> (library section, temperature C, supply V)
 POINTS = {"nom": ("tt_mm", 25.0, 1.80), "slow": ("ss_mm", 125.0, 1.62)}
+# The spec's 20 statistical extremes; ss / 125 C / 1.62 V is "slow" above. The
+# two labels above stay, so their decks and recorded digests do not change.
+POINTS |= {
+    f"{process}_{t_label}_{v_label}": (f"{process}_mm", temp_c, vdd)
+    for process in ("tt", "ss", "ff", "sf", "fs")
+    for t_label, temp_c in (("m40", -40.0), ("125", 125.0))
+    for v_label, vdd in (("162", 1.62), ("195", 1.95))
+    if (process, temp_c, vdd) != ("ss", 125.0, 1.62)
+}
 NOMINAL_WIDTH_UM = 8.0
 PROBE_SEEDS = (101, 102)
 GRADED_DRAWS = 200
@@ -66,10 +77,15 @@ def plan(point: str, n: int):
                      corner=section, temp_c=temp_c, vdd=vdd)
 
 
-def verify_probe(path: Path) -> None:
+def sections(points: list[str]) -> list[str]:
+    """The library sections of ``points``, once each, in order."""
+    return list(dict.fromkeys(POINTS[p][0] for p in points))
+
+
+def verify_probe(path: Path, points: list[str] | None = None) -> None:
     """Require a collected probe showing moving terms in every geometry."""
     probes = json.loads(gzip.decompress(path.read_bytes()))["probes"]
-    for section, _, _ in POINTS.values():
+    for section in sections(points or list(POINTS)):
         off = probes.get(f"probe-{section.removesuffix('_mm')}")
         on = [probes.get(f"probe-{section}-{seed}") for seed in PROBE_SEEDS]
         labels = {label for label, _, _ in probe.GEOMETRIES}
@@ -80,14 +96,18 @@ def verify_probe(path: Path) -> None:
             raise ValueError(f"{path}: {section}: no vth0 mismatch on {silent}")
 
 
-def build(out: Path, trials: list[str], with_probe: bool,
+def build(out: Path, trials: list[str], with_probe: bool, points: list[str],
           probe_results: Path | None = None) -> int:
+    if not points:
+        raise ValueError("name the points to build")
+    if len(set(points)) != len(points):
+        raise ValueError("select each --point only once")
     if bool(trials) == with_probe:
         raise ValueError("build either the probe or trials, never both")
     if any(parse_trial(t)[2] >= GRADED_DRAWS for t in trials):
         if probe_results is None:
             raise ValueError("a graded build needs --probe-results")
-        verify_probe(probe_results)
+        verify_probe(probe_results, points)
     if out.exists() and any(out.iterdir()):
         raise ValueError(f"{out} is not empty; each build uses a new directory")
     out.mkdir(parents=True, exist_ok=True)
@@ -101,14 +121,15 @@ def build(out: Path, trials: list[str], with_probe: bool,
 
     for spec in trials:
         name, widths, n = parse_trial(spec)
-        for point, (section, temp_c, vdd) in POINTS.items():
+        for point in points:
+            section, temp_c, vdd = POINTS[point]
             p = plan(point, n)
             for i in range(n):
                 add(f"{point}-{name}-{i:03d}",
                     bench.compose(netlist, model_lib=MODEL_LIB, section=section,
                                   temp_c=temp_c, vdd=vdd, seed=p.seed(i), widths=widths))
     if with_probe:
-        for point, (section, _, _) in POINTS.items():
+        for section in sections(points):
             off = section.removesuffix("_mm")
             add(f"probe-{off}", bench.seal(probe.compose(
                 model_lib=MODEL_LIB, section=off, seed=PROBE_SEEDS[0])))
@@ -194,13 +215,20 @@ def main(argv: list[str] | None = None) -> int:
     b.add_argument("--trial", action="append", default=[])
     b.add_argument("--probe", action="store_true")
     b.add_argument("--probe-results", type=Path)
+    which = b.add_mutually_exclusive_group(required=True)
+    which.add_argument("--point", action="append", choices=list(POINTS), help="repeatable")
+    which.add_argument("--all-points", dest="point", action="store_const", const=list(POINTS),
+                       help=f"all {len(POINTS)} sense points")
     c = sub.add_parser("collect")
     c.add_argument("--dir", type=Path, required=True)
     c.add_argument("--out", type=Path, required=True)
     c.add_argument("--skip-unrun", action="store_true")
     args = parser.parse_args(argv)
     if args.cmd == "build":
-        return build(args.out, args.trial, args.probe, args.probe_results)
+        try:
+            return build(args.out, args.trial, args.probe, args.point, args.probe_results)
+        except ValueError as exc:
+            b.error(str(exc))
     return collect(args.dir, args.out, args.skip_unrun)
 
 

@@ -7,7 +7,9 @@ them. Decks are composed, never simulated.
 
 from __future__ import annotations
 
+import contextlib
 import gzip
+import io
 import json
 import os
 import re
@@ -91,6 +93,17 @@ class DeckTest(unittest.TestCase):
         self.assertNotEqual(run.plan("slow", 5).seeds(), run.plan("nom", 5).seeds())
         self.assertEqual(run.parse_trial("minn@0.40:6"), ("minn-40", {"minn": 4.8}, 6))
 
+    def test_points_are_the_specs_21(self):
+        extremes = {(f"{p}_mm", t, v) for p in ("tt", "ss", "ff", "sf", "fs")
+                    for t in (-40.0, 125.0) for v in (1.62, 1.95)}
+        self.assertEqual(len(run.POINTS), 21)
+        self.assertEqual(set(run.POINTS.values()), extremes | {("tt_mm", 25.0, 1.8)})
+        self.assertEqual(run.sections(list(run.POINTS)),
+                         ["tt_mm", "ss_mm", "ff_mm", "sf_mm", "fs_mm"])
+        for label in run.POINTS:
+            self.assertRegex(label, r"^\w+$")          # the unit-id pattern of collect()
+            self.assertEqual(run.plan(label, 1).point.vdd, run.POINTS[label][2])
+
     def test_slow_point_selects_its_section_temperature_and_supply(self):
         point = run.plan("slow", 200).point
         self.assertEqual((point.corner.sections, point.temp_c, point.vdd), (("ss_mm",), 125.0, 1.62))
@@ -109,6 +122,44 @@ class ReductionTest(unittest.TestCase):
             draw = self.draw(threshold=threshold)
             self.assertTrue(draw["ok"])
             self.assertAlmostEqual(analyze.offset(draw, VDD), threshold, delta=1e-4)
+
+    def test_pin_threshold_uses_replayed_outputs(self):
+        draw = self.draw()
+        draw["bracket_pin_v"] = {"lo": -0.001, "hi": 0.0009}
+        draw["repeat"] = {"lo": -VDD, "hi": 0.9 * VDD}
+        self.assertAlmostEqual(analyze.pin_offset(draw, VDD), 0.0)
+        for pins in (None, {}, {"lo": 0.0}, {"lo": 0.0, "hi": float("nan")},
+                     {"lo": 0.001, "hi": 0.001}, {"lo": 0.001, "hi": 0.0}):
+            with self.subTest(pins=pins):
+                self.assertIsNone(analyze.pin_offset({**draw, "bracket_pin_v": pins}, VDD))
+        self.assertIsNone(analyze.pin_offset({**draw, "repeat": {}}, VDD))
+        self.assertIsNone(analyze.pin_offset({**draw, "repeat": {"lo": -VDD, "hi": bench.UNMEASURED}}, VDD))
+        self.assertIsNone(analyze.pin_offset({**draw, "ok": False}, VDD))
+
+    def test_v7_required_differential_uses_loaded_pins_and_ranks_worst_first(self):
+        record = REPO_ROOT / "sim/sense_amp/records/20261229-v7-overdrive"
+        results = record / "results-A.json.gz"
+        draws = json.loads(gzip.decompress(results.read_bytes()))["draws"]
+        draw = next(d for d in draws if d["point"] == "nom" and d["index"] == 29)
+        self.assertAlmostEqual(analyze.offset(draw, VDD), -0.000634766)
+        self.assertAlmostEqual(analyze.pin_offset(draw, VDD), -0.000543)
+
+        def recorded_yield(path, version):
+            return json.loads((record / path.name.replace("samples-", "yield-")).read_text())
+
+        with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()):
+            with mock.patch.object(analyze, "klt_yield", recorded_yield):
+                analyze.main(["--results", str(results), "--out", tmp])
+            summary = json.loads((Path(tmp) / "summary.json").read_text())
+        slow, nom = summary["required_differential"]
+        self.assertEqual((slow["point"], nom["point"]), ("slow", "nom"))
+        self.assertEqual((slow["usable"], slow["grade"]), (200, "pass"))
+        self.assertAlmostEqual(slow["pos_v"], 0.060195776)
+        self.assertAlmostEqual(slow["neg_v"], 0.061608051)
+        self.assertAlmostEqual(slow["pos_bound95_v"], 0.065333041)
+        self.assertAlmostEqual(slow["neg_bound95_v"], 0.066745316)
+        self.assertEqual(slow["worst_v"], slow["neg_v"])
+        self.assertAlmostEqual(slow["margin_v"], 0.038391949)
 
     def test_failed_draws_are_counted(self):
         draws = [self.draw(0), self.draw(1, repeat_hi=-VDD), self.draw(2, vth_after=0.61),
@@ -146,6 +197,10 @@ class ReductionTest(unittest.TestCase):
             self.assertIsNone(group["worst_decision_s"][pol])
         group.update(upper={"pass": True}, lower={"pass": True})
         self.assertFalse(analyze.point_passes(group))
+        row = analyze.required_differential({"point": "nom", **group}, nominal)
+        self.assertEqual(row["usable"], 0)
+        self.assertIsNone(row["worst_v"])
+        self.assertIsNone(row["margin_v"])
 
     def test_stored_pass_requires_a_bounded_pin_interval(self):
         for span in ([0.009, 0.01003], [0.0, 0.009], [0.0099, 0.009], [0.009],
@@ -199,10 +254,71 @@ class ReductionTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             for trials, with_probe in ((["base:200"], False), (["base:1"], True)):
                 with self.assertRaises(ValueError):
-                    run.build(Path(tmp) / "a", trials, with_probe)
-            run.build(Path(tmp) / "b", ["base:1"], False)
+                    run.build(Path(tmp) / "a", trials, with_probe, ["nom"])
+            run.build(Path(tmp) / "b", ["base:1"], False, ["nom"])
             with self.assertRaises(ValueError):
-                run.build(Path(tmp) / "b", ["base:1"], False)
+                run.build(Path(tmp) / "b", ["base:1"], False, ["nom"])
+
+    def test_build_has_no_default_point_set(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "a"
+            argv = ["build", "--out", str(out), "--trial", "base:1"]
+            for extra in ([], ["--point", "nom", "--all-points"]):
+                with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
+                    run.main(argv + extra)
+            self.assertFalse(out.exists())
+            for name, extra, count in (("one", ["--point", "slow"], 1),
+                                       ("all", ["--all-points"], len(run.POINTS))):
+                argv[2] = str(Path(tmp) / name)
+                with contextlib.redirect_stdout(io.StringIO()):
+                    run.main(argv + extra)
+                self.assertEqual(len(list((Path(tmp) / name / "decks").iterdir())), count)
+
+    def test_repeated_point_is_rejected_before_writing_decks(self):
+        with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stderr(io.StringIO()) as err:
+            out = Path(tmp) / "build"
+            with self.assertRaises(SystemExit):
+                run.main(["build", "--out", str(out), "--trial", "base:1",
+                          "--point", "nom", "--point", "nom"])
+            self.assertIn("select each --point only once", err.getvalue())
+            self.assertFalse(out.exists())
+
+    def test_control_failure_uses_matching_bound_independently_of_sample_size(self):
+        upper = {"lower_bound": 6.0, "sample_size": "insufficient", "pass": False}
+        lower = {"lower_bound": 5.99, "sample_size": "insufficient", "pass": False}
+        groups = [{"point": "slow", "trial": trial, "upper": upper, "lower": lower}
+                  for trial in ("minp-45", "minn-45")]
+        rows = analyze.control_results(groups)
+        self.assertEqual([(r["tail"], r["fails"], r["sample_size"]) for r in rows],
+                         [("upper", False, "insufficient"), ("lower", True, "insufficient")])
+
+    def test_partial_ranking_keeps_empty_baseline_and_indeterminate_control(self):
+        draws = [{"point": "nom", "trial": "base", **self.draw(i, threshold=i * 0.002)}
+                 for i in range(2)]
+        draws += [{"point": "fs_125_162", "trial": trial, "index": i, **bench.parse("", 1.62)}
+                  for trial in ("base", "minp-45") for i in range(200)]
+        with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()):
+            results = Path(tmp) / "r.gz"
+            results.write_bytes(gzip.compress(json.dumps({"draws": draws, "probes": {}}).encode()))
+            with mock.patch.object(analyze, "klt_yield", side_effect=RuntimeError("no samples")):
+                analyze.main(["--results", str(results), "--out", tmp])
+            summary = json.loads((Path(tmp) / "summary.json").read_text())
+            report = (Path(tmp) / "summary.md").read_text()
+        pilot, empty = summary["required_differential"]
+        self.assertEqual((pilot["point"], pilot["usable"], pilot["grade"]), ("nom", 2, "pilot"))
+        self.assertTrue(pilot["provisional"])
+        self.assertEqual((empty["point"], empty["usable"], empty["grade"]), ("fs_125_162", 0, "fail"))
+        self.assertIsNone(empty["neg_v"])
+        self.assertIsNone(empty["worst_bound95_v"])
+        self.assertIn("2 of 21 points", report)
+        self.assertIn("Partial ranking", report)
+        self.assertIn("0 / 200 | fail | unavailable", report)
+        self.assertIn("200 | 200 | - | - |", report)
+        self.assertIn("(unavailable) indeterminate", report)
+        control, = summary["controls"]
+        self.assertIsNone(control["lower_bound"])
+        self.assertIsNone(control["fails"])
+        self.assertEqual(control["sample_size"], "unavailable")
 
     def test_unresolved_draw_fails_its_point_and_grading_continues(self):
         def refuse(path, version):
@@ -217,9 +333,12 @@ class ReductionTest(unittest.TestCase):
             results.write_bytes(gzip.compress(json.dumps({"draws": draws, "probes": {}}).encode()))
             with mock.patch.object(analyze, "klt_yield", refuse):
                 analyze.main(["--results", str(results), "--out", tmp])
-            groups = json.loads((Path(tmp) / "summary.json").read_text())["groups"]
-        self.assertEqual([(g["unresolved"], g["pass"], g["upper"]["sample_size"]) for g in groups],
+            summary = json.loads((Path(tmp) / "summary.json").read_text())
+        self.assertEqual([(g["unresolved"], g["pass"], g["upper"]["sample_size"])
+                          for g in summary["groups"]],
                          [(1, False, "unavailable")] * 2)
+        self.assertEqual([(r["usable"], r["provisional"]) for r in summary["required_differential"]],
+                         [(199, True)] * 2)
 
     def test_limits(self):
         self.assertAlmostEqual(analyze.TAIL_LIMIT_V, 0.090)
