@@ -10,6 +10,15 @@ generating decks. The negative control lengthens just the two access gates to
 8 µm in the simulated copy. Each deck contains its cell and periphery.
 [Stability rows](../../spec/target-spec.md#stability-rows)
 
+## Recorded result
+
+The [nominal pilot](records/20261229-181739-c0a93c3.md) at TT, 25 °C and
+1.80 V measured 417.153 mV read SNM, 155.686 µA read current and 602.298 mV
+limiting write margin. Both polarities tripped at 600 mV. The long-channel
+control failed both writes. The write fixture reached |VDS| = 2.037 V,
+above the 1.95 V model limit, so the write results involve model
+extrapolation. The 45-corner fleet measurements are outstanding.
+
 ## Measurements
 
 - **Read SNM.** One array word-line inverter holds WL high. Ideal supplies
