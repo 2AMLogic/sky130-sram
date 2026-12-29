@@ -174,6 +174,54 @@ def point_passes(g: dict) -> bool:
             and g["upper"]["pass"] and g["lower"]["pass"])
 
 
+def required_differential(groups: list[dict]) -> list[dict]:
+    """Per baseline point, the bitline difference each polarity needs at enable:
+    the six-sigma tail plus the reserved overdrive. Worst point first."""
+    rows = []
+    for g in groups:
+        if g["trial"] != "base" or "upper_tail_v" not in g:
+            continue
+        section, temp_c, vdd = POINTS[g["point"]]
+        row = {"point": g["point"], "section": section, "temp_c": temp_c, "vdd": vdd,
+               "pos_v": g["upper_tail_v"] + bench.OVERDRIVE_V,
+               "neg_v": bench.OVERDRIVE_V - g["lower_tail_v"],
+               "pos_bound95_v": g["upper_tail_bound95_v"] + bench.OVERDRIVE_V,
+               "neg_bound95_v": bench.OVERDRIVE_V - g["lower_tail_bound95_v"]}
+        row["worst_v"] = max(row["pos_v"], row["neg_v"])
+        row["worst_bound95_v"] = max(row["pos_bound95_v"], row["neg_bound95_v"])
+        row["margin_v"] = D_MIN_V - row["worst_v"]
+        rows.append(row)
+    return sorted(rows, key=lambda r: -r["worst_v"])
+
+
+def control_results(groups: list[dict]) -> list[dict]:
+    """Whether each narrowed-input trial fails its matching tail gate
+    (``minp`` the upper tail, ``minn`` the lower)."""
+    rows = []
+    for g in groups:
+        if g["trial"] == "base" or "upper" not in g:
+            continue
+        side = "upper" if g["trial"].startswith("minp") else "lower"
+        rows.append({"point": g["point"], "trial": g["trial"], "tail": side,
+                     "tail_v": g.get(f"{side}_tail_v"), "lower_bound": g[side]["lower_bound"],
+                     "sample_size": g[side]["sample_size"], "fails": not g[side]["pass"]})
+    return rows
+
+
+def differential_markdown(rows: list[dict]) -> str:
+    out = ["", f"Bitline difference required at enable by the unmodified pair (6σ tail + "
+           f"{bench.OVERDRIVE_V * 1e3:.0f} mV), against the assumed {D_MIN_V * 1e3:.0f} mV, "
+           "worst point first:", "",
+           "| Point | Section | °C | V | positive mV (95 % bound) | negative mV (95 % bound) | "
+           "margin mV |", "|---|---|---:|---:|---|---|---:|"]
+    for r in rows:
+        out.append(f"| {r['point']} | {r['section']} | {r['temp_c']:g} | {r['vdd']:.2f} | "
+                   f"{r['pos_v'] * 1e3:.2f} ({r['pos_bound95_v'] * 1e3:.2f}) | "
+                   f"{r['neg_v'] * 1e3:.2f} ({r['neg_bound95_v'] * 1e3:.2f}) | "
+                   f"{r['margin_v'] * 1e3:+.2f} |")
+    return "\n".join(out) + "\n"
+
+
 def markdown(summary: dict) -> str:
     def mv(x):
         return "-" if x is None else f"{x * 1e3:+.2f}"
@@ -220,7 +268,10 @@ def markdown(summary: dict) -> str:
     for section, terms in summary["mismatch_terms"].items():
         for label, names in terms.items():
             rows.append(f"- `{section}` {label}: {', '.join(f'`{n}`' for n in names) or 'none'}")
-    return "\n".join(rows) + "\n"
+    out = "\n".join(rows) + "\n"
+    if summary.get("required_differential"):
+        out += differential_markdown(summary["required_differential"])
+    return out
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -269,7 +320,9 @@ def main(argv: list[str] | None = None) -> int:
         if off and on:
             terms[section] = probe.active_terms(off, on)
     summary = {"tail_limit_v": TAIL_LIMIT_V, "sigma_limit_v": SIGMA_LIMIT_V, "k": K,
-               "klt_yield_version": version, "mismatch_terms": terms, "groups": groups}
+               "klt_yield_version": version, "mismatch_terms": terms, "groups": groups,
+               "required_differential": required_differential(groups),
+               "controls": control_results(groups)}
     (args.out / "summary.json").write_text(json.dumps(summary, indent=1) + "\n")
     (args.out / "summary.md").write_text(markdown(summary))
     print(markdown(summary))

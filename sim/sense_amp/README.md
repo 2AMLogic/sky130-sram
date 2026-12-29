@@ -29,6 +29,12 @@ python3 -m sim.sense_amp.analyze --results probe.json.gz --results results.json.
 
 One deck is one draw. Its `.control` script alters only DC sources, so the
 circuit is parsed once and the draw's mismatch holds for the whole sweep.
+Points are the spec's 21 sense points (`run.POINTS`): `nom`
+(`tt_mm` / 25 C / 1.80 V) and the 20 extremes `<process>_<m40|125>_<162|195>`,
+of which `ss` / 125 C / 1.62 V keeps its earlier label `slow`. `build` takes
+all of them unless `--point` (repeatable) selects some. The probe covers the
+library sections of the selected points.
+
 `set num_threads=1` is required: on a loaded host ngspice's default OpenMP
 threads spin, and one 8 ns transient of this circuit took 58 s instead of 0.3 s.
 

@@ -91,6 +91,28 @@ class DeckTest(unittest.TestCase):
         self.assertNotEqual(run.plan("slow", 5).seeds(), run.plan("nom", 5).seeds())
         self.assertEqual(run.parse_trial("minn@0.40:6"), ("minn-40", {"minn": 4.8}, 6))
 
+    def test_points_are_the_specs_21(self):
+        extremes = {(f"{p}_mm", t, v) for p in ("tt", "ss", "ff", "sf", "fs")
+                    for t in (-40.0, 125.0) for v in (1.62, 1.95)}
+        self.assertEqual(len(run.POINTS), 21)
+        self.assertEqual(set(run.POINTS.values()), extremes | {("tt_mm", 25.0, 1.8)})
+        self.assertEqual(run.sections(list(run.POINTS)),
+                         ["tt_mm", "ss_mm", "ff_mm", "sf_mm", "fs_mm"])
+        for label in run.POINTS:
+            self.assertRegex(label, r"^\w+$")          # the unit-id pattern of collect()
+            self.assertEqual(run.plan(label, 1).point.vdd, run.POINTS[label][2])
+
+    def test_required_differential_names_the_worst_point(self):
+        def group(point, mean):
+            return {"point": point, "trial": "base", "mean_v": mean,
+                    "upper_tail_v": mean + 0.05, "lower_tail_v": mean - 0.05,
+                    "upper_tail_bound95_v": mean + 0.055, "lower_tail_bound95_v": mean - 0.055}
+
+        rows = analyze.required_differential([group("nom", 0.001), group("slow", -0.004)])
+        self.assertEqual([r["point"] for r in rows], ["slow", "nom"])
+        self.assertAlmostEqual(rows[0]["worst_v"], 0.064)       # 4 + 50 + 10 mV, negative side
+        self.assertAlmostEqual(rows[0]["margin_v"], 0.036)
+
     def test_slow_point_selects_its_section_temperature_and_supply(self):
         point = run.plan("slow", 200).point
         self.assertEqual((point.corner.sections, point.temp_c, point.vdd), (("ss_mm",), 125.0, 1.62))
