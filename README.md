@@ -31,8 +31,9 @@ Design stage: spec
      what it is aiming at. One token; not a range, not a hedge, not prose. -->
 
 **Specification phase.** DR-0001 defines the targets below. The behavioural
-model exercises the digital interface. Physical characterization and signoff
-are pending.
+model exercises the digital interface. A transistor-level bench records
+[pre-layout row-decoder timing](sim/row-decoder/records/20261229-012556-bfeaeb2.md)
+across all 45 PVT corners. Full-macro characterization and signoff are pending.
 
 **Not being built yet:**
 - **Parameterized multi-configuration compiler.** This repository builds and verifies one concrete fixed macro geometry to full transistor-level sign-off (`2AMLogic/sky130-sram-compiler` owns the multi-size generator problem).

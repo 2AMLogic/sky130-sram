@@ -1,0 +1,32 @@
+* Eight cells (16 access gates) per section. Dimensions in micrometres
+* unless marked otherwise. See README for the model and extraction sources.
+.param access_w=0.42 access_l=0.15 cov='2.54e-10*0.9642*access_w*1e-6'
+.param cchannel='3.9*8.8541878e-12/4.148e-9*access_w*access_l*1e-12'
+
+.subckt wl_section left right gates bl
+.param pitch=4 strap_w=0.28 length='8*pitch'
+Rstrap left right '0.125*length/strap_w'
+Cstrap right 0 '(133.86*strap_w + 2*67.05)*length*1e-18'
+* Eight parallel poly taps, each feeding two access gates.
+Rtap right gates '48.2*(1.0/0.15)/8'
+Cgate gates 0 '16*(cchannel+cov)'
+Cgd gates bl '16*cov'
+.ends wl_section
+
+.subckt wordline driver far bl1 bl2 bl3 bl4 bl5 bl6 bl7 bl8
+Xs1 driver m1 g1 bl1 wl_section
+Xs2 m1 m2 g2 bl2 wl_section
+Xs3 m2 m3 g3 bl3 wl_section
+Xs4 m3 m4 g4 bl4 wl_section
+Xs5 m4 m5 g5 bl5 wl_section
+Xs6 m5 m6 g6 bl6 wl_section
+Xs7 m6 m7 g7 bl7 wl_section
+Xs8 m7 m8 far bl8 wl_section
+.ends wordline
+
+* Sixteen bitlines in parallel per group, shared by all 128 rows. The
+* stipulated 65 fF per bitline includes the 128 gate-drain overlaps above.
+.subckt bitline_group bl vdd
+Cbl bl 0 '16*(65f-128*cov)'
+Rbias bl vdd '1e9/16'
+.ends bitline_group
