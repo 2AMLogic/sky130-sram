@@ -10,7 +10,8 @@ The first form runs the 45-point grid plus the typical-point gmin checks and
 appends an evidence record; the second solves one point here and writes
 nothing under records/ or corners/. Exit status: 1 if a point is void, the
 gmin check or a planted fault does not behave, or the typical total fails the
-limit. See ../README.md.
+limit; 2 if a deck did not run (nothing is recorded); 3 on toolchain or netlist
+drift. See ../README.md.
 """
 
 from __future__ import annotations
@@ -222,9 +223,18 @@ def main(argv=None) -> int:
     statuses = {u["id"]: "missing" for u in units}
     statuses |= {r["id"]: r.get("status", "missing")
                  for r in report.get("units", [])}
+    unrun = [k for k, v in logs.items() if not v]
+    if unrun:
+        # a refused or lost batch job is not a simulation result
+        print(f"{len(unrun)} of {len(units)} decks did not run: "
+              f"{json.dumps(report.get('error'))}; see {out / 'report.json'}",
+              file=sys.stderr)
+        return 2
     graded = grade(units, logs, statuses)
     show(graded)
-    if args.record:
+    if args.record and graded["summary"]["void"]:
+        print("not recording: void points", file=sys.stderr)
+    elif args.record:
         import record
         record.write(graded, report, units, logs, build, pdk_info)
     return 1 if graded["summary"]["failures"] else 0
