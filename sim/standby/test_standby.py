@@ -31,7 +31,7 @@ def synthetic(vdd=1.8, amps=1e-12, members=None, faults=False):
             values[f"i({name})"] = 0.0
         values[f"i({high})"], values[f"i({low})"] = -amps, amps
         for node, level in u.probes():
-            values[f"v({node.lower()})"] = level * vdd
+            values[f"v({bench.probe_node(node).lower()})"] = level * vdd
     return values
 
 

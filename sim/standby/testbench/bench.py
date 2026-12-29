@@ -101,6 +101,12 @@ def _clean(port: str) -> str:
     return re.sub(r"\W", "", port).lower()
 
 
+def probe_node(node: str) -> str:
+    """The name a node is printed under. ngspice reads ``v(a[0])`` as a vector
+    index, so a bracketed node is printed through a unity-gain copy."""
+    return "probe_" + re.sub(r"\W", "_", node) if "[" in node else node
+
+
 def _cell(name: str, q: int, wl: int = 0, extra=(), solved=()) -> Unit:
     return Unit(name, "bitcell_6t",
                 [("BL", 1), ("BLB", 1), ("WL", wl), ("VDD", 1), ("VSS", 0)],
@@ -290,7 +296,10 @@ def compose_deck(deck_id: str, sections, lib_ref: str, vdd: float, temp: float,
             sources.append(name)
         for node, level in u.probes():
             nodesets.append(f"v({node})={repr(vdd) if level else '0'}")
-            probes.append(node)
+            if probe_node(node) != node:
+                lines.append(f"e_{probe_node(node)} {probe_node(node)} 0 "
+                             f"{node} 0 1")
+            probes.append(probe_node(node))
     lines += [f".nodeset {n}" for n in nodesets]
     lines += [".control", "set num_threads=1", "set numdgt=12", "set noaskquit",
               "op"]
@@ -339,7 +348,7 @@ def measure(values: dict[str, float], vdd: float, faults: bool = False,
             if not port:
                 forced[source] = delivered
         for node, level in u.probes():
-            v = values.get(f"v({node})".lower())
+            v = values.get(f"v({probe_node(node)})".lower())
             if v is None:
                 missing = True
             elif abs(v - level * vdd) > STATE_BAND * vdd:
