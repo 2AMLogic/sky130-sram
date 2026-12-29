@@ -72,3 +72,9 @@ Regenerate and check (the netlist is never edited by hand):
 PDK=sky130A klt netlist design/sense_amp.sch -o design/netlist/sense_amp.spice --block \
     --rcfile design/xschemrc --relative-paths          # add --check to verify
 ```
+
+## Access control
+
+[Self-timed control](control/README.md) sequences word-line enable, precharge,
+sense enable, column select and write enable from the clock and the registered
+inputs.
