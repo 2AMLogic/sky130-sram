@@ -4,3 +4,30 @@
 subcircuits for one bit's precharge, differential column mux and masked write
 driver. The [component bench](../sim/bitline/) describes their ports, sizing,
 regeneration check and loaded transient measurements.
+
+The [row decoder](row_decoder/row_decoder.sch) drives 128 active-high word
+lines. It predecodes A[2:0] into eight terms, A[4:3] into four, and A[6:5]
+with EN into four gated bank selects. Each row combines one term from each
+group in a three-input NAND followed by a word-line inverter. The bank
+select connects to the bottom NMOS of every final NAND stack.
+
+The schematic hierarchy uses the sky130 1.8 V NFET and PFET with L = 0.15 µm.
+The address inverter widths (N/P) are 0.42/0.84 µm. The two- and three-input
+NANDs use 0.84 and 1.26 µm series NMOS respectively, with 0.84 µm parallel
+PMOS. The predecode and word-line inverters use 3.36/6.72 µm to drive their
+fanout. The input protocol holds the address stable while EN is high and
+changes it in the disabled phase.
+
+The [hierarchical SPICE export](row_decoder/row_decoder.spice) exposes
+A[6:0], EN, WL[127:0], VDD and VSS in that order. The
+[row-path experiment](../sim/row-decoder/README.md) regenerates the export
+and checks it byte-for-byte before simulation.
+
+To update the export after a schematic edit, set `PDK_ROOT` to the directory
+containing the pinned sky130A variant and run the following command from the repository root.
+
+```sh
+klt netlist design/row_decoder/row_decoder.sch --block --relative-paths \
+    --pdk sky130A --rcfile "$PDK_ROOT/sky130A/libs.tech/xschem/xschemrc" \
+    --symbol-path design -o design/row_decoder/row_decoder.spice
+```

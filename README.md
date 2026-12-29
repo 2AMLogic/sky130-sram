@@ -28,10 +28,12 @@ Design stage: spec
      — describing what this repo has produced and recorded evidence for, never
      what it is aiming at. One token; not a range, not a hedge, not prose. -->
 
-DR-0001 defines the macro targets below. The behavioural model exercises the
-digital interface. The [bitline periphery bench](sim/bitline/) characterizes
-one bit's transistor-level write and precharge paths on assumed loads.
-Full-macro schematic verification and physical signoff are pending.
+**Specification phase.** DR-0001 defines the targets below. The behavioural
+model exercises the digital interface. A transistor-level bench records
+[pre-layout row-decoder timing](sim/row-decoder/records/20261229-012556-bfeaeb2.md)
+across all 45 PVT corners. The [bitline periphery bench](sim/bitline/)
+characterizes one bit's transistor-level write and precharge paths on assumed
+loads. Full-macro characterization and signoff are pending.
 
 **Not being built yet:**
 - **Parameterized multi-configuration compiler.** This repository builds and verifies one concrete fixed macro geometry to full transistor-level sign-off (`2AMLogic/sky130-sram-compiler` owns the multi-size generator problem).

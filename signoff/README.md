@@ -12,8 +12,9 @@ The block's graded T1 state, as `klt signoff` reads it.
 ## Verdict today
 
 Spec stage. Item 10 (repo hygiene) is `met`; items 1-9 and 11 are `unmet` /
-`no_evidence`; `tier: null`, exit 3. The [bitline measurements](../sim/bitline/)
-cover one periphery component. Each later design or verification PR cites its own passing evidence
+`no_evidence`; `tier: null`, exit 3. The [row-decoder experiment](../sim/row-decoder/README.md)
+and the [bitline measurements](../sim/bitline/) each characterize one periphery
+component. The remaining T1 items require macro-level evidence. Each later design or verification PR cites its own passing evidence
 and the manifest tightens with it: a citation only ever names evidence that
 exists and grades `met`.
 
