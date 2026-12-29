@@ -94,7 +94,7 @@ def submit(units, pdk_info, build: Path, out: Path, backend: str) -> dict:
         "options": {"ngspice_init": NGSPICE_INIT, "max_workers": 8},
     }
     if backend == "batch":
-        request["batch"] = {"capacity_wait_s": 600, "max_units_per_job": 24,
+        request["batch"] = {"capacity_wait_s": 600, "max_units_per_job": 48,
                             "job_timeout_s": 3000}
     req = build / "request.json"
     req.write_text(json.dumps(request, indent=2) + "\n")
