@@ -32,8 +32,20 @@ circuit is parsed once and the draw's mismatch holds for the whole sweep.
 Points are the spec's 21 sense points (`run.POINTS`): `nom`
 (`tt_mm` / 25 C / 1.80 V) and the 20 extremes `<process>_<m40|125>_<162|195>`,
 of which `ss` / 125 C / 1.62 V keeps its earlier label `slow`. `build` has no
-default: select points with `--point` (repeatable) or take all of them with
+default: select distinct points with `--point` (repeatable) or take all of them with
 `--all-points`. The probe covers the library sections of the selected points.
+
+The required differential uses the measured `V(BL) − V(BLB)` at 50 % sense
+enable. For each baseline draw, the grader interpolates the output zero
+crossing between the two pin bracket replays. It adds 10 mV to each signed
+6σ tail in the corresponding direction. The ranking is provisional for pilots
+and incomplete draws. Fewer than two usable pin thresholds leave the estimate
+unavailable. The trial grades and `klt yield` sample files use the source sweep
+as in v7.
+
+In `summary.json`, a control's `fails` is true when its matching tail's
+sigma-to-spec lower bound is below 6, false when it reaches 6, and null
+when the bound is unavailable. The `sample_size` verdict is independent.
 
 `set num_threads=1` is required: on a loaded host ngspice's default OpenMP
 threads spin, and one 8 ns transient of this circuit took 58 s instead of 0.3 s.

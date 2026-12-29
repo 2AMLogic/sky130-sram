@@ -100,6 +100,8 @@ def build(out: Path, trials: list[str], with_probe: bool, points: list[str],
           probe_results: Path | None = None) -> int:
     if not points:
         raise ValueError("name the points to build")
+    if len(set(points)) != len(points):
+        raise ValueError("select each --point only once")
     if bool(trials) == with_probe:
         raise ValueError("build either the probe or trials, never both")
     if any(parse_trial(t)[2] >= GRADED_DRAWS for t in trials):
@@ -223,7 +225,10 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("--skip-unrun", action="store_true")
     args = parser.parse_args(argv)
     if args.cmd == "build":
-        return build(args.out, args.trial, args.probe, args.point, args.probe_results)
+        try:
+            return build(args.out, args.trial, args.probe, args.point, args.probe_results)
+        except ValueError as exc:
+            b.error(str(exc))
     return collect(args.dir, args.out, args.skip_unrun)
 
 
