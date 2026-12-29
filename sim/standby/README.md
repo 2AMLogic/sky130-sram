@@ -117,3 +117,16 @@ The row-decoder netlist is checked against its schematic before anything runs.
 The bit cell is the netlist the [layout](../../layout/README.md) is verified
 against; its schematic is in the compiler repository.
 Records and their decks and logs are append-only.
+
+## Records
+
+| Record | Status |
+|---|---|
+| [`20261229-211837-163c14e`](records/20261229-211837-163c14e.md) | current; typical point and checks complete, 20 of the other 44 points solved, 24 void |
+
+The void points (all of -40 C, and `ss`, `fs`, `sf` at 25 C) did not converge at
+the tight tolerances. That run predates the relaxed fallback solve, which has
+not yet run on the fleet: later submissions were refused for capacity or did
+not launch in time. The record was taken from the finished job with
+`run.py --collect`. Among the solved points, 13 are above 5 uA (hot and
+fast-NMOS corners; no bound applies there).
