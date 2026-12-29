@@ -1,0 +1,3807 @@
+{
+ "batch": [
+  {
+   "instance_type": "c7i.4xlarge",
+   "job_id": "klt-sim-8a704cb884a3",
+   "runner_klt_version": "0.10.0",
+   "worker_environment": {
+    "capture": "ok",
+    "cpu_model": "Intel(R) Xeon(R) Platinum 8488C",
+    "diagnostics": [],
+    "image_manifest": null,
+    "model_inputs": null,
+    "model_inputs_closure": null,
+    "ngspice_init": null,
+    "omp_num_threads": null,
+    "pdk": {
+     "install": null,
+     "models_staged": false,
+     "root": "/opt/pdk",
+     "stamp_scheme": "sources-sha256",
+     "stamp_scope": "executed",
+     "stamp_sha256": "4ca10280ae9f293aa1ff69f0060a52e0026929111bda881503717469b429ce67",
+     "stamp_text": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+     "store_layout": "flat",
+     "variant": "sky130A"
+    },
+    "pdk_stamp_comparison": {
+     "required": true,
+     "status": "match"
+    },
+    "simulator": {
+     "binary_sha256": "b53a1e335ff21d2f323fcc433dc74e6d3f28f8e1004ed3525c8511c3cf784c9e",
+     "binary_source": "PATH",
+     "requested_binary": "ngspice",
+     "selected_path": "/usr/local/bin/ngspice",
+     "version_banner": "******\n** ngspice-47 : Circuit level simulation program\n** Compiled with KLU Direct Linear Solver\n** The U. C. Berkeley CAD Group\n** Copyright 1985-1994, Regents of the University of California.\n** Copyright 2001-2026, The ngspice team.\n** Please get your ngspice manual from https://ngspice.sourceforge.io/docs.html\n** Please file your bug-reports at http://ngspice.sourceforge.net/bugrep.html\n** Creation Date: Mon Dec  7 11:16:27 UTC 2026\n******\n",
+     "version_probe": "ok"
+    },
+    "threads_per_worker": null
+   }
+  },
+  {
+   "instance_type": "c7i.4xlarge",
+   "job_id": "klt-sim-d19aec1fe883",
+   "runner_klt_version": "0.10.0",
+   "worker_environment": {
+    "capture": "ok",
+    "cpu_model": "Intel(R) Xeon(R) Platinum 8488C",
+    "diagnostics": [],
+    "image_manifest": null,
+    "model_inputs": null,
+    "model_inputs_closure": null,
+    "ngspice_init": null,
+    "omp_num_threads": null,
+    "pdk": {
+     "install": null,
+     "models_staged": false,
+     "root": "/opt/pdk",
+     "stamp_scheme": "sources-sha256",
+     "stamp_scope": "executed",
+     "stamp_sha256": "4ca10280ae9f293aa1ff69f0060a52e0026929111bda881503717469b429ce67",
+     "stamp_text": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+     "store_layout": "flat",
+     "variant": "sky130A"
+    },
+    "pdk_stamp_comparison": {
+     "required": true,
+     "status": "match"
+    },
+    "simulator": {
+     "binary_sha256": "b53a1e335ff21d2f323fcc433dc74e6d3f28f8e1004ed3525c8511c3cf784c9e",
+     "binary_source": "PATH",
+     "requested_binary": "ngspice",
+     "selected_path": "/usr/local/bin/ngspice",
+     "version_banner": "******\n** ngspice-47 : Circuit level simulation program\n** Compiled with KLU Direct Linear Solver\n** The U. C. Berkeley CAD Group\n** Copyright 1985-1994, Regents of the University of California.\n** Copyright 2001-2026, The ngspice team.\n** Please get your ngspice manual from https://ngspice.sourceforge.io/docs.html\n** Please file your bug-reports at http://ngspice.sourceforge.net/bugrep.html\n** Creation Date: Mon Dec  7 11:16:27 UTC 2026\n******\n",
+     "version_probe": "ok"
+    },
+    "threads_per_worker": null
+   }
+  },
+  {
+   "instance_type": "c7i.4xlarge",
+   "job_id": "klt-sim-0a6095ebac1a",
+   "runner_klt_version": "0.10.0",
+   "worker_environment": {
+    "capture": "ok",
+    "cpu_model": "Intel(R) Xeon(R) Platinum 8488C",
+    "diagnostics": [],
+    "image_manifest": null,
+    "model_inputs": null,
+    "model_inputs_closure": null,
+    "ngspice_init": null,
+    "omp_num_threads": null,
+    "pdk": {
+     "install": null,
+     "models_staged": false,
+     "root": "/opt/pdk",
+     "stamp_scheme": "sources-sha256",
+     "stamp_scope": "executed",
+     "stamp_sha256": "4ca10280ae9f293aa1ff69f0060a52e0026929111bda881503717469b429ce67",
+     "stamp_text": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+     "store_layout": "flat",
+     "variant": "sky130A"
+    },
+    "pdk_stamp_comparison": {
+     "required": true,
+     "status": "match"
+    },
+    "simulator": {
+     "binary_sha256": "b53a1e335ff21d2f323fcc433dc74e6d3f28f8e1004ed3525c8511c3cf784c9e",
+     "binary_source": "PATH",
+     "requested_binary": "ngspice",
+     "selected_path": "/usr/local/bin/ngspice",
+     "version_banner": "******\n** ngspice-47 : Circuit level simulation program\n** Compiled with KLU Direct Linear Solver\n** The U. C. Berkeley CAD Group\n** Copyright 1985-1994, Regents of the University of California.\n** Copyright 2001-2026, The ngspice team.\n** Please get your ngspice manual from https://ngspice.sourceforge.io/docs.html\n** Please file your bug-reports at http://ngspice.sourceforge.net/bugrep.html\n** Creation Date: Mon Dec  7 11:16:27 UTC 2026\n******\n",
+     "version_probe": "ok"
+    },
+    "threads_per_worker": null
+   }
+  }
+ ],
+ "conditions": {
+  "clk_q_limit": 1.1,
+  "clock_replicas": 45,
+  "grid_ns": 0.01,
+  "q_load_fF": 27.56,
+  "rail_band": 0.1,
+  "ramp_ns": 0.47,
+  "tran_step_ps": 2
+ },
+ "git": {
+  "branch": "feature/issue-34",
+  "commit": "9edc419e8cb2e3f1044dd4ed7c0ca22b13dedb51",
+  "dirty": false,
+  "short": "9edc419"
+ },
+ "inputs_sha256": {
+  "design/clock_buffer.sch": "b19284b990d795b136a00846daf3d4fd1e3fc0ab40eeb7de1019a3ae63ca913b",
+  "design/input_path.sch": "05943151717b4680ad7ee46c4a56f7d31d583b1ec16a5ca1283721eb10325bba",
+  "design/input_register.sch": "b15487ff9f69ca19db4c60c660ca36a891eaf2a0573a2283ffc403aae9be50e2",
+  "design/netlist/input_path.spice": "6481653494bb2f7224cc63f39daa3aabdc7e9fa5fc7481a08d0579457e938ee2",
+  "sim/input-register/testbench/bench.py": "c182d9d43bf9467955bbc5dc80813863484d0e1e596f494f34a78f58349a8ae6",
+  "sim/input-register/testbench/record.py": "a91dff0b7b45476a2b152aafdb8b86b2e7c20d8c58700115fcf93e5372971ccc",
+  "sim/input-register/testbench/run.py": "45369920aa2778a6770f0a0e28659dbc77dfc890e2d5333656bada63f1abaa4a"
+ },
+ "klt_client": "0.10.0",
+ "ngspice": "47",
+ "pdk": {
+  "variant": "sky130A",
+  "version": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7"
+ },
+ "points": {
+  "ff_-40c_1.62v": {
+   "control": {
+    "hold fall": true,
+    "hold rise": true,
+    "pw_high fall": true,
+    "pw_high rise": true,
+    "pw_low fall": true,
+    "pw_low rise": true,
+    "setup fall": true,
+    "setup rise": true
+   },
+   "corner": "ff",
+   "deck_sha256": "76ffee6374d81dc554bd10b66b7970387d2c2f64c8b52492f41a773bc08bb751",
+   "log_sha256": "b4c1fe1f2d64a4a1fdd8dd8cd6ae51c39e363399148f915a4155022e7298663b",
+   "problems": [],
+   "raw_stdout_sha256": "c10a26595ff122c209e1b2c4d11874c1be27f31c782f9fb371954799a6dc2067",
+   "ref": {
+    "fall": {
+     "clk_q_s": 3.9476e-10,
+     "insertion_s": 1.9278e-10
+    },
+    "rise": {
+     "clk_q_s": 3.7851e-10,
+     "insertion_s": 1.9278e-10
+    }
+   },
+   "temp_c": -40.0,
+   "values": {
+    "hold fall": {
+     "fail_ns": -0.11,
+     "pass_ns": -0.1
+    },
+    "hold rise": {
+     "fail_ns": -0.18,
+     "pass_ns": -0.17
+    },
+    "pw_high fall": {
+     "fail_ns": 0.2,
+     "pass_ns": 0.21
+    },
+    "pw_high rise": {
+     "fail_ns": 0.2,
+     "pass_ns": 0.21
+    },
+    "pw_low fall": {
+     "fail_ns": 0.29,
+     "pass_ns": 0.3
+    },
+    "pw_low rise": {
+     "fail_ns": 0.3,
+     "pass_ns": 0.31
+    },
+    "setup fall": {
+     "fail_ns": 0.19,
+     "pass_ns": 0.2
+    },
+    "setup rise": {
+     "fail_ns": 0.16,
+     "pass_ns": 0.17
+    }
+   },
+   "vdd": 1.62,
+   "worst": {
+    "hold": {
+     "direction": "fall",
+     "pass_ns": -0.1
+    },
+    "pw_high": {
+     "direction": "rise",
+     "pass_ns": 0.21
+    },
+    "pw_low": {
+     "direction": "rise",
+     "pass_ns": 0.31
+    },
+    "setup": {
+     "direction": "fall",
+     "pass_ns": 0.2
+    }
+   }
+  },
+  "ff_-40c_1.80v": {
+   "control": {
+    "hold fall": true,
+    "hold rise": true,
+    "pw_high fall": true,
+    "pw_high rise": true,
+    "pw_low fall": true,
+    "pw_low rise": true,
+    "setup fall": true,
+    "setup rise": true
+   },
+   "corner": "ff",
+   "deck_sha256": "d9a3c08307f89d4f0c42e1647b78945f10d1a29c3d5e3193f30d3e2096d719da",
+   "log_sha256": "ef636daec7e41fca0ba171c11139ddff6be70dbcbe067ba78fc1fd1821338620",
+   "problems": [],
+   "raw_stdout_sha256": "3d8743e22f83431901891483e2b26308b08d7d6eb42a0fe213073dfed0edb6b7",
+   "ref": {
+    "fall": {
+     "clk_q_s": 3.231e-10,
+     "insertion_s": 1.5882e-10
+    },
+    "rise": {
+     "clk_q_s": 3.1097e-10,
+     "insertion_s": 1.5882e-10
+    }
+   },
+   "temp_c": -40.0,
+   "values": {
+    "hold fall": {
+     "fail_ns": -0.08,
+     "pass_ns": -0.07
+    },
+    "hold rise": {
+     "fail_ns": -0.16,
+     "pass_ns": -0.15
+    },
+    "pw_high fall": {
+     "fail_ns": 0.16,
+     "pass_ns": 0.17
+    },
+    "pw_high rise": {
+     "fail_ns": 0.16,
+     "pass_ns": 0.17
+    },
+    "pw_low fall": {
+     "fail_ns": 0.24,
+     "pass_ns": 0.25
+    },
+    "pw_low rise": {
+     "fail_ns": 0.25,
+     "pass_ns": 0.26
+    },
+    "setup fall": {
+     "fail_ns": 0.16,
+     "pass_ns": 0.17
+    },
+    "setup rise": {
+     "fail_ns": 0.11,
+     "pass_ns": 0.12
+    }
+   },
+   "vdd": 1.8,
+   "worst": {
+    "hold": {
+     "direction": "fall",
+     "pass_ns": -0.07
+    },
+    "pw_high": {
+     "direction": "rise",
+     "pass_ns": 0.17
+    },
+    "pw_low": {
+     "direction": "rise",
+     "pass_ns": 0.26
+    },
+    "setup": {
+     "direction": "fall",
+     "pass_ns": 0.17
+    }
+   }
+  },
+  "ff_-40c_1.95v": {
+   "control": {
+    "hold fall": true,
+    "hold rise": true,
+    "pw_high fall": true,
+    "pw_high rise": true,
+    "pw_low fall": true,
+    "pw_low rise": true,
+    "setup fall": true,
+    "setup rise": true
+   },
+   "corner": "ff",
+   "deck_sha256": "c2a7bc2587dcd327e100a62e0558058c65884b89a650984fb6b5a000c70613e4",
+   "log_sha256": "b7279b399d63c10803fb02c3b5afd86800f4ae2eb8f973b07fd94aff33fcb332",
+   "problems": [],
+   "raw_stdout_sha256": "e95430577c7de90b3fc53f40dec2c23726b5506611a5a7e3b31606fb4bfa795b",
+   "ref": {
+    "fall": {
+     "clk_q_s": 2.8229e-10,
+     "insertion_s": 1.3782e-10
+    },
+    "rise": {
+     "clk_q_s": 2.7177e-10,
+     "insertion_s": 1.3783e-10
+    }
+   },
+   "temp_c": -40.0,
+   "values": {
+    "hold fall": {
+     "fail_ns": -0.06,
+     "pass_ns": -0.05
+    },
+    "hold rise": {
+     "fail_ns": -0.15,
+     "pass_ns": -0.14
+    },
+    "pw_high fall": {
+     "fail_ns": 0.13,
+     "pass_ns": 0.14
+    },
+    "pw_high rise": {
+     "fail_ns": 0.13,
+     "pass_ns": 0.14
+    },
+    "pw_low fall": {
+     "fail_ns": 0.21,
+     "pass_ns": 0.22
+    },
+    "pw_low rise": {
+     "fail_ns": 0.22,
+     "pass_ns": 0.23
+    },
+    "setup fall": {
+     "fail_ns": 0.15,
+     "pass_ns": 0.16
+    },
+    "setup rise": {
+     "fail_ns": 0.08,
+     "pass_ns": 0.09
+    }
+   },
+   "vdd": 1.95,
+   "worst": {
+    "hold": {
+     "direction": "fall",
+     "pass_ns": -0.05
+    },
+    "pw_high": {
+     "direction": "rise",
+     "pass_ns": 0.14
+    },
+    "pw_low": {
+     "direction": "rise",
+     "pass_ns": 0.23
+    },
+    "setup": {
+     "direction": "fall",
+     "pass_ns": 0.16
+    }
+   }
+  },
+  "ff_125c_1.62v": {
+   "control": {
+    "hold fall": true,
+    "hold rise": true,
+    "pw_high fall": true,
+    "pw_high rise": true,
+    "pw_low fall": true,
+    "pw_low rise": true,
+    "setup fall": true,
+    "setup rise": true
+   },
+   "corner": "ff",
+   "deck_sha256": "b5c53fb314a25dff462fd13b77d65ac327a9435d33b893595955cb74acc40097",
+   "log_sha256": "9482a09fa0625f6870f6ebf31bc3177887a692c09f990362a50e3bac7825ce0c",
+   "problems": [],
+   "raw_stdout_sha256": "e0b019a49c0f7f085d00bbc3e394f4c28c54116acb28e7e5470c0092532a2064",
+   "ref": {
+    "fall": {
+     "clk_q_s": 4.055e-10,
+     "insertion_s": 1.9616e-10
+    },
+    "rise": {
+     "clk_q_s": 3.9094e-10,
+     "insertion_s": 1.9616e-10
+    }
+   },
+   "temp_c": 125.0,
+   "values": {
+    "hold fall": {
+     "fail_ns": -0.08,
+     "pass_ns": -0.07
+    },
+    "hold rise": {
+     "fail_ns": -0.14,
+     "pass_ns": -0.13
+    },
+    "pw_high fall": {
+     "fail_ns": 0.22,
+     "pass_ns": 0.23
+    },
+    "pw_high rise": {
+     "fail_ns": 0.22,
+     "pass_ns": 0.23
+    },
+    "pw_low fall": {
+     "fail_ns": 0.21,
+     "pass_ns": 0.22
+    },
+    "pw_low rise": {
+     "fail_ns": 0.22,
+     "pass_ns": 0.23
+    },
+    "setup fall": {
+     "fail_ns": 0.15,
+     "pass_ns": 0.16
+    },
+    "setup rise": {
+     "fail_ns": 0.12,
+     "pass_ns": 0.13
+    }
+   },
+   "vdd": 1.62,
+   "worst": {
+    "hold": {
+     "direction": "fall",
+     "pass_ns": -0.07
+    },
+    "pw_high": {
+     "direction": "rise",
+     "pass_ns": 0.23
+    },
+    "pw_low": {
+     "direction": "rise",
+     "pass_ns": 0.23
+    },
+    "setup": {
+     "direction": "fall",
+     "pass_ns": 0.16
+    }
+   }
+  },
+  "ff_125c_1.80v": {
+   "control": {
+    "hold fall": true,
+    "hold rise": true,
+    "pw_high fall": true,
+    "pw_high rise": true,
+    "pw_low fall": true,
+    "pw_low rise": true,
+    "setup fall": true,
+    "setup rise": true
+   },
+   "corner": "ff",
+   "deck_sha256": "6230e465d6e4343049dc699d2f421e49c880592397d58deeae34d2035a041a95",
+   "log_sha256": "17b3a9fbc0f68f4f08ea2e08bf74ecc4c732057bb78ea538b538604288ef08f7",
+   "problems": [],
+   "raw_stdout_sha256": "fca1a73e427f658ae9b66e87c616e0f8ac614e2c5b0471fb563cd1a0358da38f",
+   "ref": {
+    "fall": {
+     "clk_q_s": 3.5023e-10,
+     "insertion_s": 1.7197e-10
+    },
+    "rise": {
+     "clk_q_s": 3.3922e-10,
+     "insertion_s": 1.7197e-10
+    }
+   },
+   "temp_c": 125.0,
+   "values": {
+    "hold fall": {
+     "fail_ns": -0.06,
+     "pass_ns": -0.05
+    },
+    "hold rise": {
+     "fail_ns": -0.13,
+     "pass_ns": -0.12
+    },
+    "pw_high fall": {
+     "fail_ns": 0.19,
+     "pass_ns": 0.2
+    },
+    "pw_high rise": {
+     "fail_ns": 0.18,
+     "pass_ns": 0.19
+    },
+    "pw_low fall": {
+     "fail_ns": 0.19,
+     "pass_ns": 0.2
+    },
+    "pw_low rise": {
+     "fail_ns": 0.19,
+     "pass_ns": 0.2
+    },
+    "setup fall": {
+     "fail_ns": 0.14,
+     "pass_ns": 0.15
+    },
+    "setup rise": {
+     "fail_ns": 0.1,
+     "pass_ns": 0.11
+    }
+   },
+   "vdd": 1.8,
+   "worst": {
+    "hold": {
+     "direction": "fall",
+     "pass_ns": -0.05
+    },
+    "pw_high": {
+     "direction": "fall",
+     "pass_ns": 0.2
+    },
+    "pw_low": {
+     "direction": "rise",
+     "pass_ns": 0.2
+    },
+    "setup": {
+     "direction": "fall",
+     "pass_ns": 0.15
+    }
+   }
+  },
+  "ff_125c_1.95v": {
+   "control": {
+    "hold fall": true,
+    "hold rise": true,
+    "pw_high fall": true,
+    "pw_high rise": true,
+    "pw_low fall": true,
+    "pw_low rise": true,
+    "setup fall": true,
+    "setup rise": true
+   },
+   "corner": "ff",
+   "deck_sha256": "90813569ad59f570a682b73ac3e2d702a0d3f73dc9da1dd59a3d67d24d617407",
+   "log_sha256": "e85a4db2b13669cfbd92365ce03c80d5bec36c6ad60eaf9bf800bf108078e252",
+   "problems": [],
+   "raw_stdout_sha256": "a9722df0f12630cde36f60940d669d32eb80a79d383f5aae644a5958922fc1f4",
+   "ref": {
+    "fall": {
+     "clk_q_s": 3.178e-10,
+     "insertion_s": 1.5708e-10
+    },
+    "rise": {
+     "clk_q_s": 3.0828e-10,
+     "insertion_s": 1.5709e-10
+    }
+   },
+   "temp_c": 125.0,
+   "values": {
+    "hold fall": {
+     "fail_ns": -0.05,
+     "pass_ns": -0.04
+    },
+    "hold rise": {
+     "fail_ns": -0.12,
+     "pass_ns": -0.11
+    },
+    "pw_high fall": {
+     "fail_ns": 0.17,
+     "pass_ns": 0.18
+    },
+    "pw_high rise": {
+     "fail_ns": 0.16,
+     "pass_ns": 0.17
+    },
+    "pw_low fall": {
+     "fail_ns": 0.18,
+     "pass_ns": 0.19
+    },
+    "pw_low rise": {
+     "fail_ns": 0.18,
+     "pass_ns": 0.19
+    },
+    "setup fall": {
+     "fail_ns": 0.13,
+     "pass_ns": 0.14
+    },
+    "setup rise": {
+     "fail_ns": 0.08,
+     "pass_ns": 0.09
+    }
+   },
+   "vdd": 1.95,
+   "worst": {
+    "hold": {
+     "direction": "fall",
+     "pass_ns": -0.04
+    },
+    "pw_high": {
+     "direction": "fall",
+     "pass_ns": 0.18
+    },
+    "pw_low": {
+     "direction": "rise",
+     "pass_ns": 0.19
+    },
+    "setup": {
+     "direction": "fall",
+     "pass_ns": 0.14
+    }
+   }
+  },
+  "ff_25c_1.62v": {
+   "control": {
+    "hold fall": true,
+    "hold rise": true,
+    "pw_high fall": true,
+    "pw_high rise": true,
+    "pw_low fall": true,
+    "pw_low rise": true,
+    "setup fall": true,
+    "setup rise": true
+   },
+   "corner": "ff",
+   "deck_sha256": "e47db305e8be4af70c6908330a57ab1679d45513ad03d85c98bdbec420dad042",
+   "log_sha256": "63844a0dc9d306afc62a0f59f14efca561748af254a9bf8c029457b55f3ec3a0",
+   "problems": [],
+   "raw_stdout_sha256": "b118788998e42915a92d8848011d2916d3c586ffc337c56b7bfc70a6a3a999d6",
+   "ref": {
+    "fall": {
+     "clk_q_s": 3.9515e-10,
+     "insertion_s": 1.9241e-10
+    },
+    "rise": {
+     "clk_q_s": 3.7931e-10,
+     "insertion_s": 1.9241e-10
+    }
+   },
+   "temp_c": 25.0,
+   "values": {
+    "hold fall": {
+     "fail_ns": -0.1,
+     "pass_ns": -0.09
+    },
+    "hold rise": {
+     "fail_ns": -0.17,
+     "pass_ns": -0.16
+    },
+    "pw_high fall": {
+     "fail_ns": 0.21,
+     "pass_ns": 0.22
+    },
+    "pw_high rise": {
+     "fail_ns": 0.21,
+     "pass_ns": 0.22
+    },
+    "pw_low fall": {
+     "fail_ns": 0.25,
+     "pass_ns": 0.26
+    },
+    "pw_low rise": {
+     "fail_ns": 0.26,
+     "pass_ns": 0.27
+    },
+    "setup fall": {
+     "fail_ns": 0.18,
+     "pass_ns": 0.19
+    },
+    "setup rise": {
+     "fail_ns": 0.14,
+     "pass_ns": 0.15
+    }
+   },
+   "vdd": 1.62,
+   "worst": {
+    "hold": {
+     "direction": "fall",
+     "pass_ns": -0.09
+    },
+    "pw_high": {
+     "direction": "rise",
+     "pass_ns": 0.22
+    },
+    "pw_low": {
+     "direction": "rise",
+     "pass_ns": 0.27
+    },
+    "setup": {
+     "direction": "fall",
+     "pass_ns": 0.19
+    }
+   }
+  },
+  "ff_25c_1.80v": {
+   "control": {
+    "hold fall": true,
+    "hold rise": true,
+    "pw_high fall": true,
+    "pw_high rise": true,
+    "pw_low fall": true,
+    "pw_low rise": true,
+    "setup fall": true,
+    "setup rise": true
+   },
+   "corner": "ff",
+   "deck_sha256": "cfd96e2d5cdab78da8b94af9fceb3350b9b26fa91a7443b4edfa47f36f8d7e3e",
+   "log_sha256": "5ef1e59488ad6383c0a2bc6213cbaa5246dc61278df1f2c1f255a0f35d7488d5",
+   "problems": [],
+   "raw_stdout_sha256": "cb838317fe92caf31f5cfaca424b25b9536fb347e79dfdf768e8274dc89c041e",
+   "ref": {
+    "fall": {
+     "clk_q_s": 3.3127e-10,
+     "insertion_s": 1.6264e-10
+    },
+    "rise": {
+     "clk_q_s": 3.1876e-10,
+     "insertion_s": 1.6265e-10
+    }
+   },
+   "temp_c": 25.0,
+   "values": {
+    "hold fall": {
+     "fail_ns": -0.07,
+     "pass_ns": -0.06
+    },
+    "hold rise": {
+     "fail_ns": -0.15,
+     "pass_ns": -0.14
+    },
+    "pw_high fall": {
+     "fail_ns": 0.17,
+     "pass_ns": 0.18
+    },
+    "pw_high rise": {
+     "fail_ns": 0.17,
+     "pass_ns": 0.18
+    },
+    "pw_low fall": {
+     "fail_ns": 0.22,
+     "pass_ns": 0.23
+    },
+    "pw_low rise": {
+     "fail_ns": 0.22,
+     "pass_ns": 0.23
+    },
+    "setup fall": {
+     "fail_ns": 0.15,
+     "pass_ns": 0.16
+    },
+    "setup rise": {
+     "fail_ns": 0.1,
+     "pass_ns": 0.11
+    }
+   },
+   "vdd": 1.8,
+   "worst": {
+    "hold": {
+     "direction": "fall",
+     "pass_ns": -0.06
+    },
+    "pw_high": {
+     "direction": "rise",
+     "pass_ns": 0.18
+    },
+    "pw_low": {
+     "direction": "rise",
+     "pass_ns": 0.23
+    },
+    "setup": {
+     "direction": "fall",
+     "pass_ns": 0.16
+    }
+   }
+  },
+  "ff_25c_1.95v": {
+   "control": {
+    "hold fall": true,
+    "hold rise": true,
+    "pw_high fall": true,
+    "pw_high rise": true,
+    "pw_low fall": true,
+    "pw_low rise": true,
+    "setup fall": true,
+    "setup rise": true
+   },
+   "corner": "ff",
+   "deck_sha256": "6c78fa9785d9b36c8334b2fff2966d16e099233c40447abbbd741a0fe6ead3bc",
+   "log_sha256": "ec7adf7537526eb4ec1002ce1f401416da45f54c58b98f2c347bf8836694d084",
+   "problems": [],
+   "raw_stdout_sha256": "8b3625705f999567031d8143957912b90f5b42efba2767e19fa1bd7d32d46103",
+   "ref": {
+    "fall": {
+     "clk_q_s": 2.9473e-10,
+     "insertion_s": 1.4468e-10
+    },
+    "rise": {
+     "clk_q_s": 2.8373e-10,
+     "insertion_s": 1.4468e-10
+    }
+   },
+   "temp_c": 25.0,
+   "values": {
+    "hold fall": {
+     "fail_ns": -0.06,
+     "pass_ns": -0.05
+    },
+    "hold rise": {
+     "fail_ns": -0.14,
+     "pass_ns": -0.13
+    },
+    "pw_high fall": {
+     "fail_ns": 0.14,
+     "pass_ns": 0.15
+    },
+    "pw_high rise": {
+     "fail_ns": 0.14,
+     "pass_ns": 0.15
+    },
+    "pw_low fall": {
+     "fail_ns": 0.2,
+     "pass_ns": 0.21
+    },
+    "pw_low rise": {
+     "fail_ns": 0.2,
+     "pass_ns": 0.21
+    },
+    "setup fall": {
+     "fail_ns": 0.14,
+     "pass_ns": 0.15
+    },
+    "setup rise": {
+     "fail_ns": 0.08,
+     "pass_ns": 0.09
+    }
+   },
+   "vdd": 1.95,
+   "worst": {
+    "hold": {
+     "direction": "fall",
+     "pass_ns": -0.05
+    },
+    "pw_high": {
+     "direction": "rise",
+     "pass_ns": 0.15
+    },
+    "pw_low": {
+     "direction": "rise",
+     "pass_ns": 0.21
+    },
+    "setup": {
+     "direction": "fall",
+     "pass_ns": 0.15
+    }
+   }
+  },
+  "fs_-40c_1.62v": {
+   "control": {
+    "hold fall": true,
+    "hold rise": true,
+    "pw_high fall": true,
+    "pw_high rise": true,
+    "pw_low fall": true,
+    "pw_low rise": true,
+    "setup fall": true,
+    "setup rise": true
+   },
+   "corner": "fs",
+   "deck_sha256": "f8466094993b8f58738af1417c377c82d0c25d61e16da74faa09798114183f27",
+   "log_sha256": "5f67bab3fdb04dcc1549334f2b5afd07f6cd21fa49194586d1aa3ebc72283624",
+   "problems": [],
+   "raw_stdout_sha256": "916e935dab58696de62e26d4f9a6bd7f395b789da5004c1e4782dfe04bafc8fa",
+   "ref": {
+    "fall": {
+     "clk_q_s": 5.3044e-10,
+     "insertion_s": 2.5252e-10
+    },
+    "rise": {
+     "clk_q_s": 5.1386e-10,
+     "insertion_s": 2.5251e-10
+    }
+   },
+   "temp_c": -40.0,
+   "values": {
+    "hold fall": {
+     "fail_ns": -0.07,
+     "pass_ns": -0.06
+    },
+    "hold rise": {
+     "fail_ns": -0.1,
+     "pass_ns": -0.09
+    },
+    "pw_high fall": {
+     "fail_ns": 0.32,
+     "pass_ns": 0.33
+    },
+    "pw_high rise": {
+     "fail_ns": 0.32,
+     "pass_ns": 0.33
+    },
+    "pw_low fall": {
+     "fail_ns": 0.29,
+     "pass_ns": 0.3
+    },
+    "pw_low rise": {
+     "fail_ns": 0.3,
+     "pass_ns": 0.31
+    },
+    "setup fall": {
+     "fail_ns": 0.17,
+     "pass_ns": 0.18
+    },
+    "setup rise": {
+     "fail_ns": 0.2,
+     "pass_ns": 0.21
+    }
+   },
+   "vdd": 1.62,
+   "worst": {
+    "hold": {
+     "direction": "fall",
+     "pass_ns": -0.06
+    },
+    "pw_high": {
+     "direction": "rise",
+     "pass_ns": 0.33
+    },
+    "pw_low": {
+     "direction": "rise",
+     "pass_ns": 0.31
+    },
+    "setup": {
+     "direction": "rise",
+     "pass_ns": 0.21
+    }
+   }
+  },
+  "fs_-40c_1.80v": {
+   "control": {
+    "hold fall": true,
+    "hold rise": true,
+    "pw_high fall": true,
+    "pw_high rise": true,
+    "pw_low fall": true,
+    "pw_low rise": true,
+    "setup fall": true,
+    "setup rise": true
+   },
+   "corner": "fs",
+   "deck_sha256": "85a948c1bc2cc0147be49a1b94b40b485f953a2514457ea03111d7b492293dcf",
+   "log_sha256": "3d95d09d225dd3344bee72d7d3e9b1bb430be3da7a5e66fb6a0468c2e6cac710",
+   "problems": [],
+   "raw_stdout_sha256": "48613711cd4f50758f92baaa3e125916eae056f853fcc4d23e52b14942a732d4",
+   "ref": {
+    "fall": {
+     "clk_q_s": 4.3852e-10,
+     "insertion_s": 2.1371e-10
+    },
+    "rise": {
+     "clk_q_s": 4.2092e-10,
+     "insertion_s": 2.1371e-10
+    }
+   },
+   "temp_c": -40.0,
+   "values": {
+    "hold fall": {
+     "fail_ns": -0.06,
+     "pass_ns": -0.05
+    },
+    "hold rise": {
+     "fail_ns": -0.09,
+     "pass_ns": -0.08
+    },
+    "pw_high fall": {
+     "fail_ns": 0.27,
+     "pass_ns": 0.28
+    },
+    "pw_high rise": {
+     "fail_ns": 0.27,
+     "pass_ns": 0.28
+    },
+    "pw_low fall": {
+     "fail_ns": 0.23,
+     "pass_ns": 0.24
+    },
+    "pw_low rise": {
+     "fail_ns": 0.24,
+     "pass_ns": 0.25
+    },
+    "setup fall": {
+     "fail_ns": 0.13,
+     "pass_ns": 0.14
+    },
+    "setup rise": {
+     "fail_ns": 0.13,
+     "pass_ns": 0.14
+    }
+   },
+   "vdd": 1.8,
+   "worst": {
+    "hold": {
+     "direction": "fall",
+     "pass_ns": -0.05
+    },
+    "pw_high": {
+     "direction": "rise",
+     "pass_ns": 0.28
+    },
+    "pw_low": {
+     "direction": "rise",
+     "pass_ns": 0.25
+    },
+    "setup": {
+     "direction": "rise",
+     "pass_ns": 0.14
+    }
+   }
+  },
+  "fs_-40c_1.95v": {
+   "control": {
+    "hold fall": true,
+    "hold rise": true,
+    "pw_high fall": true,
+    "pw_high rise": true,
+    "pw_low fall": true,
+    "pw_low rise": true,
+    "setup fall": true,
+    "setup rise": true
+   },
+   "corner": "fs",
+   "deck_sha256": "8993bab950846be97b15d91357a57f3a9eed95e0bb7dda670dd7d434b6457182",
+   "log_sha256": "b19a1962ffcd11139c910a164aa772847757b9acb5ae2204bde01169f799be94",
+   "problems": [],
+   "raw_stdout_sha256": "233b5d934eaf738e17a000ab743864c7b5ef1faa3cd1319435014117929aff7f",
+   "ref": {
+    "fall": {
+     "clk_q_s": 3.8515e-10,
+     "insertion_s": 1.8827e-10
+    },
+    "rise": {
+     "clk_q_s": 3.6681e-10,
+     "insertion_s": 1.8827e-10
+    }
+   },
+   "temp_c": -40.0,
+   "values": {
+    "hold fall": {
+     "fail_ns": -0.05,
+     "pass_ns": -0.04
+    },
+    "hold rise": {
+     "fail_ns": -0.09,
+     "pass_ns": -0.08
+    },
+    "pw_high fall": {
+     "fail_ns": 0.23,
+     "pass_ns": 0.24
+    },
+    "pw_high rise": {
+     "fail_ns": 0.23,
+     "pass_ns": 0.24
+    },
+    "pw_low fall": {
+     "fail_ns": 0.19,
+     "pass_ns": 0.2
+    },
+    "pw_low rise": {
+     "fail_ns": 0.2,
+     "pass_ns": 0.21
+    },
+    "setup fall": {
+     "fail_ns": 0.11,
+     "pass_ns": 0.12
+    },
+    "setup rise": {
+     "fail_ns": 0.1,
+     "pass_ns": 0.11
+    }
+   },
+   "vdd": 1.95,
+   "worst": {
+    "hold": {
+     "direction": "fall",
+     "pass_ns": -0.04
+    },
+    "pw_high": {
+     "direction": "rise",
+     "pass_ns": 0.24
+    },
+    "pw_low": {
+     "direction": "rise",
+     "pass_ns": 0.21
+    },
+    "setup": {
+     "direction": "fall",
+     "pass_ns": 0.12
+    }
+   }
+  },
+  "fs_125c_1.62v": {
+   "control": {
+    "hold fall": true,
+    "hold rise": true,
+    "pw_high fall": true,
+    "pw_high rise": true,
+    "pw_low fall": true,
+    "pw_low rise": true,
+    "setup fall": true,
+    "setup rise": true
+   },
+   "corner": "fs",
+   "deck_sha256": "a01824714a403d6210295f86507582dcfe686b5f7c45e3fc3642845501cec1e0",
+   "log_sha256": "b2eebb3a60f3ececf90080c1aa754c6e4f67d58532145db90e5633dcb88669c1",
+   "problems": [],
+   "raw_stdout_sha256": "dbfc1d77b92bddb13dd7d20109e928b5425ae8677d4aa9a766cb1bad875fbf66",
+   "ref": {
+    "fall": {
+     "clk_q_s": 5.6857e-10,
+     "insertion_s": 2.5826e-10
+    },
+    "rise": {
+     "clk_q_s": 5.5551e-10,
+     "insertion_s": 2.5826e-10
+    }
+   },
+   "temp_c": 125.0,
+   "values": {
+    "hold fall": {
+     "fail_ns": -0.06,
+     "pass_ns": -0.05
+    },
+    "hold rise": {
+     "fail_ns": -0.06,
+     "pass_ns": -0.05
+    },
+    "pw_high fall": {
+     "fail_ns": 0.34,
+     "pass_ns": 0.35
+    },
+    "pw_high rise": {
+     "fail_ns": 0.34,
+     "pass_ns": 0.35
+    },
+    "pw_low fall": {
+     "fail_ns": 0.2,
+     "pass_ns": 0.21
+    },
+    "pw_low rise": {
+     "fail_ns": 0.21,
+     "pass_ns": 0.22
+    },
+    "setup fall": {
+     "fail_ns": 0.15,
+     "pass_ns": 0.16
+    },
+    "setup rise": {
+     "fail_ns": 0.17,
+     "pass_ns": 0.18
+    }
+   },
+   "vdd": 1.62,
+   "worst": {
+    "hold": {
+     "direction": "rise",
+     "pass_ns": -0.05
+    },
+    "pw_high": {
+     "direction": "rise",
+     "pass_ns": 0.35
+    },
+    "pw_low": {
+     "direction": "rise",
+     "pass_ns": 0.22
+    },
+    "setup": {
+     "direction": "rise",
+     "pass_ns": 0.18
+    }
+   }
+  },
+  "fs_125c_1.80v": {
+   "control": {
+    "hold fall": true,
+    "hold rise": true,
+    "pw_high fall": true,
+    "pw_high rise": true,
+    "pw_low fall": true,
+    "pw_low rise": true,
+    "setup fall": true,
+    "setup rise": true
+   },
+   "corner": "fs",
+   "deck_sha256": "d243da01befbb68f2dde1fafa5fe51a40eeab5994bf57f8dac76ceffd7d1945f",
+   "log_sha256": "8ea3cb8e4dd46128ff07655454dd3326f5a520d3576542795e82fd5bd4ca7aaa",
+   "problems": [],
+   "raw_stdout_sha256": "7398ece0781bb7e32439c348092bd87e50b5feef05346e2bb7e5c4eab3781c3d",
+   "ref": {
+    "fall": {
+     "clk_q_s": 4.8748e-10,
+     "insertion_s": 2.2774e-10
+    },
+    "rise": {
+     "clk_q_s": 4.7487e-10,
+     "insertion_s": 2.2774e-10
+    }
+   },
+   "temp_c": 125.0,
+   "values": {
+    "hold fall": {
+     "fail_ns": -0.06,
+     "pass_ns": -0.05
+    },
+    "hold rise": {
+     "fail_ns": -0.06,
+     "pass_ns": -0.05
+    },
+    "pw_high fall": {
+     "fail_ns": 0.3,
+     "pass_ns": 0.31
+    },
+    "pw_high rise": {
+     "fail_ns": 0.29,
+     "pass_ns": 0.3
+    },
+    "pw_low fall": {
+     "fail_ns": 0.17,
+     "pass_ns": 0.18
+    },
+    "pw_low rise": {
+     "fail_ns": 0.17,
+     "pass_ns": 0.18
+    },
+    "setup fall": {
+     "fail_ns": 0.12,
+     "pass_ns": 0.13
+    },
+    "setup rise": {
+     "fail_ns": 0.13,
+     "pass_ns": 0.14
+    }
+   },
+   "vdd": 1.8,
+   "worst": {
+    "hold": {
+     "direction": "rise",
+     "pass_ns": -0.05
+    },
+    "pw_high": {
+     "direction": "fall",
+     "pass_ns": 0.31
+    },
+    "pw_low": {
+     "direction": "rise",
+     "pass_ns": 0.18
+    },
+    "setup": {
+     "direction": "rise",
+     "pass_ns": 0.14
+    }
+   }
+  },
+  "fs_125c_1.95v": {
+   "control": {
+    "hold fall": true,
+    "hold rise": true,
+    "pw_high fall": true,
+    "pw_high rise": true,
+    "pw_low fall": true,
+    "pw_low rise": true,
+    "setup fall": true,
+    "setup rise": true
+   },
+   "corner": "fs",
+   "deck_sha256": "b0ff03ce75d22becc97dd774978d79ea69e4f888b42ee9cbfca709ead0c6dff1",
+   "log_sha256": "eda5cfb5f5a7236c5f441c48eb20b40f18c3e0e90f916166086abb8c5b26454b",
+   "problems": [],
+   "raw_stdout_sha256": "f0c192ffa84c5bb37671c7ea393994bf0abee4a8f599cc00ed3a30af936e8208",
+   "ref": {
+    "fall": {
+     "clk_q_s": 4.3961e-10,
+     "insertion_s": 2.0834e-10
+    },
+    "rise": {
+     "clk_q_s": 4.2678e-10,
+     "insertion_s": 2.0834e-10
+    }
+   },
+   "temp_c": 125.0,
+   "values": {
+    "hold fall": {
+     "fail_ns": -0.05,
+     "pass_ns": -0.04
+    },
+    "hold rise": {
+     "fail_ns": -0.06,
+     "pass_ns": -0.05
+    },
+    "pw_high fall": {
+     "fail_ns": 0.27,
+     "pass_ns": 0.28
+    },
+    "pw_high rise": {
+     "fail_ns": 0.26,
+     "pass_ns": 0.27
+    },
+    "pw_low fall": {
+     "fail_ns": 0.15,
+     "pass_ns": 0.16
+    },
+    "pw_low rise": {
+     "fail_ns": 0.16,
+     "pass_ns": 0.17
+    },
+    "setup fall": {
+     "fail_ns": 0.1,
+     "pass_ns": 0.11
+    },
+    "setup rise": {
+     "fail_ns": 0.11,
+     "pass_ns": 0.12
+    }
+   },
+   "vdd": 1.95,
+   "worst": {
+    "hold": {
+     "direction": "fall",
+     "pass_ns": -0.04
+    },
+    "pw_high": {
+     "direction": "fall",
+     "pass_ns": 0.28
+    },
+    "pw_low": {
+     "direction": "rise",
+     "pass_ns": 0.17
+    },
+    "setup": {
+     "direction": "rise",
+     "pass_ns": 0.12
+    }
+   }
+  },
+  "fs_25c_1.62v": {
+   "control": {
+    "hold fall": true,
+    "hold rise": true,
+    "pw_high fall": true,
+    "pw_high rise": true,
+    "pw_low fall": true,
+    "pw_low rise": true,
+    "setup fall": true,
+    "setup rise": true
+   },
+   "corner": "fs",
+   "deck_sha256": "15f70c48db0813349adea0234c8c6534b60d530d2da0a06b3edfb427a6333c52",
+   "log_sha256": "623cfe3bcb47747c44174c3651d298eac18559d6fbe3ae9a8cedd3fa985a5f57",
+   "problems": [],
+   "raw_stdout_sha256": "9f17af8340ac790ece857a821cd3c837d9b793c223bf19a56e5f7af95fb20256",
+   "ref": {
+    "fall": {
+     "clk_q_s": 5.4422e-10,
+     "insertion_s": 2.5431e-10
+    },
+    "rise": {
+     "clk_q_s": 5.304e-10,
+     "insertion_s": 2.5431e-10
+    }
+   },
+   "temp_c": 25.0,
+   "values": {
+    "hold fall": {
+     "fail_ns": -0.07,
+     "pass_ns": -0.06
+    },
+    "hold rise": {
+     "fail_ns": -0.08,
+     "pass_ns": -0.07
+    },
+    "pw_high fall": {
+     "fail_ns": 0.33,
+     "pass_ns": 0.34
+    },
+    "pw_high rise": {
+     "fail_ns": 0.33,
+     "pass_ns": 0.34
+    },
+    "pw_low fall": {
+     "fail_ns": 0.25,
+     "pass_ns": 0.26
+    },
+    "pw_low rise": {
+     "fail_ns": 0.26,
+     "pass_ns": 0.27
+    },
+    "setup fall": {
+     "fail_ns": 0.16,
+     "pass_ns": 0.17
+    },
+    "setup rise": {
+     "fail_ns": 0.19,
+     "pass_ns": 0.2
+    }
+   },
+   "vdd": 1.62,
+   "worst": {
+    "hold": {
+     "direction": "fall",
+     "pass_ns": -0.06
+    },
+    "pw_high": {
+     "direction": "rise",
+     "pass_ns": 0.34
+    },
+    "pw_low": {
+     "direction": "rise",
+     "pass_ns": 0.27
+    },
+    "setup": {
+     "direction": "rise",
+     "pass_ns": 0.2
+    }
+   }
+  },
+  "fs_25c_1.80v": {
+   "control": {
+    "hold fall": true,
+    "hold rise": true,
+    "pw_high fall": true,
+    "pw_high rise": true,
+    "pw_low fall": true,
+    "pw_low rise": true,
+    "setup fall": true,
+    "setup rise": true
+   },
+   "corner": "fs",
+   "deck_sha256": "9d6051862cdebd555a61bf375e1d27aefa41b4025e5dca4018922852e6b6b23b",
+   "log_sha256": "a0028b07ddeb341106d0ecfd3550e2450b4b70546aa3d976cb5a9fac6554ddee",
+   "problems": [],
+   "raw_stdout_sha256": "0e4306e414853580573fba31b14f242b95616322da7cf98b3805a02496318ad8",
+   "ref": {
+    "fall": {
+     "clk_q_s": 4.5665e-10,
+     "insertion_s": 2.1839e-10
+    },
+    "rise": {
+     "clk_q_s": 4.4088e-10,
+     "insertion_s": 2.1839e-10
+    }
+   },
+   "temp_c": 25.0,
+   "values": {
+    "hold fall": {
+     "fail_ns": -0.06,
+     "pass_ns": -0.05
+    },
+    "hold rise": {
+     "fail_ns": -0.08,
+     "pass_ns": -0.07
+    },
+    "pw_high fall": {
+     "fail_ns": 0.27,
+     "pass_ns": 0.28
+    },
+    "pw_high rise": {
+     "fail_ns": 0.27,
+     "pass_ns": 0.28
+    },
+    "pw_low fall": {
+     "fail_ns": 0.2,
+     "pass_ns": 0.21
+    },
+    "pw_low rise": {
+     "fail_ns": 0.21,
+     "pass_ns": 0.22
+    },
+    "setup fall": {
+     "fail_ns": 0.13,
+     "pass_ns": 0.14
+    },
+    "setup rise": {
+     "fail_ns": 0.13,
+     "pass_ns": 0.14
+    }
+   },
+   "vdd": 1.8,
+   "worst": {
+    "hold": {
+     "direction": "fall",
+     "pass_ns": -0.05
+    },
+    "pw_high": {
+     "direction": "rise",
+     "pass_ns": 0.28
+    },
+    "pw_low": {
+     "direction": "rise",
+     "pass_ns": 0.22
+    },
+    "setup": {
+     "direction": "rise",
+     "pass_ns": 0.14
+    }
+   }
+  },
+  "fs_25c_1.95v": {
+   "control": {
+    "hold fall": true,
+    "hold rise": true,
+    "pw_high fall": true,
+    "pw_high rise": true,
+    "pw_low fall": true,
+    "pw_low rise": true,
+    "setup fall": true,
+    "setup rise": true
+   },
+   "corner": "fs",
+   "deck_sha256": "50b0ba8a096d3176690ee501f663f78f10bb139f7e99658e9981a56a65e9425a",
+   "log_sha256": "fb9fb05f3ddff2ddd3f77554e34f9323adfcf66b54cd28ecae79309faef53307",
+   "problems": [],
+   "raw_stdout_sha256": "1edaf30f83a7fba90ab1a2e62bae7a3698792c6152c647f9755b68815d7f0207",
+   "ref": {
+    "fall": {
+     "clk_q_s": 4.0531e-10,
+     "insertion_s": 1.9525e-10
+    },
+    "rise": {
+     "clk_q_s": 3.8855e-10,
+     "insertion_s": 1.9525e-10
+    }
+   },
+   "temp_c": 25.0,
+   "values": {
+    "hold fall": {
+     "fail_ns": -0.05,
+     "pass_ns": -0.04
+    },
+    "hold rise": {
+     "fail_ns": -0.08,
+     "pass_ns": -0.07
+    },
+    "pw_high fall": {
+     "fail_ns": 0.24,
+     "pass_ns": 0.25
+    },
+    "pw_high rise": {
+     "fail_ns": 0.24,
+     "pass_ns": 0.25
+    },
+    "pw_low fall": {
+     "fail_ns": 0.17,
+     "pass_ns": 0.18
+    },
+    "pw_low rise": {
+     "fail_ns": 0.18,
+     "pass_ns": 0.19
+    },
+    "setup fall": {
+     "fail_ns": 0.11,
+     "pass_ns": 0.12
+    },
+    "setup rise": {
+     "fail_ns": 0.11,
+     "pass_ns": 0.12
+    }
+   },
+   "vdd": 1.95,
+   "worst": {
+    "hold": {
+     "direction": "fall",
+     "pass_ns": -0.04
+    },
+    "pw_high": {
+     "direction": "rise",
+     "pass_ns": 0.25
+    },
+    "pw_low": {
+     "direction": "rise",
+     "pass_ns": 0.19
+    },
+    "setup": {
+     "direction": "rise",
+     "pass_ns": 0.12
+    }
+   }
+  },
+  "sf_-40c_1.62v": {
+   "control": {
+    "hold fall": true,
+    "hold rise": true,
+    "pw_high fall": true,
+    "pw_high rise": true,
+    "pw_low fall": true,
+    "pw_low rise": true,
+    "setup fall": true,
+    "setup rise": true
+   },
+   "corner": "sf",
+   "deck_sha256": "643f8c6699b40a8e85afbc482e732d98e120d2aacdae6bc45e5e7e465802cf94",
+   "log_sha256": "286453625f38a5f5c34b60d91c9d2e6fc492100dd44000c6c83154b1feca60e7",
+   "problems": [],
+   "raw_stdout_sha256": "52dcf1434650177b97923256cb7961e5ee59f84ccce7ed492b223340da7d9e6b",
+   "ref": {
+    "fall": {
+     "clk_q_s": 6.1926e-10,
+     "insertion_s": 2.8238e-10
+    },
+    "rise": {
+     "clk_q_s": 6.3819e-10,
+     "insertion_s": 2.8239e-10
+    }
+   },
+   "temp_c": -40.0,
+   "values": {
+    "hold fall": {
+     "fail_ns": -0.12,
+     "pass_ns": -0.11
+    },
+    "hold rise": {
+     "fail_ns": -0.2,
+     "pass_ns": -0.19
+    },
+    "pw_high fall": {
+     "fail_ns": 0.22,
+     "pass_ns": 0.23
+    },
+    "pw_high rise": {
+     "fail_ns": 0.21,
+     "pass_ns": 0.22
+    },
+    "pw_low fall": {
+     "fail_ns": 0.48,
+     "pass_ns": 0.49
+    },
+    "pw_low rise": {
+     "fail_ns": 0.49,
+     "pass_ns": 0.5
+    },
+    "setup fall": {
+     "fail_ns": 0.21,
+     "pass_ns": 0.22
+    },
+    "setup rise": {
+     "fail_ns": 0.23,
+     "pass_ns": 0.24
+    }
+   },
+   "vdd": 1.62,
+   "worst": {
+    "hold": {
+     "direction": "fall",
+     "pass_ns": -0.11
+    },
+    "pw_high": {
+     "direction": "fall",
+     "pass_ns": 0.23
+    },
+    "pw_low": {
+     "direction": "rise",
+     "pass_ns": 0.5
+    },
+    "setup": {
+     "direction": "rise",
+     "pass_ns": 0.24
+    }
+   }
+  },
+  "sf_-40c_1.80v": {
+   "control": {
+    "hold fall": true,
+    "hold rise": true,
+    "pw_high fall": true,
+    "pw_high rise": true,
+    "pw_low fall": true,
+    "pw_low rise": true,
+    "setup fall": true,
+    "setup rise": true
+   },
+   "corner": "sf",
+   "deck_sha256": "a4cf093cf36ba46c74a588e6e331fe4e74795287505ac11c41fd02ad7649d155",
+   "log_sha256": "b0ba62cd3ec0ec659671096ea121ec1b23e3f39c22055d4199a4cebcc68fbba4",
+   "problems": [],
+   "raw_stdout_sha256": "bbd04076d73cfbfaf5a49d05818c87963a197dc64859184424de5a9258800756",
+   "ref": {
+    "fall": {
+     "clk_q_s": 4.6656e-10,
+     "insertion_s": 2.249e-10
+    },
+    "rise": {
+     "clk_q_s": 4.922e-10,
+     "insertion_s": 2.2491e-10
+    }
+   },
+   "temp_c": -40.0,
+   "values": {
+    "hold fall": {
+     "fail_ns": -0.08,
+     "pass_ns": -0.07
+    },
+    "hold rise": {
+     "fail_ns": -0.16,
+     "pass_ns": -0.15
+    },
+    "pw_high fall": {
+     "fail_ns": 0.16,
+     "pass_ns": 0.17
+    },
+    "pw_high rise": {
+     "fail_ns": 0.16,
+     "pass_ns": 0.17
+    },
+    "pw_low fall": {
+     "fail_ns": 0.41,
+     "pass_ns": 0.42
+    },
+    "pw_low rise": {
+     "fail_ns": 0.41,
+     "pass_ns": 0.42
+    },
+    "setup fall": {
+     "fail_ns": 0.17,
+     "pass_ns": 0.18
+    },
+    "setup rise": {
+     "fail_ns": 0.12,
+     "pass_ns": 0.13
+    }
+   },
+   "vdd": 1.8,
+   "worst": {
+    "hold": {
+     "direction": "fall",
+     "pass_ns": -0.07
+    },
+    "pw_high": {
+     "direction": "rise",
+     "pass_ns": 0.17
+    },
+    "pw_low": {
+     "direction": "rise",
+     "pass_ns": 0.42
+    },
+    "setup": {
+     "direction": "fall",
+     "pass_ns": 0.18
+    }
+   }
+  },
+  "sf_-40c_1.95v": {
+   "control": {
+    "hold fall": true,
+    "hold rise": true,
+    "pw_high fall": true,
+    "pw_high rise": true,
+    "pw_low fall": true,
+    "pw_low rise": true,
+    "setup fall": true,
+    "setup rise": true
+   },
+   "corner": "sf",
+   "deck_sha256": "f67ade1a0df7a70c3cd87d22942e0d24be1c49ebf4831b72bfa82227f40d7e46",
+   "log_sha256": "534ed0405e327a6e5f07119c4f40d49315d5c4fc37543cd0469c6d006f1239a5",
+   "problems": [],
+   "raw_stdout_sha256": "4c17d6896e6d34180246c44af72802fd06a75838f191f6e102bcf41bdcaeeb90",
+   "ref": {
+    "fall": {
+     "clk_q_s": 3.8814e-10,
+     "insertion_s": 1.9114e-10
+    },
+    "rise": {
+     "clk_q_s": 4.1603e-10,
+     "insertion_s": 1.9115e-10
+    }
+   },
+   "temp_c": -40.0,
+   "values": {
+    "hold fall": {
+     "fail_ns": -0.05,
+     "pass_ns": -0.04
+    },
+    "hold rise": {
+     "fail_ns": -0.15,
+     "pass_ns": -0.14
+    },
+    "pw_high fall": {
+     "fail_ns": 0.13,
+     "pass_ns": 0.14
+    },
+    "pw_high rise": {
+     "fail_ns": 0.13,
+     "pass_ns": 0.14
+    },
+    "pw_low fall": {
+     "fail_ns": 0.36,
+     "pass_ns": 0.37
+    },
+    "pw_low rise": {
+     "fail_ns": 0.37,
+     "pass_ns": 0.38
+    },
+    "setup fall": {
+     "fail_ns": 0.15,
+     "pass_ns": 0.16
+    },
+    "setup rise": {
+     "fail_ns": 0.08,
+     "pass_ns": 0.09
+    }
+   },
+   "vdd": 1.95,
+   "worst": {
+    "hold": {
+     "direction": "fall",
+     "pass_ns": -0.04
+    },
+    "pw_high": {
+     "direction": "rise",
+     "pass_ns": 0.14
+    },
+    "pw_low": {
+     "direction": "rise",
+     "pass_ns": 0.38
+    },
+    "setup": {
+     "direction": "fall",
+     "pass_ns": 0.16
+    }
+   }
+  },
+  "sf_125c_1.62v": {
+   "control": {
+    "hold fall": true,
+    "hold rise": true,
+    "pw_high fall": true,
+    "pw_high rise": true,
+    "pw_low fall": true,
+    "pw_low rise": true,
+    "setup fall": true,
+    "setup rise": true
+   },
+   "corner": "sf",
+   "deck_sha256": "b9fad42e8ed53711a716809bdfbde66646ef1ac9b6a23c350a84e8e50526f879",
+   "log_sha256": "57ee414743926e2d97efad75a53ed187e4c2ea45a357c96ad91f1ecb805e325b",
+   "problems": [],
+   "raw_stdout_sha256": "27803d36cb67bc20a497207cf3593a0326a17765be6a7abb331133eed26c5658",
+   "ref": {
+    "fall": {
+     "clk_q_s": 5.5158e-10,
+     "insertion_s": 2.55e-10
+    },
+    "rise": {
+     "clk_q_s": 5.2665e-10,
+     "insertion_s": 2.5501e-10
+    }
+   },
+   "temp_c": 125.0,
+   "values": {
+    "hold fall": {
+     "fail_ns": -0.18,
+     "pass_ns": -0.17
+    },
+    "hold rise": {
+     "fail_ns": -0.23,
+     "pass_ns": -0.22
+    },
+    "pw_high fall": {
+     "fail_ns": 0.22,
+     "pass_ns": 0.23
+    },
+    "pw_high rise": {
+     "fail_ns": 0.22,
+     "pass_ns": 0.23
+    },
+    "pw_low fall": {
+     "fail_ns": 0.37,
+     "pass_ns": 0.38
+    },
+    "pw_low rise": {
+     "fail_ns": 0.38,
+     "pass_ns": 0.39
+    },
+    "setup fall": {
+     "fail_ns": 0.25,
+     "pass_ns": 0.26
+    },
+    "setup rise": {
+     "fail_ns": 0.25,
+     "pass_ns": 0.26
+    }
+   },
+   "vdd": 1.62,
+   "worst": {
+    "hold": {
+     "direction": "fall",
+     "pass_ns": -0.17
+    },
+    "pw_high": {
+     "direction": "rise",
+     "pass_ns": 0.23
+    },
+    "pw_low": {
+     "direction": "rise",
+     "pass_ns": 0.39
+    },
+    "setup": {
+     "direction": "rise",
+     "pass_ns": 0.26
+    }
+   }
+  },
+  "sf_125c_1.80v": {
+   "control": {
+    "hold fall": true,
+    "hold rise": true,
+    "pw_high fall": true,
+    "pw_high rise": true,
+    "pw_low fall": true,
+    "pw_low rise": true,
+    "setup fall": true,
+    "setup rise": true
+   },
+   "corner": "sf",
+   "deck_sha256": "042bbcf225718c71114d70e4a79b15215a0d3c389ee6de926c76537683ac4fa8",
+   "log_sha256": "5ef96dde656ad5d4bbf2efc2474f5757be3d3e820dd8454a589eb9d62c2404bd",
+   "problems": [],
+   "raw_stdout_sha256": "dba8ae51dcf7c7717e5705f1586901f74de7e8cd1056aef6423743cd9a510c8f",
+   "ref": {
+    "fall": {
+     "clk_q_s": 4.5639e-10,
+     "insertion_s": 2.1746e-10
+    },
+    "rise": {
+     "clk_q_s": 4.4434e-10,
+     "insertion_s": 2.1747e-10
+    }
+   },
+   "temp_c": 125.0,
+   "values": {
+    "hold fall": {
+     "fail_ns": -0.14,
+     "pass_ns": -0.13
+    },
+    "hold rise": {
+     "fail_ns": -0.21,
+     "pass_ns": -0.2
+    },
+    "pw_high fall": {
+     "fail_ns": 0.18,
+     "pass_ns": 0.19
+    },
+    "pw_high rise": {
+     "fail_ns": 0.18,
+     "pass_ns": 0.19
+    },
+    "pw_low fall": {
+     "fail_ns": 0.33,
+     "pass_ns": 0.34
+    },
+    "pw_low rise": {
+     "fail_ns": 0.34,
+     "pass_ns": 0.35
+    },
+    "setup fall": {
+     "fail_ns": 0.21,
+     "pass_ns": 0.22
+    },
+    "setup rise": {
+     "fail_ns": 0.18,
+     "pass_ns": 0.19
+    }
+   },
+   "vdd": 1.8,
+   "worst": {
+    "hold": {
+     "direction": "fall",
+     "pass_ns": -0.13
+    },
+    "pw_high": {
+     "direction": "rise",
+     "pass_ns": 0.19
+    },
+    "pw_low": {
+     "direction": "rise",
+     "pass_ns": 0.35
+    },
+    "setup": {
+     "direction": "fall",
+     "pass_ns": 0.22
+    }
+   }
+  },
+  "sf_125c_1.95v": {
+   "control": {
+    "hold fall": true,
+    "hold rise": true,
+    "pw_high fall": true,
+    "pw_high rise": true,
+    "pw_low fall": true,
+    "pw_low rise": true,
+    "setup fall": true,
+    "setup rise": true
+   },
+   "corner": "sf",
+   "deck_sha256": "934e1dbdce3dfad88e4e3e67faaab86cdbe3b092ccd4e4dcdf9589f137c34378",
+   "log_sha256": "e17307095ea7a09f0a6ba0d6dfed9283a52404c80867f79a53c158c7f7882547",
+   "problems": [],
+   "raw_stdout_sha256": "7313eb190859cdeb3bfa6edb1e270af50f12cfa94050ee883391115d7f9ad0a4",
+   "ref": {
+    "fall": {
+     "clk_q_s": 4.018e-10,
+     "insertion_s": 1.9421e-10
+    },
+    "rise": {
+     "clk_q_s": 3.9621e-10,
+     "insertion_s": 1.9422e-10
+    }
+   },
+   "temp_c": 125.0,
+   "values": {
+    "hold fall": {
+     "fail_ns": -0.11,
+     "pass_ns": -0.1
+    },
+    "hold rise": {
+     "fail_ns": -0.19,
+     "pass_ns": -0.18
+    },
+    "pw_high fall": {
+     "fail_ns": 0.16,
+     "pass_ns": 0.17
+    },
+    "pw_high rise": {
+     "fail_ns": 0.15,
+     "pass_ns": 0.16
+    },
+    "pw_low fall": {
+     "fail_ns": 0.3,
+     "pass_ns": 0.31
+    },
+    "pw_low rise": {
+     "fail_ns": 0.31,
+     "pass_ns": 0.32
+    },
+    "setup fall": {
+     "fail_ns": 0.2,
+     "pass_ns": 0.21
+    },
+    "setup rise": {
+     "fail_ns": 0.15,
+     "pass_ns": 0.16
+    }
+   },
+   "vdd": 1.95,
+   "worst": {
+    "hold": {
+     "direction": "fall",
+     "pass_ns": -0.1
+    },
+    "pw_high": {
+     "direction": "fall",
+     "pass_ns": 0.17
+    },
+    "pw_low": {
+     "direction": "rise",
+     "pass_ns": 0.32
+    },
+    "setup": {
+     "direction": "fall",
+     "pass_ns": 0.21
+    }
+   }
+  },
+  "sf_25c_1.62v": {
+   "control": {
+    "hold fall": true,
+    "hold rise": true,
+    "pw_high fall": true,
+    "pw_high rise": true,
+    "pw_low fall": true,
+    "pw_low rise": true,
+    "setup fall": true,
+    "setup rise": true
+   },
+   "corner": "sf",
+   "deck_sha256": "29003fe6a796839449c61875f266e80df9181b0a2004a5dd82d26c7482f09da8",
+   "log_sha256": "d76b61464c237e48ebd29298bc519a7d92593535da89eda3f15ab35f8e3b7998",
+   "problems": [],
+   "raw_stdout_sha256": "06a2b8187390792a0ae31af32053dc3bc0421c94e3d50fce9ca316725ec554d3",
+   "ref": {
+    "fall": {
+     "clk_q_s": 5.819e-10,
+     "insertion_s": 2.6862e-10
+    },
+    "rise": {
+     "clk_q_s": 5.7886e-10,
+     "insertion_s": 2.6863e-10
+    }
+   },
+   "temp_c": 25.0,
+   "values": {
+    "hold fall": {
+     "fail_ns": -0.16,
+     "pass_ns": -0.15
+    },
+    "hold rise": {
+     "fail_ns": -0.22,
+     "pass_ns": -0.21
+    },
+    "pw_high fall": {
+     "fail_ns": 0.22,
+     "pass_ns": 0.23
+    },
+    "pw_high rise": {
+     "fail_ns": 0.21,
+     "pass_ns": 0.22
+    },
+    "pw_low fall": {
+     "fail_ns": 0.43,
+     "pass_ns": 0.44
+    },
+    "pw_low rise": {
+     "fail_ns": 0.45,
+     "pass_ns": 0.46
+    },
+    "setup fall": {
+     "fail_ns": 0.24,
+     "pass_ns": 0.25
+    },
+    "setup rise": {
+     "fail_ns": 0.25,
+     "pass_ns": 0.26
+    }
+   },
+   "vdd": 1.62,
+   "worst": {
+    "hold": {
+     "direction": "fall",
+     "pass_ns": -0.15
+    },
+    "pw_high": {
+     "direction": "fall",
+     "pass_ns": 0.23
+    },
+    "pw_low": {
+     "direction": "rise",
+     "pass_ns": 0.46
+    },
+    "setup": {
+     "direction": "rise",
+     "pass_ns": 0.26
+    }
+   }
+  },
+  "sf_25c_1.80v": {
+   "control": {
+    "hold fall": true,
+    "hold rise": true,
+    "pw_high fall": true,
+    "pw_high rise": true,
+    "pw_low fall": true,
+    "pw_low rise": true,
+    "setup fall": true,
+    "setup rise": true
+   },
+   "corner": "sf",
+   "deck_sha256": "62fb3f5139670d179e2bf1c9bd97b6beb44e406b7677d530bbe9cbbe832373f8",
+   "log_sha256": "abfe7d2dd8cfd3c77eb2b4757d79ea29dca13be443aa019736ff8541c22140f8",
+   "problems": [],
+   "raw_stdout_sha256": "a258fcb40ff79f250194cf609b3b941c8f9181f1f778ed7d12035765c09ec354",
+   "ref": {
+    "fall": {
+     "clk_q_s": 4.5874e-10,
+     "insertion_s": 2.2024e-10
+    },
+    "rise": {
+     "clk_q_s": 4.6643e-10,
+     "insertion_s": 2.2025e-10
+    }
+   },
+   "temp_c": 25.0,
+   "values": {
+    "hold fall": {
+     "fail_ns": -0.11,
+     "pass_ns": -0.1
+    },
+    "hold rise": {
+     "fail_ns": -0.19,
+     "pass_ns": -0.18
+    },
+    "pw_high fall": {
+     "fail_ns": 0.17,
+     "pass_ns": 0.18
+    },
+    "pw_high rise": {
+     "fail_ns": 0.17,
+     "pass_ns": 0.18
+    },
+    "pw_low fall": {
+     "fail_ns": 0.37,
+     "pass_ns": 0.38
+    },
+    "pw_low rise": {
+     "fail_ns": 0.38,
+     "pass_ns": 0.39
+    },
+    "setup fall": {
+     "fail_ns": 0.2,
+     "pass_ns": 0.21
+    },
+    "setup rise": {
+     "fail_ns": 0.16,
+     "pass_ns": 0.17
+    }
+   },
+   "vdd": 1.8,
+   "worst": {
+    "hold": {
+     "direction": "fall",
+     "pass_ns": -0.1
+    },
+    "pw_high": {
+     "direction": "rise",
+     "pass_ns": 0.18
+    },
+    "pw_low": {
+     "direction": "rise",
+     "pass_ns": 0.39
+    },
+    "setup": {
+     "direction": "fall",
+     "pass_ns": 0.21
+    }
+   }
+  },
+  "sf_25c_1.95v": {
+   "control": {
+    "hold fall": true,
+    "hold rise": true,
+    "pw_high fall": true,
+    "pw_high rise": true,
+    "pw_low fall": true,
+    "pw_low rise": true,
+    "setup fall": true,
+    "setup rise": true
+   },
+   "corner": "sf",
+   "deck_sha256": "462874ac579783adae33460ecbfb5b3faa932857ab7b98e65dff6590c7209407",
+   "log_sha256": "edb2f1a03374556b15912c248a2923d710f64887b3c18a5baad4ee43c5120f71",
+   "problems": [],
+   "raw_stdout_sha256": "7818e211e941f73ac0cb8bec8e93d74788b4b687a28e2279f73cbd45f6327bd9",
+   "ref": {
+    "fall": {
+     "clk_q_s": 3.9156e-10,
+     "insertion_s": 1.91e-10
+    },
+    "rise": {
+     "clk_q_s": 4.041e-10,
+     "insertion_s": 1.9101e-10
+    }
+   },
+   "temp_c": 25.0,
+   "values": {
+    "hold fall": {
+     "fail_ns": -0.09,
+     "pass_ns": -0.08
+    },
+    "hold rise": {
+     "fail_ns": -0.17,
+     "pass_ns": -0.16
+    },
+    "pw_high fall": {
+     "fail_ns": 0.14,
+     "pass_ns": 0.15
+    },
+    "pw_high rise": {
+     "fail_ns": 0.14,
+     "pass_ns": 0.15
+    },
+    "pw_low fall": {
+     "fail_ns": 0.34,
+     "pass_ns": 0.35
+    },
+    "pw_low rise": {
+     "fail_ns": 0.34,
+     "pass_ns": 0.35
+    },
+    "setup fall": {
+     "fail_ns": 0.18,
+     "pass_ns": 0.19
+    },
+    "setup rise": {
+     "fail_ns": 0.12,
+     "pass_ns": 0.13
+    }
+   },
+   "vdd": 1.95,
+   "worst": {
+    "hold": {
+     "direction": "fall",
+     "pass_ns": -0.08
+    },
+    "pw_high": {
+     "direction": "rise",
+     "pass_ns": 0.15
+    },
+    "pw_low": {
+     "direction": "rise",
+     "pass_ns": 0.35
+    },
+    "setup": {
+     "direction": "fall",
+     "pass_ns": 0.19
+    }
+   }
+  },
+  "ss_-40c_1.62v": {
+   "control": {
+    "hold fall": true,
+    "hold rise": true,
+    "pw_high fall": true,
+    "pw_high rise": true,
+    "pw_low fall": true,
+    "pw_low rise": true,
+    "setup fall": true,
+    "setup rise": true
+   },
+   "corner": "ss",
+   "deck_sha256": "a15b2c61c92ac43262554e3ab6290b478d2d1ae13a57c90a2393068c5b2e22b9",
+   "log_sha256": "2af30df5eac3bca59e216f0f7042cd8ca77f7c4367f5366b4f6e89249e919ab7",
+   "problems": [],
+   "raw_stdout_sha256": "c40c1b26a77f0d77f080d65a2eb899e1330f390d69fa07e0c38355c6755e4127",
+   "ref": {
+    "fall": {
+     "clk_q_s": 8.1814e-10,
+     "insertion_s": 3.3059e-10
+    },
+    "rise": {
+     "clk_q_s": 8.014e-10,
+     "insertion_s": 3.3058e-10
+    }
+   },
+   "temp_c": -40.0,
+   "values": {
+    "hold fall": {
+     "fail_ns": -0.09,
+     "pass_ns": -0.08
+    },
+    "hold rise": {
+     "fail_ns": -0.16,
+     "pass_ns": -0.15
+    },
+    "pw_high fall": {
+     "fail_ns": 0.34,
+     "pass_ns": 0.35
+    },
+    "pw_high rise": {
+     "fail_ns": 0.33,
+     "pass_ns": 0.34
+    },
+    "pw_low fall": {
+     "fail_ns": 0.48,
+     "pass_ns": 0.49
+    },
+    "pw_low rise": {
+     "fail_ns": 0.5,
+     "pass_ns": 0.51
+    },
+    "setup fall": {
+     "fail_ns": 0.2,
+     "pass_ns": 0.21
+    },
+    "setup rise": {
+     "fail_ns": 0.31,
+     "pass_ns": 0.32
+    }
+   },
+   "vdd": 1.62,
+   "worst": {
+    "hold": {
+     "direction": "fall",
+     "pass_ns": -0.08
+    },
+    "pw_high": {
+     "direction": "fall",
+     "pass_ns": 0.35
+    },
+    "pw_low": {
+     "direction": "rise",
+     "pass_ns": 0.51
+    },
+    "setup": {
+     "direction": "rise",
+     "pass_ns": 0.32
+    }
+   }
+  },
+  "ss_-40c_1.80v": {
+   "control": {
+    "hold fall": true,
+    "hold rise": true,
+    "pw_high fall": true,
+    "pw_high rise": true,
+    "pw_low fall": true,
+    "pw_low rise": true,
+    "setup fall": true,
+    "setup rise": true
+   },
+   "corner": "ss",
+   "deck_sha256": "d8ffd62b3e567e351a90c2f5249baa5af700e05c7950e08d8952a81c83656550",
+   "log_sha256": "51a7d4fed55688f06bd310a444c475151de7ddc412959612942954e369ce677a",
+   "problems": [],
+   "raw_stdout_sha256": "34062bc453410b044e0bac977d0f52186277c4967ea32675b3f8c9aa95660f63",
+   "ref": {
+    "fall": {
+     "clk_q_s": 6.3405e-10,
+     "insertion_s": 2.7319e-10
+    },
+    "rise": {
+     "clk_q_s": 6.2774e-10,
+     "insertion_s": 2.7319e-10
+    }
+   },
+   "temp_c": -40.0,
+   "values": {
+    "hold fall": {
+     "fail_ns": -0.06,
+     "pass_ns": -0.05
+    },
+    "hold rise": {
+     "fail_ns": -0.12,
+     "pass_ns": -0.11
+    },
+    "pw_high fall": {
+     "fail_ns": 0.28,
+     "pass_ns": 0.29
+    },
+    "pw_high rise": {
+     "fail_ns": 0.27,
+     "pass_ns": 0.28
+    },
+    "pw_low fall": {
+     "fail_ns": 0.41,
+     "pass_ns": 0.42
+    },
+    "pw_low rise": {
+     "fail_ns": 0.42,
+     "pass_ns": 0.43
+    },
+    "setup fall": {
+     "fail_ns": 0.15,
+     "pass_ns": 0.16
+    },
+    "setup rise": {
+     "fail_ns": 0.18,
+     "pass_ns": 0.19
+    }
+   },
+   "vdd": 1.8,
+   "worst": {
+    "hold": {
+     "direction": "fall",
+     "pass_ns": -0.05
+    },
+    "pw_high": {
+     "direction": "fall",
+     "pass_ns": 0.29
+    },
+    "pw_low": {
+     "direction": "rise",
+     "pass_ns": 0.43
+    },
+    "setup": {
+     "direction": "rise",
+     "pass_ns": 0.19
+    }
+   }
+  },
+  "ss_-40c_1.95v": {
+   "control": {
+    "hold fall": true,
+    "hold rise": true,
+    "pw_high fall": true,
+    "pw_high rise": true,
+    "pw_low fall": true,
+    "pw_low rise": true,
+    "setup fall": true,
+    "setup rise": true
+   },
+   "corner": "ss",
+   "deck_sha256": "2f687874f5e1b0c02d1f216373f8326d761df3eed3ee54547f606e6e148cc61d",
+   "log_sha256": "cd513319a80066d0b6976651690473e18218cdc10b49847aeef6927d1226b459",
+   "problems": [],
+   "raw_stdout_sha256": "d66f4f32eb3806c29f26498b3694d241f5495a05200934e140c6502392c832cf",
+   "ref": {
+    "fall": {
+     "clk_q_s": 5.3676e-10,
+     "insertion_s": 2.3852e-10
+    },
+    "rise": {
+     "clk_q_s": 5.3544e-10,
+     "insertion_s": 2.3852e-10
+    }
+   },
+   "temp_c": -40.0,
+   "values": {
+    "hold fall": {
+     "fail_ns": -0.04,
+     "pass_ns": -0.03
+    },
+    "hold rise": {
+     "fail_ns": -0.11,
+     "pass_ns": -0.1
+    },
+    "pw_high fall": {
+     "fail_ns": 0.23,
+     "pass_ns": 0.24
+    },
+    "pw_high rise": {
+     "fail_ns": 0.23,
+     "pass_ns": 0.24
+    },
+    "pw_low fall": {
+     "fail_ns": 0.36,
+     "pass_ns": 0.37
+    },
+    "pw_low rise": {
+     "fail_ns": 0.37,
+     "pass_ns": 0.38
+    },
+    "setup fall": {
+     "fail_ns": 0.12,
+     "pass_ns": 0.13
+    },
+    "setup rise": {
+     "fail_ns": 0.12,
+     "pass_ns": 0.13
+    }
+   },
+   "vdd": 1.95,
+   "worst": {
+    "hold": {
+     "direction": "fall",
+     "pass_ns": -0.03
+    },
+    "pw_high": {
+     "direction": "rise",
+     "pass_ns": 0.24
+    },
+    "pw_low": {
+     "direction": "rise",
+     "pass_ns": 0.38
+    },
+    "setup": {
+     "direction": "rise",
+     "pass_ns": 0.13
+    }
+   }
+  },
+  "ss_125c_1.62v": {
+   "control": {
+    "hold fall": true,
+    "hold rise": true,
+    "pw_high fall": true,
+    "pw_high rise": true,
+    "pw_low fall": true,
+    "pw_low rise": true,
+    "setup fall": true,
+    "setup rise": true
+   },
+   "corner": "ss",
+   "deck_sha256": "fe3e63ff83531be7f1e3f5f46ea98b06eda25599c5ca78da96402a1134547bd4",
+   "log_sha256": "b66fd7dd143d5a717bc0a58e0db7f1e9d76cef6fd06d900c6fc29870d8941464",
+   "problems": [],
+   "raw_stdout_sha256": "3d6c12ad0c6525737b919c3db35f7f4800b0a79f855afa1d7366927d80b012a4",
+   "ref": {
+    "fall": {
+     "clk_q_s": 7.5319e-10,
+     "insertion_s": 3.1152e-10
+    },
+    "rise": {
+     "clk_q_s": 7.1399e-10,
+     "insertion_s": 3.1151e-10
+    }
+   },
+   "temp_c": 125.0,
+   "values": {
+    "hold fall": {
+     "fail_ns": -0.12,
+     "pass_ns": -0.11
+    },
+    "hold rise": {
+     "fail_ns": -0.16,
+     "pass_ns": -0.15
+    },
+    "pw_high fall": {
+     "fail_ns": 0.35,
+     "pass_ns": 0.36
+    },
+    "pw_high rise": {
+     "fail_ns": 0.34,
+     "pass_ns": 0.35
+    },
+    "pw_low fall": {
+     "fail_ns": 0.37,
+     "pass_ns": 0.38
+    },
+    "pw_low rise": {
+     "fail_ns": 0.39,
+     "pass_ns": 0.4
+    },
+    "setup fall": {
+     "fail_ns": 0.23,
+     "pass_ns": 0.24
+    },
+    "setup rise": {
+     "fail_ns": 0.27,
+     "pass_ns": 0.28
+    }
+   },
+   "vdd": 1.62,
+   "worst": {
+    "hold": {
+     "direction": "fall",
+     "pass_ns": -0.11
+    },
+    "pw_high": {
+     "direction": "fall",
+     "pass_ns": 0.36
+    },
+    "pw_low": {
+     "direction": "rise",
+     "pass_ns": 0.4
+    },
+    "setup": {
+     "direction": "rise",
+     "pass_ns": 0.28
+    }
+   }
+  },
+  "ss_125c_1.80v": {
+   "control": {
+    "hold fall": true,
+    "hold rise": true,
+    "pw_high fall": true,
+    "pw_high rise": true,
+    "pw_low fall": true,
+    "pw_low rise": true,
+    "setup fall": true,
+    "setup rise": true
+   },
+   "corner": "ss",
+   "deck_sha256": "865597e352546207faace4b6ea86b98043fef8d6c1fa95ffb25fb934a5efdba8",
+   "log_sha256": "98532a119fa11003cb796d8268c9e4f46738fba5f2377d06cbb403c8b9761525",
+   "problems": [],
+   "raw_stdout_sha256": "c08a1955dc3d4fde84be3867ef4701f2671987efc4c28c850d2b0e4166858a9b",
+   "ref": {
+    "fall": {
+     "clk_q_s": 6.292e-10,
+     "insertion_s": 2.7055e-10
+    },
+    "rise": {
+     "clk_q_s": 6.0025e-10,
+     "insertion_s": 2.7055e-10
+    }
+   },
+   "temp_c": 125.0,
+   "values": {
+    "hold fall": {
+     "fail_ns": -0.1,
+     "pass_ns": -0.09
+    },
+    "hold rise": {
+     "fail_ns": -0.14,
+     "pass_ns": -0.13
+    },
+    "pw_high fall": {
+     "fail_ns": 0.3,
+     "pass_ns": 0.31
+    },
+    "pw_high rise": {
+     "fail_ns": 0.29,
+     "pass_ns": 0.3
+    },
+    "pw_low fall": {
+     "fail_ns": 0.32,
+     "pass_ns": 0.33
+    },
+    "pw_low rise": {
+     "fail_ns": 0.33,
+     "pass_ns": 0.34
+    },
+    "setup fall": {
+     "fail_ns": 0.18,
+     "pass_ns": 0.19
+    },
+    "setup rise": {
+     "fail_ns": 0.2,
+     "pass_ns": 0.21
+    }
+   },
+   "vdd": 1.8,
+   "worst": {
+    "hold": {
+     "direction": "fall",
+     "pass_ns": -0.09
+    },
+    "pw_high": {
+     "direction": "fall",
+     "pass_ns": 0.31
+    },
+    "pw_low": {
+     "direction": "rise",
+     "pass_ns": 0.34
+    },
+    "setup": {
+     "direction": "rise",
+     "pass_ns": 0.21
+    }
+   }
+  },
+  "ss_125c_1.95v": {
+   "control": {
+    "hold fall": true,
+    "hold rise": true,
+    "pw_high fall": true,
+    "pw_high rise": true,
+    "pw_low fall": true,
+    "pw_low rise": true,
+    "setup fall": true,
+    "setup rise": true
+   },
+   "corner": "ss",
+   "deck_sha256": "94f7159f1786d44282ef9be011da0b165bbd34064013d3050be65bb6c3fca509",
+   "log_sha256": "84fc9136db3c5ff95b49d5edab23d7b2e53dacf88f40b31ed9659b94c52de1c9",
+   "problems": [],
+   "raw_stdout_sha256": "2ab42493211d56776cfd190d16372a88ee990cafe5088e29169cb3919d07f96c",
+   "ref": {
+    "fall": {
+     "clk_q_s": 5.5623e-10,
+     "insertion_s": 2.4456e-10
+    },
+    "rise": {
+     "clk_q_s": 5.3314e-10,
+     "insertion_s": 2.4456e-10
+    }
+   },
+   "temp_c": 125.0,
+   "values": {
+    "hold fall": {
+     "fail_ns": -0.08,
+     "pass_ns": -0.07
+    },
+    "hold rise": {
+     "fail_ns": -0.13,
+     "pass_ns": -0.12
+    },
+    "pw_high fall": {
+     "fail_ns": 0.26,
+     "pass_ns": 0.27
+    },
+    "pw_high rise": {
+     "fail_ns": 0.26,
+     "pass_ns": 0.27
+    },
+    "pw_low fall": {
+     "fail_ns": 0.29,
+     "pass_ns": 0.3
+    },
+    "pw_low rise": {
+     "fail_ns": 0.29,
+     "pass_ns": 0.3
+    },
+    "setup fall": {
+     "fail_ns": 0.16,
+     "pass_ns": 0.17
+    },
+    "setup rise": {
+     "fail_ns": 0.16,
+     "pass_ns": 0.17
+    }
+   },
+   "vdd": 1.95,
+   "worst": {
+    "hold": {
+     "direction": "fall",
+     "pass_ns": -0.07
+    },
+    "pw_high": {
+     "direction": "rise",
+     "pass_ns": 0.27
+    },
+    "pw_low": {
+     "direction": "rise",
+     "pass_ns": 0.3
+    },
+    "setup": {
+     "direction": "rise",
+     "pass_ns": 0.17
+    }
+   }
+  },
+  "ss_25c_1.62v": {
+   "control": {
+    "hold fall": true,
+    "hold rise": true,
+    "pw_high fall": true,
+    "pw_high rise": true,
+    "pw_low fall": true,
+    "pw_low rise": true,
+    "setup fall": true,
+    "setup rise": true
+   },
+   "corner": "ss",
+   "deck_sha256": "4db0d04e3f474df65195ffa5564654ba171abd0c643ee6db53b7bf2757d67f8a",
+   "log_sha256": "7e3f8d0950d7bcc68599afb2f7387a9ceae99647eba0322af7171e2b57f90960",
+   "problems": [],
+   "raw_stdout_sha256": "8f4d9c174a1cfa0b74685b79fb017cbfac77e67b6cd3791c48556f1113a19a26",
+   "ref": {
+    "fall": {
+     "clk_q_s": 7.8184e-10,
+     "insertion_s": 3.2084e-10
+    },
+    "rise": {
+     "clk_q_s": 7.5481e-10,
+     "insertion_s": 3.2084e-10
+    }
+   },
+   "temp_c": 25.0,
+   "values": {
+    "hold fall": {
+     "fail_ns": -0.11,
+     "pass_ns": -0.1
+    },
+    "hold rise": {
+     "fail_ns": -0.17,
+     "pass_ns": -0.16
+    },
+    "pw_high fall": {
+     "fail_ns": 0.34,
+     "pass_ns": 0.35
+    },
+    "pw_high rise": {
+     "fail_ns": 0.33,
+     "pass_ns": 0.34
+    },
+    "pw_low fall": {
+     "fail_ns": 0.43,
+     "pass_ns": 0.44
+    },
+    "pw_low rise": {
+     "fail_ns": 0.45,
+     "pass_ns": 0.46
+    },
+    "setup fall": {
+     "fail_ns": 0.22,
+     "pass_ns": 0.23
+    },
+    "setup rise": {
+     "fail_ns": 0.3,
+     "pass_ns": 0.31
+    }
+   },
+   "vdd": 1.62,
+   "worst": {
+    "hold": {
+     "direction": "fall",
+     "pass_ns": -0.1
+    },
+    "pw_high": {
+     "direction": "fall",
+     "pass_ns": 0.35
+    },
+    "pw_low": {
+     "direction": "rise",
+     "pass_ns": 0.46
+    },
+    "setup": {
+     "direction": "rise",
+     "pass_ns": 0.31
+    }
+   }
+  },
+  "ss_25c_1.80v": {
+   "control": {
+    "hold fall": true,
+    "hold rise": true,
+    "pw_high fall": true,
+    "pw_high rise": true,
+    "pw_low fall": true,
+    "pw_low rise": true,
+    "setup fall": true,
+    "setup rise": true
+   },
+   "corner": "ss",
+   "deck_sha256": "0adf4af45b87ec6d20d8b7640c20157a44d774e4937f5328b1f4ef03dae1e57a",
+   "log_sha256": "bf8c08ed77843be96f12bf83217cc892bf62ec334d46dcca02dec3f129c346a9",
+   "problems": [],
+   "raw_stdout_sha256": "576c668b8e58554e1c2758561ed0e9f83150361f4f789060471b110663a4bf36",
+   "ref": {
+    "fall": {
+     "clk_q_s": 6.2922e-10,
+     "insertion_s": 2.7115e-10
+    },
+    "rise": {
+     "clk_q_s": 6.1264e-10,
+     "insertion_s": 2.7115e-10
+    }
+   },
+   "temp_c": 25.0,
+   "values": {
+    "hold fall": {
+     "fail_ns": -0.08,
+     "pass_ns": -0.07
+    },
+    "hold rise": {
+     "fail_ns": -0.14,
+     "pass_ns": -0.13
+    },
+    "pw_high fall": {
+     "fail_ns": 0.28,
+     "pass_ns": 0.29
+    },
+    "pw_high rise": {
+     "fail_ns": 0.28,
+     "pass_ns": 0.29
+    },
+    "pw_low fall": {
+     "fail_ns": 0.37,
+     "pass_ns": 0.38
+    },
+    "pw_low rise": {
+     "fail_ns": 0.38,
+     "pass_ns": 0.39
+    },
+    "setup fall": {
+     "fail_ns": 0.17,
+     "pass_ns": 0.18
+    },
+    "setup rise": {
+     "fail_ns": 0.19,
+     "pass_ns": 0.2
+    }
+   },
+   "vdd": 1.8,
+   "worst": {
+    "hold": {
+     "direction": "fall",
+     "pass_ns": -0.07
+    },
+    "pw_high": {
+     "direction": "rise",
+     "pass_ns": 0.29
+    },
+    "pw_low": {
+     "direction": "rise",
+     "pass_ns": 0.39
+    },
+    "setup": {
+     "direction": "rise",
+     "pass_ns": 0.2
+    }
+   }
+  },
+  "ss_25c_1.95v": {
+   "control": {
+    "hold fall": true,
+    "hold rise": true,
+    "pw_high fall": true,
+    "pw_high rise": true,
+    "pw_low fall": true,
+    "pw_low rise": true,
+    "setup fall": true,
+    "setup rise": true
+   },
+   "corner": "ss",
+   "deck_sha256": "4d7074cb77aa329c601b7e25413324124161828964ecba5286aab88d951cc18d",
+   "log_sha256": "8aad1b8073bbfd6cac53c99322d939be9a631ea80b62163035a0e1c044ff424e",
+   "problems": [],
+   "raw_stdout_sha256": "69e3b325cc368e65960bae0be120f10dbebe4c5e2b6a44753c9baf85b3c53f27",
+   "ref": {
+    "fall": {
+     "clk_q_s": 5.4338e-10,
+     "insertion_s": 2.4011e-10
+    },
+    "rise": {
+     "clk_q_s": 5.3244e-10,
+     "insertion_s": 2.4011e-10
+    }
+   },
+   "temp_c": 25.0,
+   "values": {
+    "hold fall": {
+     "fail_ns": -0.06,
+     "pass_ns": -0.05
+    },
+    "hold rise": {
+     "fail_ns": -0.12,
+     "pass_ns": -0.11
+    },
+    "pw_high fall": {
+     "fail_ns": 0.24,
+     "pass_ns": 0.25
+    },
+    "pw_high rise": {
+     "fail_ns": 0.24,
+     "pass_ns": 0.25
+    },
+    "pw_low fall": {
+     "fail_ns": 0.33,
+     "pass_ns": 0.34
+    },
+    "pw_low rise": {
+     "fail_ns": 0.33,
+     "pass_ns": 0.34
+    },
+    "setup fall": {
+     "fail_ns": 0.14,
+     "pass_ns": 0.15
+    },
+    "setup rise": {
+     "fail_ns": 0.14,
+     "pass_ns": 0.15
+    }
+   },
+   "vdd": 1.95,
+   "worst": {
+    "hold": {
+     "direction": "fall",
+     "pass_ns": -0.05
+    },
+    "pw_high": {
+     "direction": "rise",
+     "pass_ns": 0.25
+    },
+    "pw_low": {
+     "direction": "rise",
+     "pass_ns": 0.34
+    },
+    "setup": {
+     "direction": "rise",
+     "pass_ns": 0.15
+    }
+   }
+  },
+  "tt_-40c_1.62v": {
+   "control": {
+    "hold fall": true,
+    "hold rise": true,
+    "pw_high fall": true,
+    "pw_high rise": true,
+    "pw_low fall": true,
+    "pw_low rise": true,
+    "setup fall": true,
+    "setup rise": true
+   },
+   "corner": "tt",
+   "deck_sha256": "a3a6857f1823432958cd5b1db82099e028539018b4d877e954f4f7e6ec397200",
+   "log_sha256": "b6a855da2374d47c0e97415063d8cc4b9543ffbd58c8d9bbcad30ba11608ab62",
+   "problems": [],
+   "raw_stdout_sha256": "046926b3e81838062b103e9aef73fda70fb510f8cf20e43de893991ebdc9288a",
+   "ref": {
+    "fall": {
+     "clk_q_s": 5.5785e-10,
+     "insertion_s": 2.5163e-10
+    },
+    "rise": {
+     "clk_q_s": 5.3389e-10,
+     "insertion_s": 2.5163e-10
+    }
+   },
+   "temp_c": -40.0,
+   "values": {
+    "hold fall": {
+     "fail_ns": -0.11,
+     "pass_ns": -0.1
+    },
+    "hold rise": {
+     "fail_ns": -0.17,
+     "pass_ns": -0.16
+    },
+    "pw_high fall": {
+     "fail_ns": 0.27,
+     "pass_ns": 0.28
+    },
+    "pw_high rise": {
+     "fail_ns": 0.27,
+     "pass_ns": 0.28
+    },
+    "pw_low fall": {
+     "fail_ns": 0.38,
+     "pass_ns": 0.39
+    },
+    "pw_low rise": {
+     "fail_ns": 0.39,
+     "pass_ns": 0.4
+    },
+    "setup fall": {
+     "fail_ns": 0.19,
+     "pass_ns": 0.2
+    },
+    "setup rise": {
+     "fail_ns": 0.22,
+     "pass_ns": 0.23
+    }
+   },
+   "vdd": 1.62,
+   "worst": {
+    "hold": {
+     "direction": "fall",
+     "pass_ns": -0.1
+    },
+    "pw_high": {
+     "direction": "rise",
+     "pass_ns": 0.28
+    },
+    "pw_low": {
+     "direction": "rise",
+     "pass_ns": 0.4
+    },
+    "setup": {
+     "direction": "rise",
+     "pass_ns": 0.23
+    }
+   }
+  },
+  "tt_-40c_1.80v": {
+   "control": {
+    "hold fall": true,
+    "hold rise": true,
+    "pw_high fall": true,
+    "pw_high rise": true,
+    "pw_low fall": true,
+    "pw_low rise": true,
+    "setup fall": true,
+    "setup rise": true
+   },
+   "corner": "tt",
+   "deck_sha256": "b5e7cd5a35036540e376cd1b529be4454b0082ce4b75891ccdd0ac9fd4de1b46",
+   "log_sha256": "655ddd9944666a9831291fde0063d4e15735a7893b6932b334c83bfba04c85f5",
+   "problems": [],
+   "raw_stdout_sha256": "8991789facc7d75e987deab3ae3d6d70867384eb3a7cf4472ec79a2d951c37a4",
+   "ref": {
+    "fall": {
+     "clk_q_s": 4.4614e-10,
+     "insertion_s": 2.0856e-10
+    },
+    "rise": {
+     "clk_q_s": 4.3024e-10,
+     "insertion_s": 2.0856e-10
+    }
+   },
+   "temp_c": -40.0,
+   "values": {
+    "hold fall": {
+     "fail_ns": -0.07,
+     "pass_ns": -0.06
+    },
+    "hold rise": {
+     "fail_ns": -0.14,
+     "pass_ns": -0.13
+    },
+    "pw_high fall": {
+     "fail_ns": 0.21,
+     "pass_ns": 0.22
+    },
+    "pw_high rise": {
+     "fail_ns": 0.21,
+     "pass_ns": 0.22
+    },
+    "pw_low fall": {
+     "fail_ns": 0.32,
+     "pass_ns": 0.33
+    },
+    "pw_low rise": {
+     "fail_ns": 0.32,
+     "pass_ns": 0.33
+    },
+    "setup fall": {
+     "fail_ns": 0.15,
+     "pass_ns": 0.16
+    },
+    "setup rise": {
+     "fail_ns": 0.13,
+     "pass_ns": 0.14
+    }
+   },
+   "vdd": 1.8,
+   "worst": {
+    "hold": {
+     "direction": "fall",
+     "pass_ns": -0.06
+    },
+    "pw_high": {
+     "direction": "rise",
+     "pass_ns": 0.22
+    },
+    "pw_low": {
+     "direction": "rise",
+     "pass_ns": 0.33
+    },
+    "setup": {
+     "direction": "fall",
+     "pass_ns": 0.16
+    }
+   }
+  },
+  "tt_-40c_1.95v": {
+   "control": {
+    "hold fall": true,
+    "hold rise": true,
+    "pw_high fall": true,
+    "pw_high rise": true,
+    "pw_low fall": true,
+    "pw_low rise": true,
+    "setup fall": true,
+    "setup rise": true
+   },
+   "corner": "tt",
+   "deck_sha256": "6a01f77f48f93d4aca1cdfd89dc1d1eb01a6fd3f045f46b7c8bbdbe540151633",
+   "log_sha256": "43f4e7aa1aab53956c9ffb025bdc48e4034b2f1114544127e8daea22d8900607",
+   "problems": [],
+   "raw_stdout_sha256": "803c3b031afeb38aac268d9215e946b4d6d8b27cd5ca5fae23f653501deb84b1",
+   "ref": {
+    "fall": {
+     "clk_q_s": 3.8327e-10,
+     "insertion_s": 1.8162e-10
+    },
+    "rise": {
+     "clk_q_s": 3.7162e-10,
+     "insertion_s": 1.8162e-10
+    }
+   },
+   "temp_c": -40.0,
+   "values": {
+    "hold fall": {
+     "fail_ns": -0.05,
+     "pass_ns": -0.04
+    },
+    "hold rise": {
+     "fail_ns": -0.13,
+     "pass_ns": -0.12
+    },
+    "pw_high fall": {
+     "fail_ns": 0.18,
+     "pass_ns": 0.19
+    },
+    "pw_high rise": {
+     "fail_ns": 0.18,
+     "pass_ns": 0.19
+    },
+    "pw_low fall": {
+     "fail_ns": 0.28,
+     "pass_ns": 0.29
+    },
+    "pw_low rise": {
+     "fail_ns": 0.28,
+     "pass_ns": 0.29
+    },
+    "setup fall": {
+     "fail_ns": 0.14,
+     "pass_ns": 0.15
+    },
+    "setup rise": {
+     "fail_ns": 0.09,
+     "pass_ns": 0.1
+    }
+   },
+   "vdd": 1.95,
+   "worst": {
+    "hold": {
+     "direction": "fall",
+     "pass_ns": -0.04
+    },
+    "pw_high": {
+     "direction": "rise",
+     "pass_ns": 0.19
+    },
+    "pw_low": {
+     "direction": "rise",
+     "pass_ns": 0.29
+    },
+    "setup": {
+     "direction": "fall",
+     "pass_ns": 0.15
+    }
+   }
+  },
+  "tt_125c_1.62v": {
+   "control": {
+    "hold fall": true,
+    "hold rise": true,
+    "pw_high fall": true,
+    "pw_high rise": true,
+    "pw_low fall": true,
+    "pw_low rise": true,
+    "setup fall": true,
+    "setup rise": true
+   },
+   "corner": "tt",
+   "deck_sha256": "b518ee6e8de1c33b2614d9e82aa38113e97159913d074d430b6381087d594ae7",
+   "log_sha256": "12e58323d0d51740a211ff7c7e52ead2f617e468255892f448e3c9b0475bf9b4",
+   "problems": [],
+   "raw_stdout_sha256": "08474ceb1d7471be098d085c9bdc99877ec617e0a74304895455970d17a56987",
+   "ref": {
+    "fall": {
+     "clk_q_s": 5.3843e-10,
+     "insertion_s": 2.4553e-10
+    },
+    "rise": {
+     "clk_q_s": 5.1242e-10,
+     "insertion_s": 2.4553e-10
+    }
+   },
+   "temp_c": 125.0,
+   "values": {
+    "hold fall": {
+     "fail_ns": -0.1,
+     "pass_ns": -0.09
+    },
+    "hold rise": {
+     "fail_ns": -0.15,
+     "pass_ns": -0.14
+    },
+    "pw_high fall": {
+     "fail_ns": 0.28,
+     "pass_ns": 0.29
+    },
+    "pw_high rise": {
+     "fail_ns": 0.27,
+     "pass_ns": 0.28
+    },
+    "pw_low fall": {
+     "fail_ns": 0.28,
+     "pass_ns": 0.29
+    },
+    "pw_low rise": {
+     "fail_ns": 0.29,
+     "pass_ns": 0.3
+    },
+    "setup fall": {
+     "fail_ns": 0.17,
+     "pass_ns": 0.18
+    },
+    "setup rise": {
+     "fail_ns": 0.17,
+     "pass_ns": 0.18
+    }
+   },
+   "vdd": 1.62,
+   "worst": {
+    "hold": {
+     "direction": "fall",
+     "pass_ns": -0.09
+    },
+    "pw_high": {
+     "direction": "fall",
+     "pass_ns": 0.29
+    },
+    "pw_low": {
+     "direction": "rise",
+     "pass_ns": 0.3
+    },
+    "setup": {
+     "direction": "rise",
+     "pass_ns": 0.18
+    }
+   }
+  },
+  "tt_125c_1.80v": {
+   "control": {
+    "hold fall": true,
+    "hold rise": true,
+    "pw_high fall": true,
+    "pw_high rise": true,
+    "pw_low fall": true,
+    "pw_low rise": true,
+    "setup fall": true,
+    "setup rise": true
+   },
+   "corner": "tt",
+   "deck_sha256": "09b065df3475b88e5630392ea1e6b9beea9cafc96d7bdf730f3906256cedcee6",
+   "log_sha256": "8335b85a81e754fcc97b7281b8af16676e15d94685d64a4f5fc8fafe8fc31a2b",
+   "problems": [],
+   "raw_stdout_sha256": "1c54a08d2068df5a1675d61d081e9204d0a4aa20c39a1c7f0b903b7107d6f92c",
+   "ref": {
+    "fall": {
+     "clk_q_s": 4.5713e-10,
+     "insertion_s": 2.1356e-10
+    },
+    "rise": {
+     "clk_q_s": 4.3785e-10,
+     "insertion_s": 2.1356e-10
+    }
+   },
+   "temp_c": 125.0,
+   "values": {
+    "hold fall": {
+     "fail_ns": -0.08,
+     "pass_ns": -0.07
+    },
+    "hold rise": {
+     "fail_ns": -0.13,
+     "pass_ns": -0.12
+    },
+    "pw_high fall": {
+     "fail_ns": 0.23,
+     "pass_ns": 0.24
+    },
+    "pw_high rise": {
+     "fail_ns": 0.23,
+     "pass_ns": 0.24
+    },
+    "pw_low fall": {
+     "fail_ns": 0.24,
+     "pass_ns": 0.25
+    },
+    "pw_low rise": {
+     "fail_ns": 0.25,
+     "pass_ns": 0.26
+    },
+    "setup fall": {
+     "fail_ns": 0.15,
+     "pass_ns": 0.16
+    },
+    "setup rise": {
+     "fail_ns": 0.13,
+     "pass_ns": 0.14
+    }
+   },
+   "vdd": 1.8,
+   "worst": {
+    "hold": {
+     "direction": "fall",
+     "pass_ns": -0.07
+    },
+    "pw_high": {
+     "direction": "rise",
+     "pass_ns": 0.24
+    },
+    "pw_low": {
+     "direction": "rise",
+     "pass_ns": 0.26
+    },
+    "setup": {
+     "direction": "fall",
+     "pass_ns": 0.16
+    }
+   }
+  },
+  "tt_125c_1.95v": {
+   "control": {
+    "hold fall": true,
+    "hold rise": true,
+    "pw_high fall": true,
+    "pw_high rise": true,
+    "pw_low fall": true,
+    "pw_low rise": true,
+    "setup fall": true,
+    "setup rise": true
+   },
+   "corner": "tt",
+   "deck_sha256": "73087a5dc0b437bff2da85394ca5824bf5e908fdb69aa78d57f77c1f522bc55d",
+   "log_sha256": "930d9382d0af84d551a180541f94f12f3b84369dd76aab31c7522d5c218fff0f",
+   "problems": [],
+   "raw_stdout_sha256": "08b82fa07d0893e37c615e338fa04c4bf12bbd174e1d831f30da36dcb3db61e5",
+   "ref": {
+    "fall": {
+     "clk_q_s": 4.0882e-10,
+     "insertion_s": 1.9359e-10
+    },
+    "rise": {
+     "clk_q_s": 3.9317e-10,
+     "insertion_s": 1.9359e-10
+    }
+   },
+   "temp_c": 125.0,
+   "values": {
+    "hold fall": {
+     "fail_ns": -0.06,
+     "pass_ns": -0.05
+    },
+    "hold rise": {
+     "fail_ns": -0.12,
+     "pass_ns": -0.11
+    },
+    "pw_high fall": {
+     "fail_ns": 0.21,
+     "pass_ns": 0.22
+    },
+    "pw_high rise": {
+     "fail_ns": 0.2,
+     "pass_ns": 0.21
+    },
+    "pw_low fall": {
+     "fail_ns": 0.22,
+     "pass_ns": 0.23
+    },
+    "pw_low rise": {
+     "fail_ns": 0.23,
+     "pass_ns": 0.24
+    },
+    "setup fall": {
+     "fail_ns": 0.13,
+     "pass_ns": 0.14
+    },
+    "setup rise": {
+     "fail_ns": 0.1,
+     "pass_ns": 0.11
+    }
+   },
+   "vdd": 1.95,
+   "worst": {
+    "hold": {
+     "direction": "fall",
+     "pass_ns": -0.05
+    },
+    "pw_high": {
+     "direction": "fall",
+     "pass_ns": 0.22
+    },
+    "pw_low": {
+     "direction": "rise",
+     "pass_ns": 0.24
+    },
+    "setup": {
+     "direction": "fall",
+     "pass_ns": 0.14
+    }
+   }
+  },
+  "tt_25c_1.62v": {
+   "control": {
+    "hold fall": true,
+    "hold rise": true,
+    "pw_high fall": true,
+    "pw_high rise": true,
+    "pw_low fall": true,
+    "pw_low rise": true,
+    "setup fall": true,
+    "setup rise": true
+   },
+   "corner": "tt",
+   "deck_sha256": "ac8107f3cdab03a8e414c1236593bf063b9f43531aada5b98259368b5e63f38c",
+   "log_sha256": "615e38e600b5c338ddd6dcf3a71db6da1874a6e98844161c2d975df12cd5ff53",
+   "problems": [],
+   "raw_stdout_sha256": "c3cdcf41f4b11864cfac482a6bf08522bef1c6dea29f3d27ef48c12ad41894a6",
+   "ref": {
+    "fall": {
+     "clk_q_s": 5.4592e-10,
+     "insertion_s": 2.4819e-10
+    },
+    "rise": {
+     "clk_q_s": 5.2264e-10,
+     "insertion_s": 2.4818e-10
+    }
+   },
+   "temp_c": 25.0,
+   "values": {
+    "hold fall": {
+     "fail_ns": -0.11,
+     "pass_ns": -0.1
+    },
+    "hold rise": {
+     "fail_ns": -0.16,
+     "pass_ns": -0.15
+    },
+    "pw_high fall": {
+     "fail_ns": 0.27,
+     "pass_ns": 0.28
+    },
+    "pw_high rise": {
+     "fail_ns": 0.27,
+     "pass_ns": 0.28
+    },
+    "pw_low fall": {
+     "fail_ns": 0.34,
+     "pass_ns": 0.35
+    },
+    "pw_low rise": {
+     "fail_ns": 0.35,
+     "pass_ns": 0.36
+    },
+    "setup fall": {
+     "fail_ns": 0.18,
+     "pass_ns": 0.19
+    },
+    "setup rise": {
+     "fail_ns": 0.19,
+     "pass_ns": 0.2
+    }
+   },
+   "vdd": 1.62,
+   "worst": {
+    "hold": {
+     "direction": "fall",
+     "pass_ns": -0.1
+    },
+    "pw_high": {
+     "direction": "rise",
+     "pass_ns": 0.28
+    },
+    "pw_low": {
+     "direction": "rise",
+     "pass_ns": 0.36
+    },
+    "setup": {
+     "direction": "rise",
+     "pass_ns": 0.2
+    }
+   }
+  },
+  "tt_25c_1.80v": {
+   "control": {
+    "hold fall": true,
+    "hold rise": true,
+    "pw_high fall": true,
+    "pw_high rise": true,
+    "pw_low fall": true,
+    "pw_low rise": true,
+    "setup fall": true,
+    "setup rise": true
+   },
+   "corner": "tt",
+   "deck_sha256": "d1beb0782e0c23a7810c38ab53eed9f63c7ed4ff925d43868226ee635d358433",
+   "log_sha256": "fec964fbd7a70187c37cdf9d13cde963bb6516ce2fb0d4a62c3e26e9fbca8a09",
+   "problems": [],
+   "raw_stdout_sha256": "7385a9ced9902b83e170dd3f6db31663fc26e1043077a76b47415b828951a9da",
+   "ref": {
+    "fall": {
+     "clk_q_s": 4.4861e-10,
+     "insertion_s": 2.0963e-10
+    },
+    "rise": {
+     "clk_q_s": 4.3226e-10,
+     "insertion_s": 2.0964e-10
+    }
+   },
+   "temp_c": 25.0,
+   "values": {
+    "hold fall": {
+     "fail_ns": -0.08,
+     "pass_ns": -0.07
+    },
+    "hold rise": {
+     "fail_ns": -0.14,
+     "pass_ns": -0.13
+    },
+    "pw_high fall": {
+     "fail_ns": 0.22,
+     "pass_ns": 0.23
+    },
+    "pw_high rise": {
+     "fail_ns": 0.22,
+     "pass_ns": 0.23
+    },
+    "pw_low fall": {
+     "fail_ns": 0.28,
+     "pass_ns": 0.29
+    },
+    "pw_low rise": {
+     "fail_ns": 0.29,
+     "pass_ns": 0.3
+    },
+    "setup fall": {
+     "fail_ns": 0.15,
+     "pass_ns": 0.16
+    },
+    "setup rise": {
+     "fail_ns": 0.13,
+     "pass_ns": 0.14
+    }
+   },
+   "vdd": 1.8,
+   "worst": {
+    "hold": {
+     "direction": "fall",
+     "pass_ns": -0.07
+    },
+    "pw_high": {
+     "direction": "rise",
+     "pass_ns": 0.23
+    },
+    "pw_low": {
+     "direction": "rise",
+     "pass_ns": 0.3
+    },
+    "setup": {
+     "direction": "fall",
+     "pass_ns": 0.16
+    }
+   }
+  },
+  "tt_25c_1.95v": {
+   "control": {
+    "hold fall": true,
+    "hold rise": true,
+    "pw_high fall": true,
+    "pw_high rise": true,
+    "pw_low fall": true,
+    "pw_low rise": true,
+    "setup fall": true,
+    "setup rise": true
+   },
+   "corner": "tt",
+   "deck_sha256": "62cee3df2f1bd5650a06cd4663ab501dbbcd29e71c52225fa5b714d5ca600cf7",
+   "log_sha256": "be5f74fbbfb80603e7c86925a5c1aef1734b389cc27abf613c91e7bbfbeb7830",
+   "problems": [],
+   "raw_stdout_sha256": "d73f495c85a5b1ad132fa994e603c784f82782b5cda617bbd74e7649f03364bf",
+   "ref": {
+    "fall": {
+     "clk_q_s": 3.9214e-10,
+     "insertion_s": 1.8553e-10
+    },
+    "rise": {
+     "clk_q_s": 3.7955e-10,
+     "insertion_s": 1.8553e-10
+    }
+   },
+   "temp_c": 25.0,
+   "values": {
+    "hold fall": {
+     "fail_ns": -0.06,
+     "pass_ns": -0.05
+    },
+    "hold rise": {
+     "fail_ns": -0.13,
+     "pass_ns": -0.12
+    },
+    "pw_high fall": {
+     "fail_ns": 0.19,
+     "pass_ns": 0.2
+    },
+    "pw_high rise": {
+     "fail_ns": 0.19,
+     "pass_ns": 0.2
+    },
+    "pw_low fall": {
+     "fail_ns": 0.25,
+     "pass_ns": 0.26
+    },
+    "pw_low rise": {
+     "fail_ns": 0.26,
+     "pass_ns": 0.27
+    },
+    "setup fall": {
+     "fail_ns": 0.14,
+     "pass_ns": 0.15
+    },
+    "setup rise": {
+     "fail_ns": 0.1,
+     "pass_ns": 0.11
+    }
+   },
+   "vdd": 1.95,
+   "worst": {
+    "hold": {
+     "direction": "fall",
+     "pass_ns": -0.05
+    },
+    "pw_high": {
+     "direction": "rise",
+     "pass_ns": 0.2
+    },
+    "pw_low": {
+     "direction": "rise",
+     "pass_ns": 0.27
+    },
+    "setup": {
+     "direction": "fall",
+     "pass_ns": 0.15
+    }
+   }
+  }
+ },
+ "python": "3.12.3",
+ "record_id": "20261229-050441-9edc419",
+ "summary": {
+  "negative_controls_expected": 360,
+  "negative_controls_held": 360,
+  "open_points": 0,
+  "points": 45,
+  "target_misses": 0
+ }
+}

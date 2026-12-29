@@ -1,0 +1,10 @@
+# Symbol search path for this design tree. PDK_ROOT must point at the install
+# that holds sky130A (the pinned revision is in sim/toolchain.json).
+if {[info exists env(PDK_ROOT)] && $env(PDK_ROOT) ne {}} {
+  set PDK_ROOT $env(PDK_ROOT)
+} else {
+  set PDK_ROOT $env(HOME)/.ciel
+}
+set XSCHEM_LIBRARY_PATH ${XSCHEM_SHAREDIR}/xschem_library
+append XSCHEM_LIBRARY_PATH :$PDK_ROOT/sky130A/libs.tech/xschem
+append XSCHEM_LIBRARY_PATH :[file dirname [file normalize [info script]]]

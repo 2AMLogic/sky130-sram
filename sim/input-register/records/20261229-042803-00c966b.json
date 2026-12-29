@@ -1,0 +1,1364 @@
+{
+ "batch": {
+  "instance_type": "c6i.4xlarge",
+  "job_id": "klt-sim-8be60b0ee981",
+  "runner_klt_version": "0.10.0",
+  "worker_environment": {
+   "capture": "ok",
+   "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+   "diagnostics": [],
+   "image_manifest": null,
+   "model_inputs": null,
+   "model_inputs_closure": null,
+   "ngspice_init": null,
+   "omp_num_threads": null,
+   "pdk": {
+    "install": null,
+    "models_staged": false,
+    "root": "/opt/pdk",
+    "stamp_scheme": "sources-sha256",
+    "stamp_scope": "executed",
+    "stamp_sha256": "4ca10280ae9f293aa1ff69f0060a52e0026929111bda881503717469b429ce67",
+    "stamp_text": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+    "store_layout": "flat",
+    "variant": "sky130A"
+   },
+   "pdk_stamp_comparison": {
+    "required": true,
+    "status": "match"
+   },
+   "simulator": {
+    "binary_sha256": "b53a1e335ff21d2f323fcc433dc74e6d3f28f8e1004ed3525c8511c3cf784c9e",
+    "binary_source": "PATH",
+    "requested_binary": "ngspice",
+    "selected_path": "/usr/local/bin/ngspice",
+    "version_banner": "******\n** ngspice-47 : Circuit level simulation program\n** Compiled with KLU Direct Linear Solver\n** The U. C. Berkeley CAD Group\n** Copyright 1985-1994, Regents of the University of California.\n** Copyright 2001-2026, The ngspice team.\n** Please get your ngspice manual from https://ngspice.sourceforge.io/docs.html\n** Please file your bug-reports at http://ngspice.sourceforge.net/bugrep.html\n** Creation Date: Mon Dec  7 11:16:27 UTC 2026\n******\n",
+    "version_probe": "ok"
+   },
+   "threads_per_worker": null
+  }
+ },
+ "conditions": {
+  "clk_q_limit": 1.1,
+  "clock_replicas": 45,
+  "grid_ns": 0.01,
+  "q_load_fF": 27.56,
+  "rail_band": 0.1,
+  "ramp_ns": 0.47,
+  "tran_step_ps": 2
+ },
+ "git": {
+  "branch": "feature/issue-34",
+  "commit": "00c966b2c775694b70a86cf67911a79298854a60",
+  "dirty": false,
+  "short": "00c966b"
+ },
+ "inputs_sha256": {
+  "design/clock_buffer.sch": "b19284b990d795b136a00846daf3d4fd1e3fc0ab40eeb7de1019a3ae63ca913b",
+  "design/input_path.sch": "05943151717b4680ad7ee46c4a56f7d31d583b1ec16a5ca1283721eb10325bba",
+  "design/input_register.sch": "b15487ff9f69ca19db4c60c660ca36a891eaf2a0573a2283ffc403aae9be50e2",
+  "design/netlist/input_path.spice": "6481653494bb2f7224cc63f39daa3aabdc7e9fa5fc7481a08d0579457e938ee2",
+  "sim/input-register/testbench/bench.py": "b4e83e0eaffea2bed8eceb2932fb00ebae67a093b30bf0bb7e9acedf3a6aec5f",
+  "sim/input-register/testbench/record.py": "906f4062eb207a6428c373c7bd156420ecd6c23c3c722fcc29511c7923aca1d8",
+  "sim/input-register/testbench/run.py": "e34751041e0f814ccaf04038812a0461629e11a878e967228db06da48cb150d8"
+ },
+ "klt_client": "0.10.15.dev615+ga14b44f11295",
+ "ngspice": null,
+ "pdk": {
+  "variant": "sky130A",
+  "version": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7"
+ },
+ "points": {
+  "ff_-40c_1.62v": {
+   "control": {},
+   "corner": "ff",
+   "deck_sha256": "cdb25c132c03cac8b8c4ba7cf35ee5ca0ffc8ea8919c394fb3e26259a3b204c2",
+   "log_sha256": "5d11ce1117d21c6f2484b425ba74a67f11a59f4b2a5070501e2ae23a5807a826",
+   "problems": [
+    "simulator unit status timeout: ['ngspice did not complete within 1500s, killed -- partial streams preserved']",
+    "deck did not reach DONE",
+    "setup rise: no bracket",
+    "setup fall: no bracket",
+    "hold rise: no bracket",
+    "hold fall: no bracket",
+    "pw_high rise: no bracket",
+    "pw_high fall: no bracket",
+    "pw_low rise: no bracket",
+    "pw_low fall: no bracket"
+   ],
+   "raw_stdout_sha256": "f12d27f990e9968a06c26b679e9d26b29a5e2ba31d4c5a6b14c48fc55dcfc6bb",
+   "ref": {
+    "fall": {
+     "clk_q_s": 3.9476e-10,
+     "insertion_s": 1.9278e-10
+    },
+    "rise": {
+     "clk_q_s": 3.7851e-10,
+     "insertion_s": 1.9278e-10
+    }
+   },
+   "temp_c": -40.0,
+   "values": {},
+   "vdd": 1.62,
+   "worst": {}
+  },
+  "ff_-40c_1.80v": {
+   "control": {},
+   "corner": "ff",
+   "deck_sha256": "5a517e20389f68965650d6350f3ac1d09bf2b994cd939083e4b4d904b93c2cba",
+   "log_sha256": "34326aef73f3845a01a74aa2b96a8882566908642dcb0b2e03aee38c8cecc2aa",
+   "problems": [
+    "simulator unit status timeout: ['ngspice did not complete within 1500s, killed -- partial streams preserved']",
+    "deck did not reach DONE",
+    "setup rise: no bracket",
+    "setup fall: no bracket",
+    "hold rise: no bracket",
+    "hold fall: no bracket",
+    "pw_high rise: no bracket",
+    "pw_high fall: no bracket",
+    "pw_low rise: no bracket",
+    "pw_low fall: no bracket"
+   ],
+   "raw_stdout_sha256": "b45ee3067b594f7cb6923aaadb1de9a44d52019aa36d8eb7dba02a0ff49bf732",
+   "ref": {
+    "fall": {
+     "clk_q_s": 3.231e-10,
+     "insertion_s": 1.5882e-10
+    },
+    "rise": {
+     "clk_q_s": 3.1097e-10,
+     "insertion_s": 1.5882e-10
+    }
+   },
+   "temp_c": -40.0,
+   "values": {},
+   "vdd": 1.8,
+   "worst": {}
+  },
+  "ff_-40c_1.95v": {
+   "control": {},
+   "corner": "ff",
+   "deck_sha256": "930c406c406a738767fc62be24f3b7e1f7c35360a2d55f0de0f9238465f0c1a1",
+   "log_sha256": "2fa43dbab7aa4b26da21ff6632e0c7f64ca0c824b67c5582f2cf1cc94d24fa7c",
+   "problems": [
+    "simulator unit status timeout: ['ngspice did not complete within 1500s, killed -- partial streams preserved']",
+    "deck did not reach DONE",
+    "setup rise: no bracket",
+    "setup fall: no bracket",
+    "hold rise: no bracket",
+    "hold fall: no bracket",
+    "pw_high rise: no bracket",
+    "pw_high fall: no bracket",
+    "pw_low rise: no bracket",
+    "pw_low fall: no bracket"
+   ],
+   "raw_stdout_sha256": "84b85be463644841e4bafdf437d6e6ae6990af344543a243a1547b4b630727fe",
+   "ref": {
+    "fall": {
+     "clk_q_s": 2.8229e-10,
+     "insertion_s": 1.3782e-10
+    },
+    "rise": {
+     "clk_q_s": 2.7177e-10,
+     "insertion_s": 1.3783e-10
+    }
+   },
+   "temp_c": -40.0,
+   "values": {},
+   "vdd": 1.95,
+   "worst": {}
+  },
+  "ff_125c_1.62v": {
+   "control": {},
+   "corner": "ff",
+   "deck_sha256": "e4f6e0e851da952c50970700236fa7979ac9d01bf9b70d21bda0eca261a49093",
+   "log_sha256": "b2baf0b02bb7c9a21dcdea1089a73b6d4f871ce7dccd170f09f57bf23a957248",
+   "problems": [
+    "simulator unit status timeout: ['ngspice did not complete within 1500s, killed -- partial streams preserved']",
+    "deck did not reach DONE",
+    "setup rise: no bracket",
+    "setup fall: no bracket",
+    "hold rise: no bracket",
+    "hold fall: no bracket",
+    "pw_high rise: no bracket",
+    "pw_high fall: no bracket",
+    "pw_low rise: no bracket",
+    "pw_low fall: no bracket"
+   ],
+   "raw_stdout_sha256": "494993affb3c97670c6538780fecccda6a7863494c95b17a9ae5ab8a87b7fc62",
+   "ref": {
+    "fall": {
+     "clk_q_s": 4.055e-10,
+     "insertion_s": 1.9616e-10
+    },
+    "rise": {
+     "clk_q_s": 3.9094e-10,
+     "insertion_s": 1.9616e-10
+    }
+   },
+   "temp_c": 125.0,
+   "values": {},
+   "vdd": 1.62,
+   "worst": {}
+  },
+  "ff_125c_1.80v": {
+   "control": {},
+   "corner": "ff",
+   "deck_sha256": "32e5bc4ce3b223647e42a9ee8f3aac7c4495e49d66558d503e29b09057a04c4d",
+   "log_sha256": null,
+   "problems": [
+    "simulator unit status error: [\"batch job klt-sim-8be60b0ee981 finished 'timeout' (job exceeded 3600s; job command exited 124) [output recovery: stderr.log holds no klt error envelope -- see harness.log under the job's S3 prefix]\"]",
+    "deck did not reach DONE",
+    "no reference clock-to-Q for rise",
+    "no reference clock-to-Q for fall",
+    "setup rise: no bracket",
+    "setup fall: no bracket",
+    "hold rise: no bracket",
+    "hold fall: no bracket",
+    "pw_high rise: no bracket",
+    "pw_high fall: no bracket",
+    "pw_low rise: no bracket",
+    "pw_low fall: no bracket"
+   ],
+   "raw_stdout_sha256": null,
+   "ref": {},
+   "temp_c": 125.0,
+   "values": {},
+   "vdd": 1.8,
+   "worst": {}
+  },
+  "ff_125c_1.95v": {
+   "control": {},
+   "corner": "ff",
+   "deck_sha256": "63d80a2e892d55ccc3f36200e260debc47ee296a46ac39fd1b084f0e9445ea6e",
+   "log_sha256": null,
+   "problems": [
+    "simulator unit status error: [\"batch job klt-sim-8be60b0ee981 finished 'timeout' (job exceeded 3600s; job command exited 124) [output recovery: stderr.log holds no klt error envelope -- see harness.log under the job's S3 prefix]\"]",
+    "deck did not reach DONE",
+    "no reference clock-to-Q for rise",
+    "no reference clock-to-Q for fall",
+    "setup rise: no bracket",
+    "setup fall: no bracket",
+    "hold rise: no bracket",
+    "hold fall: no bracket",
+    "pw_high rise: no bracket",
+    "pw_high fall: no bracket",
+    "pw_low rise: no bracket",
+    "pw_low fall: no bracket"
+   ],
+   "raw_stdout_sha256": null,
+   "ref": {},
+   "temp_c": 125.0,
+   "values": {},
+   "vdd": 1.95,
+   "worst": {}
+  },
+  "ff_25c_1.62v": {
+   "control": {},
+   "corner": "ff",
+   "deck_sha256": "5818011a3d9d822e26c6f4c2c21e484527682b76ee22688da923219eb50c84a3",
+   "log_sha256": "9070accd9441d2ce2f62991a97c88bfc3c85cd95e2a05aebbad56d57b6514348",
+   "problems": [
+    "simulator unit status timeout: ['ngspice did not complete within 1500s, killed -- partial streams preserved']",
+    "deck did not reach DONE",
+    "setup rise: no bracket",
+    "setup fall: no bracket",
+    "hold rise: no bracket",
+    "hold fall: no bracket",
+    "pw_high rise: no bracket",
+    "pw_high fall: no bracket",
+    "pw_low rise: no bracket",
+    "pw_low fall: no bracket"
+   ],
+   "raw_stdout_sha256": "4bac7bcc53966586d4c18b745961cd03c0f3d5d2cf399742af185983ce622b03",
+   "ref": {
+    "fall": {
+     "clk_q_s": 3.9515e-10,
+     "insertion_s": 1.9241e-10
+    },
+    "rise": {
+     "clk_q_s": 3.7931e-10,
+     "insertion_s": 1.9241e-10
+    }
+   },
+   "temp_c": 25.0,
+   "values": {},
+   "vdd": 1.62,
+   "worst": {}
+  },
+  "ff_25c_1.80v": {
+   "control": {},
+   "corner": "ff",
+   "deck_sha256": "e8e0851321a404b2c8b74d54c9c83af432b26af41a00737ca883aa39f3052733",
+   "log_sha256": "8733df5cebba9500f0303237b874116a369658fe26f4d111947175c8e1bd83f3",
+   "problems": [
+    "simulator unit status timeout: ['ngspice did not complete within 1500s, killed -- partial streams preserved']",
+    "deck did not reach DONE",
+    "setup rise: no bracket",
+    "setup fall: no bracket",
+    "hold rise: no bracket",
+    "hold fall: no bracket",
+    "pw_high rise: no bracket",
+    "pw_high fall: no bracket",
+    "pw_low rise: no bracket",
+    "pw_low fall: no bracket"
+   ],
+   "raw_stdout_sha256": "30f26ce390fdd55ea21a23215596abcc58dbcd317ec26e9ea1065b0a31048c48",
+   "ref": {
+    "fall": {
+     "clk_q_s": 3.3127e-10,
+     "insertion_s": 1.6264e-10
+    },
+    "rise": {
+     "clk_q_s": 3.1876e-10,
+     "insertion_s": 1.6265e-10
+    }
+   },
+   "temp_c": 25.0,
+   "values": {},
+   "vdd": 1.8,
+   "worst": {}
+  },
+  "ff_25c_1.95v": {
+   "control": {},
+   "corner": "ff",
+   "deck_sha256": "4084a720c29a9356855c4109f8d274b361949899e4fc4f7400033ec23d133592",
+   "log_sha256": "bc1f54718df911c8c3956823b1cd739ba61e0a3dffa999672f0e8322224d4a31",
+   "problems": [
+    "simulator unit status timeout: ['ngspice did not complete within 1500s, killed -- partial streams preserved']",
+    "deck did not reach DONE",
+    "setup rise: no bracket",
+    "setup fall: no bracket",
+    "hold rise: no bracket",
+    "hold fall: no bracket",
+    "pw_high rise: no bracket",
+    "pw_high fall: no bracket",
+    "pw_low rise: no bracket",
+    "pw_low fall: no bracket"
+   ],
+   "raw_stdout_sha256": "dece15484b0f9754a063d7a50f094557b935df67ebecff1f61c1a6ea0290178d",
+   "ref": {
+    "fall": {
+     "clk_q_s": 2.9473e-10,
+     "insertion_s": 1.4468e-10
+    },
+    "rise": {
+     "clk_q_s": 2.8373e-10,
+     "insertion_s": 1.4468e-10
+    }
+   },
+   "temp_c": 25.0,
+   "values": {},
+   "vdd": 1.95,
+   "worst": {}
+  },
+  "fs_-40c_1.62v": {
+   "control": {},
+   "corner": "fs",
+   "deck_sha256": "5131df38a470450649f7cb32fb429cf0cfe74ae5c05d0126035643856ab25784",
+   "log_sha256": null,
+   "problems": [
+    "simulator unit status error: [\"batch job klt-sim-8be60b0ee981 finished 'timeout' (job exceeded 3600s; job command exited 124) [output recovery: stderr.log holds no klt error envelope -- see harness.log under the job's S3 prefix]\"]",
+    "deck did not reach DONE",
+    "no reference clock-to-Q for rise",
+    "no reference clock-to-Q for fall",
+    "setup rise: no bracket",
+    "setup fall: no bracket",
+    "hold rise: no bracket",
+    "hold fall: no bracket",
+    "pw_high rise: no bracket",
+    "pw_high fall: no bracket",
+    "pw_low rise: no bracket",
+    "pw_low fall: no bracket"
+   ],
+   "raw_stdout_sha256": null,
+   "ref": {},
+   "temp_c": -40.0,
+   "values": {},
+   "vdd": 1.62,
+   "worst": {}
+  },
+  "fs_-40c_1.80v": {
+   "control": {},
+   "corner": "fs",
+   "deck_sha256": "095aa1b150085917f8d96f737f6c11702ac1d92c7571e45c4b7524ac811fef47",
+   "log_sha256": null,
+   "problems": [
+    "simulator unit status error: [\"batch job klt-sim-8be60b0ee981 finished 'timeout' (job exceeded 3600s; job command exited 124) [output recovery: stderr.log holds no klt error envelope -- see harness.log under the job's S3 prefix]\"]",
+    "deck did not reach DONE",
+    "no reference clock-to-Q for rise",
+    "no reference clock-to-Q for fall",
+    "setup rise: no bracket",
+    "setup fall: no bracket",
+    "hold rise: no bracket",
+    "hold fall: no bracket",
+    "pw_high rise: no bracket",
+    "pw_high fall: no bracket",
+    "pw_low rise: no bracket",
+    "pw_low fall: no bracket"
+   ],
+   "raw_stdout_sha256": null,
+   "ref": {},
+   "temp_c": -40.0,
+   "values": {},
+   "vdd": 1.8,
+   "worst": {}
+  },
+  "fs_-40c_1.95v": {
+   "control": {},
+   "corner": "fs",
+   "deck_sha256": "8563ab44f4dcd0f316ce2d945ffd1b8cbed563ab2d69eeaebe56cb4ad8c73584",
+   "log_sha256": null,
+   "problems": [
+    "simulator unit status error: [\"batch job klt-sim-8be60b0ee981 finished 'timeout' (job exceeded 3600s; job command exited 124) [output recovery: stderr.log holds no klt error envelope -- see harness.log under the job's S3 prefix]\"]",
+    "deck did not reach DONE",
+    "no reference clock-to-Q for rise",
+    "no reference clock-to-Q for fall",
+    "setup rise: no bracket",
+    "setup fall: no bracket",
+    "hold rise: no bracket",
+    "hold fall: no bracket",
+    "pw_high rise: no bracket",
+    "pw_high fall: no bracket",
+    "pw_low rise: no bracket",
+    "pw_low fall: no bracket"
+   ],
+   "raw_stdout_sha256": null,
+   "ref": {},
+   "temp_c": -40.0,
+   "values": {},
+   "vdd": 1.95,
+   "worst": {}
+  },
+  "fs_125c_1.62v": {
+   "control": {},
+   "corner": "fs",
+   "deck_sha256": "515a09b06f08123ac02f38a33578082832ad3694824b4c52d1d9458dafa34214",
+   "log_sha256": null,
+   "problems": [
+    "simulator unit status error: [\"batch job klt-sim-8be60b0ee981 finished 'timeout' (job exceeded 3600s; job command exited 124) [output recovery: stderr.log holds no klt error envelope -- see harness.log under the job's S3 prefix]\"]",
+    "deck did not reach DONE",
+    "no reference clock-to-Q for rise",
+    "no reference clock-to-Q for fall",
+    "setup rise: no bracket",
+    "setup fall: no bracket",
+    "hold rise: no bracket",
+    "hold fall: no bracket",
+    "pw_high rise: no bracket",
+    "pw_high fall: no bracket",
+    "pw_low rise: no bracket",
+    "pw_low fall: no bracket"
+   ],
+   "raw_stdout_sha256": null,
+   "ref": {},
+   "temp_c": 125.0,
+   "values": {},
+   "vdd": 1.62,
+   "worst": {}
+  },
+  "fs_125c_1.80v": {
+   "control": {},
+   "corner": "fs",
+   "deck_sha256": "a30761718d6ac9d45b65f4f79c1d3d3c0a25dbff31c9ad44ff28db3775850693",
+   "log_sha256": null,
+   "problems": [
+    "simulator unit status error: [\"batch job klt-sim-8be60b0ee981 finished 'timeout' (job exceeded 3600s; job command exited 124) [output recovery: stderr.log holds no klt error envelope -- see harness.log under the job's S3 prefix]\"]",
+    "deck did not reach DONE",
+    "no reference clock-to-Q for rise",
+    "no reference clock-to-Q for fall",
+    "setup rise: no bracket",
+    "setup fall: no bracket",
+    "hold rise: no bracket",
+    "hold fall: no bracket",
+    "pw_high rise: no bracket",
+    "pw_high fall: no bracket",
+    "pw_low rise: no bracket",
+    "pw_low fall: no bracket"
+   ],
+   "raw_stdout_sha256": null,
+   "ref": {},
+   "temp_c": 125.0,
+   "values": {},
+   "vdd": 1.8,
+   "worst": {}
+  },
+  "fs_125c_1.95v": {
+   "control": {},
+   "corner": "fs",
+   "deck_sha256": "db60c624af0f4f40d60fd79d94f1c3806d767c355811a5ae9d6b56ba300418f9",
+   "log_sha256": null,
+   "problems": [
+    "simulator unit status error: [\"batch job klt-sim-8be60b0ee981 finished 'timeout' (job exceeded 3600s; job command exited 124) [output recovery: stderr.log holds no klt error envelope -- see harness.log under the job's S3 prefix]\"]",
+    "deck did not reach DONE",
+    "no reference clock-to-Q for rise",
+    "no reference clock-to-Q for fall",
+    "setup rise: no bracket",
+    "setup fall: no bracket",
+    "hold rise: no bracket",
+    "hold fall: no bracket",
+    "pw_high rise: no bracket",
+    "pw_high fall: no bracket",
+    "pw_low rise: no bracket",
+    "pw_low fall: no bracket"
+   ],
+   "raw_stdout_sha256": null,
+   "ref": {},
+   "temp_c": 125.0,
+   "values": {},
+   "vdd": 1.95,
+   "worst": {}
+  },
+  "fs_25c_1.62v": {
+   "control": {},
+   "corner": "fs",
+   "deck_sha256": "f038de1b82da394f20d7aa513aa08ff1fa62230ae689d1202a23df98d5e66e5e",
+   "log_sha256": null,
+   "problems": [
+    "simulator unit status error: [\"batch job klt-sim-8be60b0ee981 finished 'timeout' (job exceeded 3600s; job command exited 124) [output recovery: stderr.log holds no klt error envelope -- see harness.log under the job's S3 prefix]\"]",
+    "deck did not reach DONE",
+    "no reference clock-to-Q for rise",
+    "no reference clock-to-Q for fall",
+    "setup rise: no bracket",
+    "setup fall: no bracket",
+    "hold rise: no bracket",
+    "hold fall: no bracket",
+    "pw_high rise: no bracket",
+    "pw_high fall: no bracket",
+    "pw_low rise: no bracket",
+    "pw_low fall: no bracket"
+   ],
+   "raw_stdout_sha256": null,
+   "ref": {},
+   "temp_c": 25.0,
+   "values": {},
+   "vdd": 1.62,
+   "worst": {}
+  },
+  "fs_25c_1.80v": {
+   "control": {},
+   "corner": "fs",
+   "deck_sha256": "f9e6df80fdf88521c4c1d2bf15ecb6c0133d58099af82eb207e7792c01d66b46",
+   "log_sha256": null,
+   "problems": [
+    "simulator unit status error: [\"batch job klt-sim-8be60b0ee981 finished 'timeout' (job exceeded 3600s; job command exited 124) [output recovery: stderr.log holds no klt error envelope -- see harness.log under the job's S3 prefix]\"]",
+    "deck did not reach DONE",
+    "no reference clock-to-Q for rise",
+    "no reference clock-to-Q for fall",
+    "setup rise: no bracket",
+    "setup fall: no bracket",
+    "hold rise: no bracket",
+    "hold fall: no bracket",
+    "pw_high rise: no bracket",
+    "pw_high fall: no bracket",
+    "pw_low rise: no bracket",
+    "pw_low fall: no bracket"
+   ],
+   "raw_stdout_sha256": null,
+   "ref": {},
+   "temp_c": 25.0,
+   "values": {},
+   "vdd": 1.8,
+   "worst": {}
+  },
+  "fs_25c_1.95v": {
+   "control": {},
+   "corner": "fs",
+   "deck_sha256": "56d4a061eb5b6424f1df787f44c6ffe86c2ea15a29b72f863085737bc58dbbf2",
+   "log_sha256": null,
+   "problems": [
+    "simulator unit status error: [\"batch job klt-sim-8be60b0ee981 finished 'timeout' (job exceeded 3600s; job command exited 124) [output recovery: stderr.log holds no klt error envelope -- see harness.log under the job's S3 prefix]\"]",
+    "deck did not reach DONE",
+    "no reference clock-to-Q for rise",
+    "no reference clock-to-Q for fall",
+    "setup rise: no bracket",
+    "setup fall: no bracket",
+    "hold rise: no bracket",
+    "hold fall: no bracket",
+    "pw_high rise: no bracket",
+    "pw_high fall: no bracket",
+    "pw_low rise: no bracket",
+    "pw_low fall: no bracket"
+   ],
+   "raw_stdout_sha256": null,
+   "ref": {},
+   "temp_c": 25.0,
+   "values": {},
+   "vdd": 1.95,
+   "worst": {}
+  },
+  "sf_-40c_1.62v": {
+   "control": {},
+   "corner": "sf",
+   "deck_sha256": "25878189fae6817d859d57f4ac3fef178dd3a4212d33825b9d3b39fd72591559",
+   "log_sha256": null,
+   "problems": [
+    "simulator unit status error: [\"batch job klt-sim-8be60b0ee981 finished 'timeout' (job exceeded 3600s; job command exited 124) [output recovery: stderr.log holds no klt error envelope -- see harness.log under the job's S3 prefix]\"]",
+    "deck did not reach DONE",
+    "no reference clock-to-Q for rise",
+    "no reference clock-to-Q for fall",
+    "setup rise: no bracket",
+    "setup fall: no bracket",
+    "hold rise: no bracket",
+    "hold fall: no bracket",
+    "pw_high rise: no bracket",
+    "pw_high fall: no bracket",
+    "pw_low rise: no bracket",
+    "pw_low fall: no bracket"
+   ],
+   "raw_stdout_sha256": null,
+   "ref": {},
+   "temp_c": -40.0,
+   "values": {},
+   "vdd": 1.62,
+   "worst": {}
+  },
+  "sf_-40c_1.80v": {
+   "control": {},
+   "corner": "sf",
+   "deck_sha256": "8221bc23d5f1f6d36b48f0852f15eb7d1acc8fb5d1881b764b83afdb5d902821",
+   "log_sha256": null,
+   "problems": [
+    "simulator unit status error: [\"batch job klt-sim-8be60b0ee981 finished 'timeout' (job exceeded 3600s; job command exited 124) [output recovery: stderr.log holds no klt error envelope -- see harness.log under the job's S3 prefix]\"]",
+    "deck did not reach DONE",
+    "no reference clock-to-Q for rise",
+    "no reference clock-to-Q for fall",
+    "setup rise: no bracket",
+    "setup fall: no bracket",
+    "hold rise: no bracket",
+    "hold fall: no bracket",
+    "pw_high rise: no bracket",
+    "pw_high fall: no bracket",
+    "pw_low rise: no bracket",
+    "pw_low fall: no bracket"
+   ],
+   "raw_stdout_sha256": null,
+   "ref": {},
+   "temp_c": -40.0,
+   "values": {},
+   "vdd": 1.8,
+   "worst": {}
+  },
+  "sf_-40c_1.95v": {
+   "control": {},
+   "corner": "sf",
+   "deck_sha256": "aa3ad0ebe63e469141e15e92b6fd1d8aa20cb6ef8d6ecee0893c7f92b984f74d",
+   "log_sha256": null,
+   "problems": [
+    "simulator unit status error: [\"batch job klt-sim-8be60b0ee981 finished 'timeout' (job exceeded 3600s; job command exited 124) [output recovery: stderr.log holds no klt error envelope -- see harness.log under the job's S3 prefix]\"]",
+    "deck did not reach DONE",
+    "no reference clock-to-Q for rise",
+    "no reference clock-to-Q for fall",
+    "setup rise: no bracket",
+    "setup fall: no bracket",
+    "hold rise: no bracket",
+    "hold fall: no bracket",
+    "pw_high rise: no bracket",
+    "pw_high fall: no bracket",
+    "pw_low rise: no bracket",
+    "pw_low fall: no bracket"
+   ],
+   "raw_stdout_sha256": null,
+   "ref": {},
+   "temp_c": -40.0,
+   "values": {},
+   "vdd": 1.95,
+   "worst": {}
+  },
+  "sf_125c_1.62v": {
+   "control": {},
+   "corner": "sf",
+   "deck_sha256": "7baccd361958fe7e900011a775db78ed58a417a7a1d3c6672e5ec1c390d95d2c",
+   "log_sha256": null,
+   "problems": [
+    "simulator unit status error: [\"batch job klt-sim-8be60b0ee981 finished 'timeout' (job exceeded 3600s; job command exited 124) [output recovery: stderr.log holds no klt error envelope -- see harness.log under the job's S3 prefix]\"]",
+    "deck did not reach DONE",
+    "no reference clock-to-Q for rise",
+    "no reference clock-to-Q for fall",
+    "setup rise: no bracket",
+    "setup fall: no bracket",
+    "hold rise: no bracket",
+    "hold fall: no bracket",
+    "pw_high rise: no bracket",
+    "pw_high fall: no bracket",
+    "pw_low rise: no bracket",
+    "pw_low fall: no bracket"
+   ],
+   "raw_stdout_sha256": null,
+   "ref": {},
+   "temp_c": 125.0,
+   "values": {},
+   "vdd": 1.62,
+   "worst": {}
+  },
+  "sf_125c_1.80v": {
+   "control": {},
+   "corner": "sf",
+   "deck_sha256": "ab8c7f77f9d1f199a9265a20d26be013b48fa9003655fc0abb02729d370a031b",
+   "log_sha256": null,
+   "problems": [
+    "simulator unit status error: [\"batch job klt-sim-8be60b0ee981 finished 'timeout' (job exceeded 3600s; job command exited 124) [output recovery: stderr.log holds no klt error envelope -- see harness.log under the job's S3 prefix]\"]",
+    "deck did not reach DONE",
+    "no reference clock-to-Q for rise",
+    "no reference clock-to-Q for fall",
+    "setup rise: no bracket",
+    "setup fall: no bracket",
+    "hold rise: no bracket",
+    "hold fall: no bracket",
+    "pw_high rise: no bracket",
+    "pw_high fall: no bracket",
+    "pw_low rise: no bracket",
+    "pw_low fall: no bracket"
+   ],
+   "raw_stdout_sha256": null,
+   "ref": {},
+   "temp_c": 125.0,
+   "values": {},
+   "vdd": 1.8,
+   "worst": {}
+  },
+  "sf_125c_1.95v": {
+   "control": {},
+   "corner": "sf",
+   "deck_sha256": "75add77fbf8139f4b375bace0cd7349b77e74fa904016d2715451a51c6b4e584",
+   "log_sha256": null,
+   "problems": [
+    "simulator unit status error: [\"batch job klt-sim-8be60b0ee981 finished 'timeout' (job exceeded 3600s; job command exited 124) [output recovery: stderr.log holds no klt error envelope -- see harness.log under the job's S3 prefix]\"]",
+    "deck did not reach DONE",
+    "no reference clock-to-Q for rise",
+    "no reference clock-to-Q for fall",
+    "setup rise: no bracket",
+    "setup fall: no bracket",
+    "hold rise: no bracket",
+    "hold fall: no bracket",
+    "pw_high rise: no bracket",
+    "pw_high fall: no bracket",
+    "pw_low rise: no bracket",
+    "pw_low fall: no bracket"
+   ],
+   "raw_stdout_sha256": null,
+   "ref": {},
+   "temp_c": 125.0,
+   "values": {},
+   "vdd": 1.95,
+   "worst": {}
+  },
+  "sf_25c_1.62v": {
+   "control": {},
+   "corner": "sf",
+   "deck_sha256": "9f616a6dc823a48544701d36c67bc0cc049285baef6a529180c9f2257ee8445e",
+   "log_sha256": null,
+   "problems": [
+    "simulator unit status error: [\"batch job klt-sim-8be60b0ee981 finished 'timeout' (job exceeded 3600s; job command exited 124) [output recovery: stderr.log holds no klt error envelope -- see harness.log under the job's S3 prefix]\"]",
+    "deck did not reach DONE",
+    "no reference clock-to-Q for rise",
+    "no reference clock-to-Q for fall",
+    "setup rise: no bracket",
+    "setup fall: no bracket",
+    "hold rise: no bracket",
+    "hold fall: no bracket",
+    "pw_high rise: no bracket",
+    "pw_high fall: no bracket",
+    "pw_low rise: no bracket",
+    "pw_low fall: no bracket"
+   ],
+   "raw_stdout_sha256": null,
+   "ref": {},
+   "temp_c": 25.0,
+   "values": {},
+   "vdd": 1.62,
+   "worst": {}
+  },
+  "sf_25c_1.80v": {
+   "control": {},
+   "corner": "sf",
+   "deck_sha256": "e51cb57f9b8e6050aecb086ec24bd629725e7723dabd0bd58ab50b6fecaa0f85",
+   "log_sha256": null,
+   "problems": [
+    "simulator unit status error: [\"batch job klt-sim-8be60b0ee981 finished 'timeout' (job exceeded 3600s; job command exited 124) [output recovery: stderr.log holds no klt error envelope -- see harness.log under the job's S3 prefix]\"]",
+    "deck did not reach DONE",
+    "no reference clock-to-Q for rise",
+    "no reference clock-to-Q for fall",
+    "setup rise: no bracket",
+    "setup fall: no bracket",
+    "hold rise: no bracket",
+    "hold fall: no bracket",
+    "pw_high rise: no bracket",
+    "pw_high fall: no bracket",
+    "pw_low rise: no bracket",
+    "pw_low fall: no bracket"
+   ],
+   "raw_stdout_sha256": null,
+   "ref": {},
+   "temp_c": 25.0,
+   "values": {},
+   "vdd": 1.8,
+   "worst": {}
+  },
+  "sf_25c_1.95v": {
+   "control": {},
+   "corner": "sf",
+   "deck_sha256": "34da3ee44cce2585ff322cb818860a2a700fa8bff5ea13b6e5935286c423ca79",
+   "log_sha256": null,
+   "problems": [
+    "simulator unit status error: [\"batch job klt-sim-8be60b0ee981 finished 'timeout' (job exceeded 3600s; job command exited 124) [output recovery: stderr.log holds no klt error envelope -- see harness.log under the job's S3 prefix]\"]",
+    "deck did not reach DONE",
+    "no reference clock-to-Q for rise",
+    "no reference clock-to-Q for fall",
+    "setup rise: no bracket",
+    "setup fall: no bracket",
+    "hold rise: no bracket",
+    "hold fall: no bracket",
+    "pw_high rise: no bracket",
+    "pw_high fall: no bracket",
+    "pw_low rise: no bracket",
+    "pw_low fall: no bracket"
+   ],
+   "raw_stdout_sha256": null,
+   "ref": {},
+   "temp_c": 25.0,
+   "values": {},
+   "vdd": 1.95,
+   "worst": {}
+  },
+  "ss_-40c_1.62v": {
+   "control": {},
+   "corner": "ss",
+   "deck_sha256": "925cde7177aa891cada14ca3e2717a4f8a9540f7cc1b5cc7d4b5025d2579648e",
+   "log_sha256": null,
+   "problems": [
+    "simulator unit status error: [\"batch job klt-sim-8be60b0ee981 finished 'timeout' (job exceeded 3600s; job command exited 124) [output recovery: stderr.log holds no klt error envelope -- see harness.log under the job's S3 prefix]\"]",
+    "deck did not reach DONE",
+    "no reference clock-to-Q for rise",
+    "no reference clock-to-Q for fall",
+    "setup rise: no bracket",
+    "setup fall: no bracket",
+    "hold rise: no bracket",
+    "hold fall: no bracket",
+    "pw_high rise: no bracket",
+    "pw_high fall: no bracket",
+    "pw_low rise: no bracket",
+    "pw_low fall: no bracket"
+   ],
+   "raw_stdout_sha256": null,
+   "ref": {},
+   "temp_c": -40.0,
+   "values": {},
+   "vdd": 1.62,
+   "worst": {}
+  },
+  "ss_-40c_1.80v": {
+   "control": {},
+   "corner": "ss",
+   "deck_sha256": "338cf22cdb5351d51a91df1120b46bdf9268f17ce819cbcd07d9f4eacefe456c",
+   "log_sha256": null,
+   "problems": [
+    "simulator unit status error: [\"batch job klt-sim-8be60b0ee981 finished 'timeout' (job exceeded 3600s; job command exited 124) [output recovery: stderr.log holds no klt error envelope -- see harness.log under the job's S3 prefix]\"]",
+    "deck did not reach DONE",
+    "no reference clock-to-Q for rise",
+    "no reference clock-to-Q for fall",
+    "setup rise: no bracket",
+    "setup fall: no bracket",
+    "hold rise: no bracket",
+    "hold fall: no bracket",
+    "pw_high rise: no bracket",
+    "pw_high fall: no bracket",
+    "pw_low rise: no bracket",
+    "pw_low fall: no bracket"
+   ],
+   "raw_stdout_sha256": null,
+   "ref": {},
+   "temp_c": -40.0,
+   "values": {},
+   "vdd": 1.8,
+   "worst": {}
+  },
+  "ss_-40c_1.95v": {
+   "control": {},
+   "corner": "ss",
+   "deck_sha256": "a8807e701885447d6cdeef077fd63f6f66d29c5c66f90c5638f29a359960f479",
+   "log_sha256": null,
+   "problems": [
+    "simulator unit status error: [\"batch job klt-sim-8be60b0ee981 finished 'timeout' (job exceeded 3600s; job command exited 124) [output recovery: stderr.log holds no klt error envelope -- see harness.log under the job's S3 prefix]\"]",
+    "deck did not reach DONE",
+    "no reference clock-to-Q for rise",
+    "no reference clock-to-Q for fall",
+    "setup rise: no bracket",
+    "setup fall: no bracket",
+    "hold rise: no bracket",
+    "hold fall: no bracket",
+    "pw_high rise: no bracket",
+    "pw_high fall: no bracket",
+    "pw_low rise: no bracket",
+    "pw_low fall: no bracket"
+   ],
+   "raw_stdout_sha256": null,
+   "ref": {},
+   "temp_c": -40.0,
+   "values": {},
+   "vdd": 1.95,
+   "worst": {}
+  },
+  "ss_125c_1.62v": {
+   "control": {},
+   "corner": "ss",
+   "deck_sha256": "fc4a85e971d9817a04b0d0d5c7ad8bf780f9222216d9a12d5cfae621ef1a6ad2",
+   "log_sha256": null,
+   "problems": [
+    "simulator unit status error: [\"batch job klt-sim-8be60b0ee981 finished 'timeout' (job exceeded 3600s; job command exited 124) [output recovery: stderr.log holds no klt error envelope -- see harness.log under the job's S3 prefix]\"]",
+    "deck did not reach DONE",
+    "no reference clock-to-Q for rise",
+    "no reference clock-to-Q for fall",
+    "setup rise: no bracket",
+    "setup fall: no bracket",
+    "hold rise: no bracket",
+    "hold fall: no bracket",
+    "pw_high rise: no bracket",
+    "pw_high fall: no bracket",
+    "pw_low rise: no bracket",
+    "pw_low fall: no bracket"
+   ],
+   "raw_stdout_sha256": null,
+   "ref": {},
+   "temp_c": 125.0,
+   "values": {},
+   "vdd": 1.62,
+   "worst": {}
+  },
+  "ss_125c_1.80v": {
+   "control": {},
+   "corner": "ss",
+   "deck_sha256": "535a440625cd8e70fde02baf603d7a3e0d7e0d4bf8c19365e2d68c78ec50d1b7",
+   "log_sha256": null,
+   "problems": [
+    "simulator unit status error: [\"batch job klt-sim-8be60b0ee981 finished 'timeout' (job exceeded 3600s; job command exited 124) [output recovery: stderr.log holds no klt error envelope -- see harness.log under the job's S3 prefix]\"]",
+    "deck did not reach DONE",
+    "no reference clock-to-Q for rise",
+    "no reference clock-to-Q for fall",
+    "setup rise: no bracket",
+    "setup fall: no bracket",
+    "hold rise: no bracket",
+    "hold fall: no bracket",
+    "pw_high rise: no bracket",
+    "pw_high fall: no bracket",
+    "pw_low rise: no bracket",
+    "pw_low fall: no bracket"
+   ],
+   "raw_stdout_sha256": null,
+   "ref": {},
+   "temp_c": 125.0,
+   "values": {},
+   "vdd": 1.8,
+   "worst": {}
+  },
+  "ss_125c_1.95v": {
+   "control": {},
+   "corner": "ss",
+   "deck_sha256": "ab4f2a99d39ec29ec932c113aba45eded880a7e29a9c9aac83943986ec181b6f",
+   "log_sha256": null,
+   "problems": [
+    "simulator unit status error: [\"batch job klt-sim-8be60b0ee981 finished 'timeout' (job exceeded 3600s; job command exited 124) [output recovery: stderr.log holds no klt error envelope -- see harness.log under the job's S3 prefix]\"]",
+    "deck did not reach DONE",
+    "no reference clock-to-Q for rise",
+    "no reference clock-to-Q for fall",
+    "setup rise: no bracket",
+    "setup fall: no bracket",
+    "hold rise: no bracket",
+    "hold fall: no bracket",
+    "pw_high rise: no bracket",
+    "pw_high fall: no bracket",
+    "pw_low rise: no bracket",
+    "pw_low fall: no bracket"
+   ],
+   "raw_stdout_sha256": null,
+   "ref": {},
+   "temp_c": 125.0,
+   "values": {},
+   "vdd": 1.95,
+   "worst": {}
+  },
+  "ss_25c_1.62v": {
+   "control": {},
+   "corner": "ss",
+   "deck_sha256": "19fb4dbed0a8fcd9f23e358fd293cdd8b27fc07767812388a74fbedfbdd78f1a",
+   "log_sha256": null,
+   "problems": [
+    "simulator unit status error: [\"batch job klt-sim-8be60b0ee981 finished 'timeout' (job exceeded 3600s; job command exited 124) [output recovery: stderr.log holds no klt error envelope -- see harness.log under the job's S3 prefix]\"]",
+    "deck did not reach DONE",
+    "no reference clock-to-Q for rise",
+    "no reference clock-to-Q for fall",
+    "setup rise: no bracket",
+    "setup fall: no bracket",
+    "hold rise: no bracket",
+    "hold fall: no bracket",
+    "pw_high rise: no bracket",
+    "pw_high fall: no bracket",
+    "pw_low rise: no bracket",
+    "pw_low fall: no bracket"
+   ],
+   "raw_stdout_sha256": null,
+   "ref": {},
+   "temp_c": 25.0,
+   "values": {},
+   "vdd": 1.62,
+   "worst": {}
+  },
+  "ss_25c_1.80v": {
+   "control": {},
+   "corner": "ss",
+   "deck_sha256": "ba0738098460de4d08da54e85b5e7e52a9c170d2285b745090457df8acc02b58",
+   "log_sha256": null,
+   "problems": [
+    "simulator unit status error: [\"batch job klt-sim-8be60b0ee981 finished 'timeout' (job exceeded 3600s; job command exited 124) [output recovery: stderr.log holds no klt error envelope -- see harness.log under the job's S3 prefix]\"]",
+    "deck did not reach DONE",
+    "no reference clock-to-Q for rise",
+    "no reference clock-to-Q for fall",
+    "setup rise: no bracket",
+    "setup fall: no bracket",
+    "hold rise: no bracket",
+    "hold fall: no bracket",
+    "pw_high rise: no bracket",
+    "pw_high fall: no bracket",
+    "pw_low rise: no bracket",
+    "pw_low fall: no bracket"
+   ],
+   "raw_stdout_sha256": null,
+   "ref": {},
+   "temp_c": 25.0,
+   "values": {},
+   "vdd": 1.8,
+   "worst": {}
+  },
+  "ss_25c_1.95v": {
+   "control": {},
+   "corner": "ss",
+   "deck_sha256": "4b43cb5e19b832c0be8a5b478a816f13470e376fff70e16d96cd0c256df79151",
+   "log_sha256": null,
+   "problems": [
+    "simulator unit status error: [\"batch job klt-sim-8be60b0ee981 finished 'timeout' (job exceeded 3600s; job command exited 124) [output recovery: stderr.log holds no klt error envelope -- see harness.log under the job's S3 prefix]\"]",
+    "deck did not reach DONE",
+    "no reference clock-to-Q for rise",
+    "no reference clock-to-Q for fall",
+    "setup rise: no bracket",
+    "setup fall: no bracket",
+    "hold rise: no bracket",
+    "hold fall: no bracket",
+    "pw_high rise: no bracket",
+    "pw_high fall: no bracket",
+    "pw_low rise: no bracket",
+    "pw_low fall: no bracket"
+   ],
+   "raw_stdout_sha256": null,
+   "ref": {},
+   "temp_c": 25.0,
+   "values": {},
+   "vdd": 1.95,
+   "worst": {}
+  },
+  "tt_-40c_1.62v": {
+   "control": {},
+   "corner": "tt",
+   "deck_sha256": "eec53332fb4431dbf5bd60acc01c5a568b6a0cfb123f22c20698561e6caa128e",
+   "log_sha256": "a498e0c8f50e9383c58ca53669d5f455aeaf969343472bf87e389f602817d89c",
+   "problems": [
+    "simulator unit status timeout: ['ngspice did not complete within 1500s, killed -- partial streams preserved']",
+    "deck did not reach DONE",
+    "setup rise: no bracket",
+    "setup fall: no bracket",
+    "hold rise: no bracket",
+    "hold fall: no bracket",
+    "pw_high rise: no bracket",
+    "pw_high fall: no bracket",
+    "pw_low rise: no bracket",
+    "pw_low fall: no bracket"
+   ],
+   "raw_stdout_sha256": "0d072e202b4f8fdc90bcf056382871e0ceb4e33fed9d871573fd8bdeca466ca5",
+   "ref": {
+    "fall": {
+     "clk_q_s": 5.5785e-10,
+     "insertion_s": 2.5163e-10
+    },
+    "rise": {
+     "clk_q_s": 5.3389e-10,
+     "insertion_s": 2.5163e-10
+    }
+   },
+   "temp_c": -40.0,
+   "values": {},
+   "vdd": 1.62,
+   "worst": {}
+  },
+  "tt_-40c_1.80v": {
+   "control": {},
+   "corner": "tt",
+   "deck_sha256": "8cd6cb64534bdf71bae0d7d45c4f71a3abbab5f7e54486348345027a6a1c0c62",
+   "log_sha256": "22f21dabb73900dc43a147cb7122aec32ad3d122cfb126d6b7221e6a9ec8a08b",
+   "problems": [
+    "simulator unit status timeout: ['ngspice did not complete within 1500s, killed -- partial streams preserved']",
+    "deck did not reach DONE",
+    "setup rise: no bracket",
+    "setup fall: no bracket",
+    "hold rise: no bracket",
+    "hold fall: no bracket",
+    "pw_high rise: no bracket",
+    "pw_high fall: no bracket",
+    "pw_low rise: no bracket",
+    "pw_low fall: no bracket"
+   ],
+   "raw_stdout_sha256": "7b3e47b44f9a07ba476031a46c8b926af4deda3f26834b4afdd35db73ea84f33",
+   "ref": {
+    "fall": {
+     "clk_q_s": 4.4614e-10,
+     "insertion_s": 2.0856e-10
+    },
+    "rise": {
+     "clk_q_s": 4.3024e-10,
+     "insertion_s": 2.0856e-10
+    }
+   },
+   "temp_c": -40.0,
+   "values": {},
+   "vdd": 1.8,
+   "worst": {}
+  },
+  "tt_-40c_1.95v": {
+   "control": {},
+   "corner": "tt",
+   "deck_sha256": "ff33a3a953caf4fe60848361832b25d4f12499c920f1a874fc65e8e983d685cf",
+   "log_sha256": "0d2a73392256be1634da8781dab0b63d6f973ebde7a7062d5f2a9353bada3fd8",
+   "problems": [
+    "simulator unit status timeout: ['ngspice did not complete within 1500s, killed -- partial streams preserved']",
+    "deck did not reach DONE",
+    "setup rise: no bracket",
+    "setup fall: no bracket",
+    "hold rise: no bracket",
+    "hold fall: no bracket",
+    "pw_high rise: no bracket",
+    "pw_high fall: no bracket",
+    "pw_low rise: no bracket",
+    "pw_low fall: no bracket"
+   ],
+   "raw_stdout_sha256": "8c24e67f641abb4a0b360aa399bf8a9fa8ace193f7d52f6b548daefc5d171a2a",
+   "ref": {
+    "fall": {
+     "clk_q_s": 3.8327e-10,
+     "insertion_s": 1.8162e-10
+    },
+    "rise": {
+     "clk_q_s": 3.7162e-10,
+     "insertion_s": 1.8162e-10
+    }
+   },
+   "temp_c": -40.0,
+   "values": {},
+   "vdd": 1.95,
+   "worst": {}
+  },
+  "tt_125c_1.62v": {
+   "control": {},
+   "corner": "tt",
+   "deck_sha256": "93bf2e775abde43eea9307bfb585bde894fb25b54303cb394ea3c07b91a1f40e",
+   "log_sha256": "e5f626cecad65c700f6d919b68aea841e1237bca05715cb5858425c62abba90b",
+   "problems": [
+    "simulator unit status timeout: ['ngspice did not complete within 1500s, killed -- partial streams preserved']",
+    "deck did not reach DONE",
+    "setup rise: no bracket",
+    "setup fall: no bracket",
+    "hold rise: no bracket",
+    "hold fall: no bracket",
+    "pw_high rise: no bracket",
+    "pw_high fall: no bracket",
+    "pw_low rise: no bracket",
+    "pw_low fall: no bracket"
+   ],
+   "raw_stdout_sha256": "69236ea6a4e27f23c842ef0e9558524df8b041e680836c05ef7502eea63c153f",
+   "ref": {
+    "fall": {
+     "clk_q_s": 5.3843e-10,
+     "insertion_s": 2.4553e-10
+    },
+    "rise": {
+     "clk_q_s": 5.1242e-10,
+     "insertion_s": 2.4553e-10
+    }
+   },
+   "temp_c": 125.0,
+   "values": {},
+   "vdd": 1.62,
+   "worst": {}
+  },
+  "tt_125c_1.80v": {
+   "control": {},
+   "corner": "tt",
+   "deck_sha256": "a84644456595ac95e75cf83369db8312e295f17f22a5dec2a8352e0386ecdd1d",
+   "log_sha256": "3416b93dec8ce5a2483920a5722d2ba13c427e28051f29f9d4919e23106477f1",
+   "problems": [
+    "simulator unit status timeout: ['ngspice did not complete within 1500s, killed -- partial streams preserved']",
+    "deck did not reach DONE",
+    "setup rise: no bracket",
+    "setup fall: no bracket",
+    "hold rise: no bracket",
+    "hold fall: no bracket",
+    "pw_high rise: no bracket",
+    "pw_high fall: no bracket",
+    "pw_low rise: no bracket",
+    "pw_low fall: no bracket"
+   ],
+   "raw_stdout_sha256": "9db10889da8ed26082f4b6763edb61bf32aa8cb354dd385bcaba7ef85a910e34",
+   "ref": {
+    "fall": {
+     "clk_q_s": 4.5713e-10,
+     "insertion_s": 2.1356e-10
+    },
+    "rise": {
+     "clk_q_s": 4.3785e-10,
+     "insertion_s": 2.1356e-10
+    }
+   },
+   "temp_c": 125.0,
+   "values": {},
+   "vdd": 1.8,
+   "worst": {}
+  },
+  "tt_125c_1.95v": {
+   "control": {},
+   "corner": "tt",
+   "deck_sha256": "4f5018a9306f11163a55510eebb26d6aed4f295c7970ae81bb21698ed5c46cab",
+   "log_sha256": "b2eb396806b700fd0fe01b5cbded753d44be0728c1dcf5e5d47f803b3dabb078",
+   "problems": [
+    "simulator unit status timeout: ['ngspice did not complete within 1500s, killed -- partial streams preserved']",
+    "deck did not reach DONE",
+    "setup rise: no bracket",
+    "setup fall: no bracket",
+    "hold rise: no bracket",
+    "hold fall: no bracket",
+    "pw_high rise: no bracket",
+    "pw_high fall: no bracket",
+    "pw_low rise: no bracket",
+    "pw_low fall: no bracket"
+   ],
+   "raw_stdout_sha256": "bf32606849eafd04a55d4386f1c0895f14493f52299e874aaa674985a17f91cd",
+   "ref": {
+    "fall": {
+     "clk_q_s": 4.0882e-10,
+     "insertion_s": 1.9359e-10
+    },
+    "rise": {
+     "clk_q_s": 3.9317e-10,
+     "insertion_s": 1.9359e-10
+    }
+   },
+   "temp_c": 125.0,
+   "values": {},
+   "vdd": 1.95,
+   "worst": {}
+  },
+  "tt_25c_1.62v": {
+   "control": {},
+   "corner": "tt",
+   "deck_sha256": "8143f31f88dcc806259cc323a4d72397811a222a10dbf3fe28803755cf85bdf7",
+   "log_sha256": "ed4c4e5822d7d8df16c806336581da0c5ec56f6a8d59c0bc4bfd3c7641190ff8",
+   "problems": [
+    "simulator unit status timeout: ['ngspice did not complete within 1500s, killed -- partial streams preserved']",
+    "deck did not reach DONE",
+    "setup rise: no bracket",
+    "setup fall: no bracket",
+    "hold rise: no bracket",
+    "hold fall: no bracket",
+    "pw_high rise: no bracket",
+    "pw_high fall: no bracket",
+    "pw_low rise: no bracket",
+    "pw_low fall: no bracket"
+   ],
+   "raw_stdout_sha256": "206dfd3051a96f1f6d30e1a1dbc416f46b71b3e7c84ba69b42f8aaa2469fcf9d",
+   "ref": {
+    "fall": {
+     "clk_q_s": 5.4592e-10,
+     "insertion_s": 2.4819e-10
+    },
+    "rise": {
+     "clk_q_s": 5.2264e-10,
+     "insertion_s": 2.4818e-10
+    }
+   },
+   "temp_c": 25.0,
+   "values": {},
+   "vdd": 1.62,
+   "worst": {}
+  },
+  "tt_25c_1.80v": {
+   "control": {},
+   "corner": "tt",
+   "deck_sha256": "e8e4726e698b4e779e0ecc340e6d2a8187ad15c9cb1dafc60dd374e25ab9269d",
+   "log_sha256": "bbb700b217aed5d35eb92ada9b9218aaaba187a599f34b244af5fa3e965c8009",
+   "problems": [
+    "simulator unit status timeout: ['ngspice did not complete within 1500s, killed -- partial streams preserved']",
+    "deck did not reach DONE",
+    "setup rise: no bracket",
+    "setup fall: no bracket",
+    "hold rise: no bracket",
+    "hold fall: no bracket",
+    "pw_high rise: no bracket",
+    "pw_high fall: no bracket",
+    "pw_low rise: no bracket",
+    "pw_low fall: no bracket"
+   ],
+   "raw_stdout_sha256": "99d9b781f726a6bec9a3dbc6f996fb4612605629c503fc6fbc71de54f5a1e207",
+   "ref": {
+    "fall": {
+     "clk_q_s": 4.4861e-10,
+     "insertion_s": 2.0963e-10
+    },
+    "rise": {
+     "clk_q_s": 4.3226e-10,
+     "insertion_s": 2.0964e-10
+    }
+   },
+   "temp_c": 25.0,
+   "values": {},
+   "vdd": 1.8,
+   "worst": {}
+  },
+  "tt_25c_1.95v": {
+   "control": {},
+   "corner": "tt",
+   "deck_sha256": "f21550f205dd4296ea9cb4764ff526c9074209ce971ac620528e6b5c572e2150",
+   "log_sha256": "84217f1820dd145a2861545aa1bc28517ae1e19960580fc0bbea8e0d3e58b617",
+   "problems": [
+    "simulator unit status timeout: ['ngspice did not complete within 1500s, killed -- partial streams preserved']",
+    "deck did not reach DONE",
+    "setup rise: no bracket",
+    "setup fall: no bracket",
+    "hold rise: no bracket",
+    "hold fall: no bracket",
+    "pw_high rise: no bracket",
+    "pw_high fall: no bracket",
+    "pw_low rise: no bracket",
+    "pw_low fall: no bracket"
+   ],
+   "raw_stdout_sha256": "aa815639e2139645b9877521faeddb3cc1e856b04d494efe108cb34c52b0b087",
+   "ref": {
+    "fall": {
+     "clk_q_s": 3.9214e-10,
+     "insertion_s": 1.8553e-10
+    },
+    "rise": {
+     "clk_q_s": 3.7955e-10,
+     "insertion_s": 1.8553e-10
+    }
+   },
+   "temp_c": 25.0,
+   "values": {},
+   "vdd": 1.95,
+   "worst": {}
+  }
+ },
+ "python": "3.12.3",
+ "record_id": "20261229-042803-00c966b",
+ "summary": {
+  "negative_controls_expected": 360,
+  "negative_controls_held": 0,
+  "open_points": 45,
+  "points": 45,
+  "target_misses": 0
+ }
+}
