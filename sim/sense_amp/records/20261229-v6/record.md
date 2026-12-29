@@ -1,19 +1,31 @@
 # Sense-amplifier offset and decision screen, two points (issue #31)
 
+> **Decision verdict retracted (PR #39 review).** The bench that produced this
+> record set the `V_OS +/- 10 mV` overdrive at the voltage source, not at
+> `BL`/`BLB`. On retained slow draw 000 the pin overdrive was about +11.8 mV,
+> above the 10 mV limit. So this record does **not** show that any draw of any
+> trial decides correctly within 10 mV of overdrive: the `wrong or unresolved`
+> counts, the decision times and the decision part of each `pass` are withdrawn.
+> The same applies to those columns in `summary.md` / `summary.json`. The offset
+> statistics (mean, sigma, tails, sigma-to-spec) come from the threshold
+> bisection, not the decision check, and are kept. The bench also did not clear
+> measurements between transients then, and they have not been re-run with the
+> bench that does. The decision item of issue #31 is open.
+
 **Pre-layout.** Schematic netlist, no parasitics, an assumed 65 fF bitline.
 This closes no spec row, and the decision times are not a `t_AA` verdict.
 Two of the 21 statistical points are measured.
 
 ## Result
 
-**The unmodified pair passes both tails and the sigma limit at both points**, and every
-draw resolved and decided correctly. Each negative control at a 45 % width reduction
+**The unmodified pair passes both tails and the sigma limit at both points.** This is an
+offset result only; no decision verdict (see the notice above). Each negative control at a 45 % width reduction
 fails its matching tail.
 
-| Point | N | mean mV | sigma mV (≤ 15) | +6σ mV (≤ +90; 95 % bound) | −6σ mV (≥ −90; 95 % bound) | σ-to-spec, 95 % lower bound, upper / lower (≥ 6) | wrong or unresolved | worst decision, + / − (ps) | verdict |
+| Point | N | mean mV | sigma mV (≤ 15) | +6σ mV (≤ +90; 95 % bound) | −6σ mV (≥ −90; 95 % bound) | σ-to-spec, 95 % lower bound, upper / lower (≥ 6) | wrong or unresolved | worst decision, + / − (ps) | offset verdict |
 |---|---:|---:|---:|---|---|---|---:|---|---|
-| nom | 200 | -0.38 | 8.48 | +50.53 (+55.66) | -51.28 (-56.41) | 9.60 / 9.52 | 0 | 409 / 362 | pass |
-| slow | 200 | -0.70 | 8.47 | +50.12 (+55.25) | -51.53 (-56.66) | 9.65 / 9.50 | 0 | 738 / 644 | pass |
+| nom | 200 | -0.38 | 8.48 | +50.53 (+55.66) | -51.28 (-56.41) | 9.60 / 9.52 | withdrawn | withdrawn | pass |
+| slow | 200 | -0.70 | 8.47 | +50.12 (+55.25) | -51.53 (-56.66) | 9.65 / 9.50 | withdrawn | withdrawn | pass |
 
 Both tails also fit the stretch ±60 mV and sigma the stretch 10 mV at these two points.
 
@@ -34,7 +46,8 @@ pilot, [`pilot/summary.md`](pilot/summary.md); 30 % was not graded at 200 draws)
 | slow | `MINN` | 7.2 (10 %) | lower | -64.45 | -90 | 8.07 | passes (reduction too small) |
 | slow | `MINN` | 4.4 (45 %) | lower | -133.92 | -90 | 1.30 | FAILS |
 
-Every draw of every trial resolved and decided correctly at `V_OS ± 10 mV`.
+The decision check at `V_OS ± 10 mV` is withdrawn for every trial, including these
+controls; their failures above are failures of the offset tail gate alone.
 Full table, all trials: [`summary.md`](summary.md); `klt yield` reports: `yield-*.json`.
 
 ## Limits and their assumption
@@ -109,7 +122,8 @@ All L = 0.15 um, one finger, `sky130_fd_pr__{nfet,pfet}_01v8` only.
   end points do not resolve 0 and 1 is failed, not dropped.
 - **Decision check:** per draw, after preloading the opposite output with
   -/+0.4 V, `d = lo + 10 mV` (positive) and `d = hi - 10 mV` (negative), with
-  `[lo, hi]` the measured bracket, so the overdrive is within 9.9 to 10 mV.
+  `[lo, hi]` the measured bracket. This sets the source, not the pins, so the
+  overdrive at `BL`/`BLB` was **not** bounded by 10 mV (retracted, see the top).
   `DOUT` must start at the opposite level and end at the expected one. Decision
   time is 50 % sense enable to 50 % `DOUT`.
 
