@@ -45,6 +45,7 @@ from pathlib import Path
 from .corners import (
     CORNER_SETS,
     SKY130_MISMATCH_CORNER_SET,
+    SKY130_SKEWED_MISMATCH_CORNERS,
     Corner,
     CornerSelectionError,
     PvtPoint,
@@ -224,28 +225,38 @@ def make_plan(
     n: int | None = None,
     base_seed: int | None = None,
     pilot: bool = False,
+    corner: str | None = None,
+    temp_c: float | None = None,
+    vdd: float | None = None,
 ) -> MonteCarloPlan:
     """A plan for ``n`` samples (default: the configured floor) under the
     ``sim/pdk.json`` ``monte_carlo`` block, at its temperature and the
-    configured nominal supply. ``base_seed`` overrides the configured one."""
+    configured nominal supply. ``base_seed`` overrides the configured one.
+
+    ``corner`` (a mismatch-enabled ``*_mm`` corner name), ``temp_c`` and
+    ``vdd`` select another statistical point; each defaults to the config."""
     source = "sim/pdk.json"
     mc = mc_config(config, source)
     axes = pvt_axes(config, source)
+    name = mc.corner if corner is None else corner
     try:
-        selected = resolve_corners([mc.corner])
+        selected = resolve_corners([name])
     except CornerSelectionError as exc:
         raise McConfigError(
-            f"{source}: {CONFIG_KEY}.corner {mc.corner!r} is not a registered corner ({exc})"
+            f"{source}: {CONFIG_KEY}.corner {name!r} is not a registered corner ({exc})"
         ) from exc
-    if len(selected) != 1 or selected[0].name not in CORNER_SETS[SKY130_MISMATCH_CORNER_SET]:
+    allowed = set(CORNER_SETS[SKY130_MISMATCH_CORNER_SET])
+    if corner is not None:
+        allowed |= {c.name for c in SKY130_SKEWED_MISMATCH_CORNERS}
+    if len(selected) != 1 or selected[0].name not in allowed:
         raise McConfigError(
-            f"{source}: {CONFIG_KEY}.corner {mc.corner!r} must resolve to exactly one "
+            f"{source}: {CONFIG_KEY}.corner {name!r} must resolve to exactly one "
             f"mismatch-enabled corner from {SKY130_MISMATCH_CORNER_SET!r}"
         )
     return MonteCarloPlan(
         corner=selected[0],
-        temp_c=mc.temperature_c,
-        vdd=axes.nominal_supply_v,
+        temp_c=mc.temperature_c if temp_c is None else float(temp_c),
+        vdd=axes.nominal_supply_v if vdd is None else float(vdd),
         n=mc.min_samples if n is None else n,
         base_seed=mc.base_seed if base_seed is None else base_seed,
         min_samples=mc.min_samples,

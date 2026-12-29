@@ -6,5 +6,6 @@ if {[info exists env(PDK_ROOT)] && $env(PDK_ROOT) ne {}} {
   set PDK_ROOT $env(HOME)/.ciel
 }
 set XSCHEM_LIBRARY_PATH ${XSCHEM_SHAREDIR}/xschem_library
+append XSCHEM_LIBRARY_PATH :${XSCHEM_SHAREDIR}/xschem_library/devices
 append XSCHEM_LIBRARY_PATH :$PDK_ROOT/sky130A/libs.tech/xschem
 append XSCHEM_LIBRARY_PATH :[file dirname [file normalize [info script]]]
