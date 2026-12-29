@@ -37,7 +37,66 @@ def netlists(scratch):
     return outputs
 
 
-def manifest(cells):
+FIXTURES = ("w", "wi", "m", "mi", "r", "k")
+
+
+def devices(netlist):
+    """Flatten the DUT transistors to (fixture, drain, gate, source) node names."""
+    subckts, body = {}, []
+    stack = [body]
+    for line in netlist.replace("\n+", "").splitlines():
+        words = line.split()
+        if not words:
+            continue
+        if words[0] == ".subckt":
+            subckts[words[1]] = (words[2:], [])
+            stack.append(subckts[words[1]][1])
+        elif words[0] == ".ends":
+            stack.pop()
+        elif words[0].startswith("X"):
+            stack[-1].append([word for word in words if "=" not in word])
+
+    def walk(words, path, nodes):
+        name, *pins, kind = words
+        outer = [nodes.get(pin, pin if pin == "0" or not path else f"{path}.{pin}") for pin in pins]
+        path = f"{path}.{name}" if path else name
+        if kind.startswith("sky130_fd_pr__"):
+            yield tuple(node.lower() for node in outer[:3])
+            return
+        ports, children = subckts[kind]
+        for child in children:
+            yield from walk(child, path.lower(), dict(zip(ports, outer), **{"0": "0"}))
+
+    for words in body:
+        fixture = words[0][1:].split("_")[0]
+        for terminals in walk(words, "", {}):
+            yield (fixture, *terminals)
+
+
+def voltage_analyses(netlist):
+    """Peak |VDS| and |VGS| of every DUT transistor over the whole transient, per fixture.
+
+    Source and drain exchange roles in switches, so VGS covers both channel ends.
+    """
+    pairs = {(fixture, kind): set() for fixture in FIXTURES for kind in ("vds", "vgs")}
+    for fixture, drain, gate, source in devices(netlist):
+        for kind, a, b in (("vds", drain, source), ("vgs", gate, source), ("vgs", gate, drain)):
+            if a != b:
+                pairs[fixture, kind].add(tuple(sorted((a, b))))
+    lines = []
+    for (fixture, kind), found in pairs.items():
+        if not found:
+            raise ValueError(f"no {kind} terminals found for fixture {fixture}")
+        lines.append("let peak_v = 0")
+        for a, b in sorted(found):
+            diff = f"v({b})" if a == "0" else f"v({a})" if b == "0" else f"v({a})-v({b})"
+            lines += [f"let one_v = vecmax(abs({diff}))",
+                      "if one_v > peak_v", "  let peak_v = one_v", "end"]
+        lines.append(f"let const.{{$case}}_{fixture}_{kind}_v = peak_v")
+    return lines
+
+
+def manifest(cells, bench_netlist):
     # The named metrics are the harness's completeness contract for each transient.
     limits = {"vdrv_v": {}, "weak_v": {}, "size_delta_v": {}}
     for op, min_diff in (("w", 0.8), ("r", 0.05)):
@@ -51,6 +110,9 @@ def manifest(cells):
         for pair in ("w_other", "m_other", "m_selected"):
             limits[f"{pair}_{side}_v"] = {"max": 0.010}
     limits["masked_gate_v"] = {"max": 0.10}
+    for fixture in FIXTURES:
+        limits[f"{fixture}_vds_v"] = {}
+        limits[f"{fixture}_vgs_v"] = {}
     cases = {f"s{sel}d{din}_{metric}": bound
              for sel in (0, 1) for din in (0, 1) for metric, bound in limits.items()}
     hashes = {}
@@ -58,13 +120,16 @@ def manifest(cells):
         source = path.with_suffix(".sch")
         hashes[f"{source.name} SHA-256"] = hashlib.sha256(source.read_bytes()).hexdigest()
         hashes[f"{path.name} SHA-256"] = hashlib.sha256(netlist.encode()).hexdigest()
+    analyses = [line for line in (HERE / "measure.ctl").read_text().splitlines() if line.strip()]
+    mark = next(i for i, line in enumerate(analyses) if line.strip() == "* TERMINAL_VOLTAGES")
+    analyses[mark + 1:mark + 1] = voltage_analyses(bench_netlist)
     return {
         "name": "bitline",
         "netlist_provenance": "schematic",
         "netlist": "bitline.spice",
         "claim": "Per-bit write, mux isolation and precharge recovery on 65 fF lumped bitlines.",
         "options": ["scale=1u", "reltol=1e-4", "vntol=1u"],
-        "analyses": [line for line in (HERE / "measure.ctl").read_text().splitlines() if line.strip()],
+        "analyses": analyses,
         "measure": {name: f"const.{name}" for name in cases},
         "checks": {name: bound for name, bound in cases.items() if bound},
         "evidence": {
@@ -82,8 +147,9 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         outputs = netlists(Path(tmp))
     tb = HERE / "testbench"
-    tb_manifest = manifest(outputs)
-    outputs[tb / "bitline.spice"] = "\n".join([*outputs.values(), (HERE / "stimulus.spice").read_text()])
+    netlist = "\n".join([*outputs.values(), (HERE / "stimulus.spice").read_text()])
+    tb_manifest = manifest(outputs, netlist)
+    outputs[tb / "bitline.spice"] = netlist
     outputs[tb / "tb.json"] = json.dumps(tb_manifest, indent=2) + "\n"
     for path, content in outputs.items():
         if args.write:

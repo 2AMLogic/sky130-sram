@@ -25,6 +25,7 @@ foreach col 0 1
       quit 1
     end
     set case = s{$col}d{$bit}
+    * TERMINAL_VOLTAGES
     meas tran low_v MIN v(w_{$low}{$col}) FROM=1n TO=3n
     meas tran weak_v MIN v(k_{$low}{$col}) FROM=1n TO=3n
     let const.{$case}_vdrv_v = low_v

@@ -17,6 +17,8 @@ from harness.runner import parse_measurements
 
 CONTROL = "ss_125c_1.62v"
 RESOLUTION_V = 0.001
+# Published |VGS| and |VDS| ceiling of both 1.8 V models (DR-0001 section C).
+MODEL_LIMIT_V = 1.95
 
 
 def read_cases(record_path):
@@ -53,6 +55,10 @@ def read_cases(record_path):
                 if field.endswith("_recovery_ns") and value < 0:
                     raise ValueError(f"{point.corner_id}, SEL={sel}, DIN={din}: {field} did not recover")
                 row[field] = value
+            voltages = [row[field] for field in fields if field.endswith(("_vds_v", "_vgs_v"))]
+            # Records made before terminal voltages were measured carry no flag.
+            if voltages:
+                row["over_model_range"] = int(max(voltages) > MODEL_LIMIT_V)
             yield row
 
 
@@ -61,16 +67,31 @@ def at(row):
 
 
 def summarize(rows):
-    for field in ("vdrv_v", "w_recovery_ns", "r_recovery_ns", "w_end_diff_v", "r_end_diff_v",
-                  "w_other_bl_v", "w_other_blb_v", "m_other_bl_v", "m_other_blb_v",
-                  "m_selected_bl_v", "m_selected_blb_v", "masked_gate_v"):
-        worst = max(rows, key=lambda row: row[field])
-        print(f"Maximum {field:<18} {worst[field]:.8g}  ({at(worst)})")
-    # The preceding operation may be either a read or a write.
-    recovery = max(row[field] for row in rows for field in ("w_recovery_ns", "r_recovery_ns"))
-    period, guard = 10.0, 0.4
-    budget = period - 2 * guard - recovery
-    print(f"Minimum read budget = {period:g} - {guard:g} - {recovery:g} - {guard:g} = {budget:g} ns")
+    measured = "over_model_range" in rows[0]
+    groups = [("all cases", rows)]
+    if measured:
+        over = [row for row in rows if row["over_model_range"]]
+        print(f"{len(over)} cases exceed the {MODEL_LIMIT_V:g} V model range")
+        for field in ("vds_v", "vgs_v"):
+            key, row = max(((key, row) for row in rows for key in row if key.endswith(field)),
+                           key=lambda pair: pair[1][pair[0]])
+            print(f"Maximum {key[5:]:<18} {row[key]:.8g}  ({at(row)})")
+        groups = [("cases within the model range", [r for r in rows if not r["over_model_range"]]),
+                  ("cases beyond the model range (model extrapolation)", over)]
+    for title, group in groups:
+        if not group:
+            continue
+        print(f"\n{title}: {len(group)}")
+        for field in ("vdrv_v", "w_recovery_ns", "r_recovery_ns", "w_end_diff_v", "r_end_diff_v",
+                      "w_other_bl_v", "w_other_blb_v", "m_other_bl_v", "m_other_blb_v",
+                      "m_selected_bl_v", "m_selected_blb_v", "masked_gate_v"):
+            worst = max(group, key=lambda row: row[field])
+            print(f"Maximum {field:<18} {worst[field]:.8g}  ({at(worst)})")
+        # The preceding operation may be either a read or a write.
+        recovery = max(row[field] for row in group for field in ("w_recovery_ns", "r_recovery_ns"))
+        period, guard = 10.0, 0.4
+        budget = period - 2 * guard - recovery
+        print(f"Minimum read budget = {period:g} - {guard:g} - {recovery:g} - {guard:g} = {budget:g} ns")
 
 
 def main():
