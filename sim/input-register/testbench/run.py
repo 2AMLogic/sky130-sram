@@ -36,7 +36,7 @@ from harness import corners, pdk, runner, toolchain  # noqa: E402
 
 NETLIST = ROOT / "design" / "netlist" / "input_path.spice"
 NGSPICE_INIT = ["set ngbehavior=hsa", "set ng_nomodcheck"]
-UNIT_TIMEOUT_S = 1500
+UNIT_TIMEOUT_S = 900
 
 
 def sha256(path: Path) -> str:
@@ -78,13 +78,13 @@ def submit(units, pdk_info, build: Path, out: Path, jobs_of: int) -> dict:
         "models": {"pdk": pdk_info.variant},
         "decks": [{k: u[k] for k in ("id", "deck", "timeout_s")} for u in units],
         "options": {"ngspice_init": NGSPICE_INIT, "max_workers": 8},
-        "batch": {"capacity_wait_s": 4200, "capacity_backoff_cap_s": 90, "max_units_per_job": jobs_of,
-                  "job_timeout_s": 3600},
+        "batch": {"capacity_wait_s": 1700, "capacity_backoff_cap_s": 60, "max_units_per_job": jobs_of,
+                  "job_timeout_s": 1500},
     }
     req = build / "request.json"
     req.write_text(json.dumps(request, indent=2) + "\n")
     cmd = ["klt", "sim", str(req), "--backend", "batch",
-           "--wait-for-capacity", "4200", "--require-pdk-match",
+           "--wait-for-capacity", "1700", "--require-pdk-match",
            "-o", str(out), "--report-out", str(out / "report.json"),
            "--format", "json"]
     print("+", " ".join(cmd), flush=True)
@@ -137,7 +137,7 @@ def main() -> int:
     ap.add_argument("--explicit-load-check", action="store_true",
                     help="also run each point with 45 separate replica registers")
     ap.add_argument("--record", action="store_true", help="append evidence")
-    ap.add_argument("--jobs-of", type=int, default=45, help="decks per batch job")
+    ap.add_argument("--jobs-of", type=int, default=15, help="decks per batch job")
     args = ap.parse_args()
 
     config = pdk.load_config(SIM)

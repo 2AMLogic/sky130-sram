@@ -59,7 +59,8 @@ The phase opposite the measured pulse is 5 ns. A pulse narrower than one ramp
 (0.47 ns) keeps the same edge slope and turns back before reaching the other
 rail, so its width is still the distance between the 50 % points.
 
-For each constraint and direction the deck first checks that both ends of the
+Search ranges are −0.50 to +1.00 ns (setup), ±0.80 ns (hold) and 0.01 to
+1.50 ns (pulse widths). For each constraint and direction the deck first checks that both ends of the
 search range give the expected verdict, then bisects to an adjacent
 failing/passing pair. A range whose ends do not is reported `OPEN`, as is a
 simulator error or a missing result.
@@ -67,7 +68,7 @@ simulator error or a missing result.
 **Negative control.** After bisection the deck re-runs the last failing point
 (one grid step into the failing region) and the first passing point from
 scratch. The same criterion must reject the first and accept the second. It
-also samples 3 and 10 steps either side of each boundary; a verdict that
+also samples 5 steps either side of each boundary; a verdict that
 contradicts the bracket is reported as non-monotonic.
 
 Each point's value for a constraint is the larger (worse) passing value of
@@ -84,7 +85,7 @@ python3 sim/input-register/testbench/run.py run --record
 ```
 
 It checks the committed netlist against the schematics, writes 45 decks,
-submits them as one `klt sim` deck-list request with
+submits them as a `klt sim` deck-list request (15 decks per job) with
 `--backend batch --require-pdk-match`, prints every bracket and the
 negative-control verdict per point, and appends
 `records/<id>.{md,json}`, a netlist snapshot and `corners/<id>/`. It exits 1

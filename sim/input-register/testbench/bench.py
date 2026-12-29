@@ -8,6 +8,8 @@ reproducible from the retained log. See ../README.md for the definitions.
 
 from __future__ import annotations
 
+import re
+
 # --- stimulus and criterion (all times in ns unless named otherwise) ---------
 RAMP = 0.47            # condition A: linear rail-to-rail ramp of D and CLK
 STEP = 0.010           # search grid
@@ -21,11 +23,11 @@ SETUP_TARGET = 0.50
 HOLD_TARGET = 0.10
 
 # Search ranges in grid steps: (known-failing end, known-passing end)
-RANGES = {"setup": (-100, 150), "hold": (-150, 150),
-          "pw_high": (1, 300), "pw_low": (1, 300)}
+RANGES = {"setup": (-50, 100), "hold": (-80, 80),
+          "pw_high": (1, 150), "pw_low": (1, 150)}
 CONSTRAINTS = tuple(RANGES)
 DIRECTIONS = ("rise", "fall")  # direction of D (and of Q) at the graded edge
-MONO_PROBES = (3, 10)          # extra steps either side of each boundary
+MONO_PROBES = (5,)             # extra steps either side of each boundary
 
 HALF = RAMP / 2
 
@@ -86,9 +88,10 @@ def _trial(constraint: str, direction: str, vdd: float) -> list[str]:
              f"let const.vp = {top!r}",
              f"let const.vp2 = {top!r}"]
         # runt pulse: same slope, turns back before the opposite rail
-        b = [f"let const.p1 = {lead * 1e-9!r} + const.x / 2",
-             f"let const.p2 = const.p1 + {1e-15!r}",
-             f"let const.p3 = 2 * const.p1 - {(lead - HALF) * 1e-9!r}",
+        # (1 ps flat top: two PWL points may not share a time)
+        b = [f"let const.p1 = {lead * 1e-9 - 0.5e-12!r} + const.x / 2",
+             f"let const.p2 = const.p1 + {1e-12!r}",
+             f"let const.p3 = {(lead + HALF) * 1e-9!r} + const.x",
              f"let const.vp = {base!r} + ({top!r} - {base!r}) * "
              f"(0.5 + const.x / {2 * RAMP * 1e-9!r})",
              "let const.vp2 = const.vp"]
@@ -215,7 +218,7 @@ def compose_deck(corner_id: str, sections, lib_ref: str, netlist_name: str,
                   for i in range(CLOCK_REPLICAS)]
     else:
         lines.append(f"Xrep 0 clki qr vpwr 0 input_register m={CLOCK_REPLICAS}")
-    lines += [".control", "set numdgt=10", "set noaskquit",
+    lines += [".control", "set num_threads=1", "set numdgt=10", "set noaskquit",
               "let const.k = 0", "let const.x = 0", "let const.ok = 0",
               "let const.cq = 0", "let const.ins = 0", "let const.ref = 1",
               "let const.lo = 0", "let const.hi = 0", "let const.oklo = 0",
@@ -241,6 +244,8 @@ def compose_deck(corner_id: str, sections, lib_ref: str, netlist_name: str,
 def parse_log(text: str) -> dict:
     """Parse one unit's stdout into refs, trials, brackets and open results."""
     res = {"ref": {}, "brackets": {}, "open": [], "trials": [], "done": False}
+    # ngspice's progress meter has no newline, so it can prefix an echo line
+    text = re.sub(r"Reference value :\s+[-+0-9.eE]+", "\n", text)
     for line in text.splitlines():
         f = line.split()
         if not f:

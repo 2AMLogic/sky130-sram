@@ -37,6 +37,10 @@ class GradePoint(unittest.TestCase):
         self.assertEqual(g["worst"]["setup"], {"pass_ns": 0.25, "direction": "fall"})
         self.assertEqual(g["values"]["hold rise"], {"fail_ns": 0.19, "pass_ns": 0.2})
 
+    def test_progress_meter_prefix_is_ignored(self):
+        text = log().replace("\n", "\n Reference value :  1.5e-09")
+        self.assertEqual(bench.grade_point(bench.parse_log(text))["problems"], [])
+
     def test_accepted_failing_step_is_open(self):
         g = grade(control_fail_ok=1)
         self.assertFalse(any(g["control"].values()))
