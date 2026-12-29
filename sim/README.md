@@ -10,3 +10,6 @@ The [bitline periphery bench](bitline/) characterizes one bit's write, precharge
 and column isolation across the 45-point PVT matrix.
 
 The [sense-amplifier offset and decision bench](sense_amp/README.md) measures the read amplifier under local mismatch at two points.
+
+The [self-timed control bench](control/README.md) sequences one loaded column
+and the row path over the 45-point matrix and estimates clock-to-data time.
