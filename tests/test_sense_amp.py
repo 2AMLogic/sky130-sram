@@ -7,7 +7,9 @@ them. Decks are composed, never simulated.
 
 from __future__ import annotations
 
+import contextlib
 import gzip
+import io
 import json
 import os
 import re
@@ -221,10 +223,25 @@ class ReductionTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             for trials, with_probe in ((["base:200"], False), (["base:1"], True)):
                 with self.assertRaises(ValueError):
-                    run.build(Path(tmp) / "a", trials, with_probe)
-            run.build(Path(tmp) / "b", ["base:1"], False)
+                    run.build(Path(tmp) / "a", trials, with_probe, ["nom"])
+            run.build(Path(tmp) / "b", ["base:1"], False, ["nom"])
             with self.assertRaises(ValueError):
-                run.build(Path(tmp) / "b", ["base:1"], False)
+                run.build(Path(tmp) / "b", ["base:1"], False, ["nom"])
+
+    def test_build_has_no_default_point_set(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "a"
+            argv = ["build", "--out", str(out), "--trial", "base:1"]
+            for extra in ([], ["--point", "nom", "--all-points"]):
+                with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
+                    run.main(argv + extra)
+            self.assertFalse(out.exists())
+            for name, extra, count in (("one", ["--point", "slow"], 1),
+                                       ("all", ["--all-points"], len(run.POINTS))):
+                argv[2] = str(Path(tmp) / name)
+                with contextlib.redirect_stdout(io.StringIO()):
+                    run.main(argv + extra)
+                self.assertEqual(len(list((Path(tmp) / name / "decks").iterdir())), count)
 
     def test_unresolved_draw_fails_its_point_and_grading_continues(self):
         def refuse(path, version):

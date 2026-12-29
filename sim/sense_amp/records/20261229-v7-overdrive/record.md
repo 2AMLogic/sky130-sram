@@ -154,6 +154,13 @@ finite measured overdrive interval with 0 < low ≤ high ≤ 10 mV, a finite
 decision time above 0 and at most 2.85 ns, and a true check flag (the
 transition). All generated files here reproduce under it byte for byte.
 
+Added later (issue #48): `analyze.py` now also writes a required bitline
+difference and a control table. The files here were generated before those
+existed and are unchanged. A regeneration with the current source therefore
+differs from them by two added keys in `summary.json` (`required_differential`,
+`controls`) and one appended table in `summary.md`. Use commit `7e2108c` for a
+byte-for-byte match of the summaries.
+
 It also changes how v6 regrades. All 4,000 v6 polarity checks report
 `missing_measurement`, and every v6 group's combined verdict is `false`, so
 v6's committed `summary.json` and `summary.md` no longer regenerate with it.
@@ -161,13 +168,16 @@ Its 20 `samples-*` and `yield-*` files still do, byte for byte. This follows
 from the v6 retraction; the committed v6 files are unchanged.
 
 To rebuild the 2,000 decks and check them against the draw records (no
-simulator runs), from the repository root in Bash:
+simulator runs), from the repository root in Bash. The `--point` options were
+added to this command with issue #48, when `build` gained more sense points; at
+commit `7e2108c`, omit them.
 
 ```bash
 set -euo pipefail
 scratch=$(mktemp -d)
 record=sim/sense_amp/records/20261229-v7-overdrive
 python3 -m sim.sense_amp.run build --out "$scratch/build" \
+    --point nom --point slow \
     --probe-results "$record"/results-P.json.gz \
     --trial base:200 --trial minp@0.10:200 --trial minn@0.10:200 \
     --trial minp@0.45:200 --trial minn@0.45:200

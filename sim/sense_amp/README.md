@@ -15,9 +15,9 @@ Schematic: [`design/sense_amp.sch`](../../design/sense_amp.sch); derived netlist
 
 ```sh
 # 1. probe: build, `klt sim` and collect into probe.json.gz (same commands as below)
-python3 -m sim.sense_amp.run build --out sim/sense_amp/_build/p1 --probe
+python3 -m sim.sense_amp.run build --out sim/sense_amp/_build/p1 --all-points --probe
 # 2. graded draws, in a new directory, gated on the verified probe
-python3 -m sim.sense_amp.run build --out sim/sense_amp/_build/c1 \
+python3 -m sim.sense_amp.run build --out sim/sense_amp/_build/c1 --all-points \
     --probe-results probe.json.gz \
     --trial base:200 --trial minp@0.10:200 --trial minn@0.10:200
 klt sim sim/sense_amp/_build/c1/request.json --wait-for-capacity 600 \
@@ -31,9 +31,9 @@ One deck is one draw. Its `.control` script alters only DC sources, so the
 circuit is parsed once and the draw's mismatch holds for the whole sweep.
 Points are the spec's 21 sense points (`run.POINTS`): `nom`
 (`tt_mm` / 25 C / 1.80 V) and the 20 extremes `<process>_<m40|125>_<162|195>`,
-of which `ss` / 125 C / 1.62 V keeps its earlier label `slow`. `build` takes
-all of them unless `--point` (repeatable) selects some. The probe covers the
-library sections of the selected points.
+of which `ss` / 125 C / 1.62 V keeps its earlier label `slow`. `build` has no
+default: select points with `--point` (repeatable) or take all of them with
+`--all-points`. The probe covers the library sections of the selected points.
 
 `set num_threads=1` is required: on a loaded host ngspice's default OpenMP
 threads spin, and one 8 ns transient of this circuit took 58 s instead of 0.3 s.

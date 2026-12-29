@@ -176,7 +176,8 @@ def point_passes(g: dict) -> bool:
 
 def required_differential(groups: list[dict]) -> list[dict]:
     """Per baseline point, the bitline difference each polarity needs at enable:
-    the six-sigma tail plus the reserved overdrive. Worst point first."""
+    the six-sigma tail plus the reserved overdrive. Worst point first.
+    ``margin_v`` uses the point estimate, not the 95 % bound."""
     rows = []
     for g in groups:
         if g["trial"] != "base" or "upper_tail_v" not in g:
@@ -213,7 +214,7 @@ def differential_markdown(rows: list[dict]) -> str:
            f"{bench.OVERDRIVE_V * 1e3:.0f} mV), against the assumed {D_MIN_V * 1e3:.0f} mV, "
            "worst point first:", "",
            "| Point | Section | °C | V | positive mV (95 % bound) | negative mV (95 % bound) | "
-           "margin mV |", "|---|---|---:|---:|---|---|---:|"]
+           "margin mV (from the estimate) |", "|---|---|---:|---:|---|---|---:|"]
     for r in rows:
         out.append(f"| {r['point']} | {r['section']} | {r['temp_c']:g} | {r['vdd']:.2f} | "
                    f"{r['pos_v'] * 1e3:.2f} ({r['pos_bound95_v'] * 1e3:.2f}) | "

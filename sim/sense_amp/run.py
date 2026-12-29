@@ -1,13 +1,15 @@
 """Sense-amplifier offset campaign: compose the deck list, collect the results.
 
-    python3 -m sim.sense_amp.run build --out DIR --trial base:200 --trial minp@0.10:200 [--probe]
+    python3 -m sim.sense_amp.run build --out DIR --all-points --trial base:200 --trial minp@0.10:200
+    python3 -m sim.sense_amp.run build --out DIR --point nom --probe
     klt sim DIR/request.json --wait-for-capacity 600 --require-pdk-match \\
         --max-units-per-job 200 -o DIR/out --report-out DIR/report.json
     python3 -m sim.sense_amp.run collect --dir DIR --out results.json.gz
 
 A trial is ``base`` (the pair as drawn) or ``<device>@<fraction>`` (that input
 device narrowed by the fraction of its width -- the negative control), followed
-by ``:<draws>``. Draw ``i`` of a point uses the same seed in every trial.
+by ``:<draws>``. ``build`` has no default point set: name each with ``--point``,
+or pass ``--all-points``. Draw ``i`` of a point uses the same seed in every trial.
 The grid runs on the batch fleet (``klt sim`` deck list), never here.
 
 The ``showmod`` probe is its own run (``build --probe``, no trials). A graded
@@ -94,9 +96,10 @@ def verify_probe(path: Path, points: list[str] | None = None) -> None:
             raise ValueError(f"{path}: {section}: no vth0 mismatch on {silent}")
 
 
-def build(out: Path, trials: list[str], with_probe: bool,
-          probe_results: Path | None = None, points: list[str] | None = None) -> int:
-    points = points or list(POINTS)
+def build(out: Path, trials: list[str], with_probe: bool, points: list[str],
+          probe_results: Path | None = None) -> int:
+    if not points:
+        raise ValueError("name the points to build")
     if bool(trials) == with_probe:
         raise ValueError("build either the probe or trials, never both")
     if any(parse_trial(t)[2] >= GRADED_DRAWS for t in trials):
@@ -210,15 +213,17 @@ def main(argv: list[str] | None = None) -> int:
     b.add_argument("--trial", action="append", default=[])
     b.add_argument("--probe", action="store_true")
     b.add_argument("--probe-results", type=Path)
-    b.add_argument("--point", action="append", choices=list(POINTS),
-                   help="repeatable; default all points")
+    which = b.add_mutually_exclusive_group(required=True)
+    which.add_argument("--point", action="append", choices=list(POINTS), help="repeatable")
+    which.add_argument("--all-points", dest="point", action="store_const", const=list(POINTS),
+                       help=f"all {len(POINTS)} sense points")
     c = sub.add_parser("collect")
     c.add_argument("--dir", type=Path, required=True)
     c.add_argument("--out", type=Path, required=True)
     c.add_argument("--skip-unrun", action="store_true")
     args = parser.parse_args(argv)
     if args.cmd == "build":
-        return build(args.out, args.trial, args.probe, args.probe_results, args.point)
+        return build(args.out, args.trial, args.probe, args.point, args.probe_results)
     return collect(args.dir, args.out, args.skip_unrun)
 
 
