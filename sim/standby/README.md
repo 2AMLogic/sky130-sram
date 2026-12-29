@@ -46,7 +46,8 @@ does, and each record compares the two at the recorded address.
 ## Idle levels assumed
 
 `CSB` high and `CLK` low, per the spec. The internal levels below are set by
-the control block (#45), which is not designed yet; they are assumptions.
+the [control block](../../design/control/README.md) (#45). This bench does not
+simulate it, so they are assumptions here.
 
 | Signal | Level |
 |---|---|
@@ -67,8 +68,9 @@ once, which bounds the choice of pattern, address and held data.
 
 ## Grading
 
-The total leaves out the self-timed control block and the replica column or
-delay line (#45), so it is **partial**. A partial total above 5 uA fails. A
+The total leaves out the [self-timed control block](../../design/control/README.md)
+and its delay line (#45), which this bench does not measure yet, so it is
+**partial**. A partial total above 5 uA fails. A
 partial total below it is recorded as not established, never as met. The other
 44 PVT points are reported without a verdict.
 

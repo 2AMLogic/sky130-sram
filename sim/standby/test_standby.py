@@ -136,6 +136,52 @@ class Records(unittest.TestCase):
                                        p["total_a"], delta=1e-15, msg=pid)
 
 
+class CommittedGrid(unittest.TestCase):
+    def points(self, **override):
+        config = run.pdk.read_config(run.SIM / run.pdk.CONFIG_FILENAME)
+        return run.grid(config | override)
+
+    def test_the_committed_grid_is_accepted(self):
+        points = self.points()
+        self.assertEqual(len(points), 45)
+        run.require_committed_grid(points)
+
+    def test_a_reduced_or_moved_grid_is_rejected(self):
+        for temperatures in ([25.0], [-40.0, 25.0, 85.0]):
+            with self.assertRaises(SystemExit):
+                run.require_committed_grid(
+                    self.points(temperatures_c=temperatures))
+
+
+class RelaxedFallback(unittest.TestCase):
+    ID = "tt_125c_1.80v"
+
+    def grade(self, first_log):
+        point = next(p for p in CommittedGrid().points()
+                     if p.corner_id == self.ID)
+        units = [{"id": i, "point": point, "gmin": bench.GMIN_GRID,
+                  "faults": False, "whole": False}
+                 for i in (self.ID, self.ID + run.RELAXED)]
+        logs = {self.ID: first_log, self.ID + run.RELAXED: self.log()}
+        return run.grade(units, logs, {})
+
+    def log(self, **wrong):
+        values = synthetic()
+        values.update(wrong)
+        return "".join(f"{k} = {v}\n" for k, v in values.items()) + "DONE\n"
+
+    def test_replaces_a_solve_that_did_not_converge(self):
+        graded = self.grade("Note: Transient op started\nDONE\n")
+        self.assertEqual(graded["summary"]["void"], [])
+        self.assertEqual(graded["summary"]["relaxed_points"], [self.ID])
+
+    def test_does_not_replace_a_failed_level_check(self):
+        graded = self.grade(self.log(**{"v(sa_q0_dout)": 1.8}))
+        self.assertEqual(graded["summary"]["void"], [self.ID])
+        self.assertTrue(any("sa_q0_dout" in p
+                            for p in graded["points"][self.ID]["problems"]))
+
+
 class Binding(unittest.TestCase):
     """A job result is accepted only as the deck it was simulated from."""
 
@@ -177,6 +223,17 @@ class Binding(unittest.TestCase):
     def test_swapped_log_is_rejected(self):
         first, second = (self.out / uid / "stdout.bin" for uid in self.IDS)
         first.write_text(second.read_text())
+        self.assertEqual(len(self.problems()), 1)
+
+    def test_include_hashes_are_read_from_the_unit_record(self):
+        includes = self.report["units"][0].pop("include_sha256")
+        self.assertEqual(len(self.problems()), 1)  # recorded nowhere
+        unit = self.out / self.IDS[0] / "unit.json"
+        unit.write_text(json.dumps({"key": {"includes": includes}}))
+        self.assertEqual(self.problems(), [])
+        first = next(iter(includes))
+        unit.write_text(json.dumps(
+            {"key": {"includes": includes | {first: "0" * 64}}}))
         self.assertEqual(len(self.problems()), 1)
 
     def test_missing_primary_result_is_rejected(self):

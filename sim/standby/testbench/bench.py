@@ -57,9 +57,9 @@ CLOSURE_REL, CLOSURE_ABS = 1e-3, 1e-12
 CELLS = 8192
 ADDRESSES = tuple(range(128))
 MISSING = [
-    "self-timed control block (#45): generation and drivers of the word-line "
-    "enable, PRE_B, SAE and WR",
-    "replica column or delay line (#45)",
+    "self-timed control block (design/control, #45), not measured here: "
+    "generation and drivers of the word-line enable, PRE_B, SAE and WR",
+    "its delay line (design/control, #45), not measured here",
 ]
 
 

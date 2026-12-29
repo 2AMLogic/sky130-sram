@@ -58,6 +58,19 @@ def grid(config: dict):
         list(axes.temperatures_c), vdds)
 
 
+def require_committed_grid(points) -> None:
+    """A record covers the committed PVT axes: a machine-local override in
+    ``sim/pdk.local.json`` must not shrink or move what is recorded."""
+    required = {p.corner_id
+                for p in grid(pdk.read_config(SIM / pdk.CONFIG_FILENAME))}
+    ran = {p.corner_id for p in points}
+    if ran != required:
+        raise SystemExit(
+            f"--record needs the {len(required)} points of sim/pdk.json; "
+            f"{len(required - ran)} are missing and {len(ran - required)} are "
+            "not in it (check sim/pdk.local.json)")
+
+
 def compose(points, pdk_info, build: Path, checks: bool) -> list[dict]:
     lib_rel = Path(pdk_info.model_lib).relative_to(Path(pdk_info.path))
     lib_ref = f"$PDK_ROOT/{pdk_info.variant}/{lib_rel.as_posix()}"
@@ -170,6 +183,18 @@ def sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def include_hashes(result: dict, out: Path, uid: str) -> dict | None:
+    """The netlist hashes the job reported. Some klt versions (seen with
+    0.9.2.dev111) leave them out of a local report and keep them only in the
+    unit's own ``unit.json`` under ``key.includes``."""
+    if result.get("include_sha256") is not None:
+        return result["include_sha256"]
+    record = out / uid / "unit.json"
+    if not record.is_file():
+        return None
+    return json.loads(record.read_text()).get("key", {}).get("includes")
+
+
 def binding_problems(units, report: dict, build: Path, out: Path) -> list[str]:
     """Ways a result is not tied to the deck it is about to be graded as: the
     report's input hashes against the local files, and each log's circuit
@@ -188,7 +213,7 @@ def binding_problems(units, report: dict, build: Path, out: Path) -> list[str]:
         r = entries[0]
         if r.get("deck_sha256") != sha256(build / u["deck"]):
             problems.append(f"{uid}: reported deck hash differs")
-        if r.get("include_sha256") != netlists:
+        if include_hashes(r, out, uid) != netlists:
             problems.append(f"{uid}: reported include hashes differ")
         for stream in ("stdout", "stderr"):
             want = r.get(f"{stream}_sha256")
@@ -209,6 +234,17 @@ def log_text(out: Path, deck_id: str) -> str:
         (out / deck_id / name).read_text(errors="replace")
         for name in ("stdout.bin", "stderr.bin")
         if (out / deck_id / name).exists())
+
+
+NOT_FINISHED = "simulation did not finish"
+
+
+def unconverged(point: dict) -> bool:
+    """The solver gave no operating point. A point that solved and then failed
+    a level or current check is a finding, which no other solve may replace."""
+    return NOT_FINISHED in point["problems"] and not point["units"] and all(
+        p == NOT_FINISHED or p.startswith("simulator unit status ")
+        for p in point["problems"])
 
 
 def grade(units, logs: dict[str, str], statuses: dict[str, str]) -> dict:
@@ -241,7 +277,7 @@ def grade(units, logs: dict[str, str], statuses: dict[str, str]) -> dict:
                 abs(relaxed["total_a"] - first["total_a"]) / first["total_a"])
         if "total_a" in first:
             first["solver"] = "tight"
-        elif "total_a" in relaxed:
+        elif "total_a" in relaxed and unconverged(first):
             points[pid.removesuffix(RELAXED)] = relaxed | {"solver": "relaxed"}
 
     summary = {"void": sorted(k for k, v in points.items() if v["problems"]),
@@ -314,14 +350,15 @@ def main(argv=None) -> int:
             return 3
 
     points = grid(pdk.load_config(SIM))
-    full = len(points)
     if args.points:
         wanted = args.points.split(",")
         points = [p for p in points if p.corner_id in wanted]
         if len(points) != len(wanted):
             raise SystemExit(f"unknown point in {wanted}")
-    if args.record and (len(points) != full or args.backend != "batch"):
-        raise SystemExit("--record takes the full 45-point matrix on batch only")
+    if args.record:
+        if args.backend != "batch":
+            raise SystemExit("--record runs on batch only")
+        require_committed_grid(points)
     if args.backend == "local" and len(points) != 1:
         raise SystemExit("--backend local takes one point (--points)")
 
