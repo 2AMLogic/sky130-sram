@@ -9,6 +9,30 @@ write, sense-amplifier decisions and macro timing require integration.
 [Target specification](../../spec/target-spec.md#stability-rows) ·
 [Topology and load assumptions](../../spec/decision-records/DR-0001-target-spec.md#b-topology-selection)
 
+## Model-range qualification
+
+**The worst-case values below are not all within the device models' range.**
+Both 1.8 V models are published to 1.95 V in |VDS| and |VGS|
+([DR-0001, section C](../../spec/decision-records/DR-0001-target-spec.md#c-pdk-device-and-metal-choices)).
+Switching transients take the DUT terminals past the supply. Single-corner
+probes of the current bench at `sf`, 125 °C peak at:
+
+| VDD | Fixture | Peak \|VDS\| | Peak \|VGS\| |
+|---:|---|---:|---:|
+| 1.95 V | enabled write (`w`) | 2.181 V | 2.070 V |
+| 1.95 V | emulated read (`r`) | 1.984 V | 1.997 V |
+| 1.80 V | enabled write (`w`) | 2.021 V | 1.918 V |
+| 1.80 V | emulated read (`r`) | 1.831 V | 1.841 V |
+
+The record below predates these measurements. Its 1.95 V results, and at
+least the 1.80 V write results at this process and temperature, rely on model
+extrapolation. That includes the largest capacitive-load `V_DRV` (2.092 mV)
+and enabled-write isolation (1.273 mV), both taken at 1.95 V. The two probes
+do not establish which of the other 1.80 V and 1.62 V points stay in range.
+The bench now records peak |VDS| and |VGS| per fixture, and `results.py` flags
+every case above 1.95 V and reports the maxima inside and beyond the range
+separately.
+
 ## Recorded measurements
 
 All 180 selection and data combinations met the bench polarity and isolation
@@ -110,6 +134,12 @@ sizing comparison is 1 mV. Raw values below this resolution are retained.
   `10 − 0.4 − recovery − 0.4` ns left for the next read. The fixed 4 ns
   bench observation verifies that the pair stays recovered.
 
+- **Terminal voltages** are the peak |VDS| and |VGS| (gate to either channel
+  terminal) over the whole transient across every DUT transistor in a fixture.
+  [prepare.py](prepare.py) derives the node pairs from the netlist. A case is
+  flagged `over_model_range` when any fixture, including the idle twins and the
+  sizing control, exceeds 1.95 V.
+
 ## Reproduce
 
 From the repository root, with xschem (recorded with 3.4.7), ngspice 47 or
@@ -125,9 +155,14 @@ The harness discovers a Ciel install or uses `SKY130_PDK_PATH` pointing at
 the variant directory. The first command checks three derived netlists and
 the assembled harness inputs byte for byte. Use `prepare.py --write` after
 changing a schematic, stimulus or measurement. The second command runs
-the 45-point matrix and prints the path of a new append-only record. A
+the 45-point matrix and prints the path of a new append-only record. Run
+`results.py` on that new record too: the sizing control is checked there,
+not by the harness limits. A
 missing measurement or invalid simulation fails the point. A failed bench
 limit appears in the record with the corner and metric.
+
+To check the fresh sweep, substitute the record id it printed. The commands
+below use the committed record.
 
 ```sh
 record_id=20261229-011920-60ffae9
