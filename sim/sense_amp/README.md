@@ -27,3 +27,11 @@ One deck is one draw. Its `.control` script alters only DC sources, so the
 circuit is parsed once and the draw's mismatch holds for the whole sweep.
 `set num_threads=1` is required: on a loaded host ngspice's default OpenMP
 threads spin, and one 8 ns transient of this circuit took 58 s instead of 0.3 s.
+
+## Records
+
+| Record | What it shows |
+|---|---|
+| [`records/20261229-v6/record.md`](records/20261229-v6/record.md) | the committed sizing at the nominal and slow points, with negative controls: passes |
+| [`records/sizing-exploration/`](records/sizing-exploration/) | 40-draw comparison of candidate sizings (not gradeable) |
+| [`records/sizing0-partial/`](records/sizing0-partial/) | the first-drawn sizing: sigma above 15 mV, run stopped part way |
