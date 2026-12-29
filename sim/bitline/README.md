@@ -11,45 +11,55 @@ write, sense-amplifier decisions and macro timing require integration.
 
 ## Model-range qualification
 
-**The worst-case values below are not all within the device models' range.**
-Both 1.8 V models are published to 1.95 V in |VDS| and |VGS|
+**116 of the 180 cases exceed the device models' range.** Both 1.8 V models
+are published to 1.95 V in |VDS| and |VGS|
 ([DR-0001, section C](../../spec/decision-records/DR-0001-target-spec.md#c-pdk-device-and-metal-choices)).
-Switching transients take the DUT terminals past the supply. Single-corner
-probes of the current bench at `sf`, 125 °C peak at:
+Switching transients take the DUT terminals past the supply. A case is flagged
+when any of its fixtures, including the idle twins and the sizing control,
+exceeds the limit.
 
-| VDD | Fixture | Peak \|VDS\| | Peak \|VGS\| |
-|---:|---|---:|---:|
-| 1.95 V | enabled write (`w`) | 2.181 V | 2.070 V |
-| 1.95 V | emulated read (`r`) | 1.984 V | 1.997 V |
-| 1.80 V | enabled write (`w`) | 2.021 V | 1.918 V |
-| 1.80 V | emulated read (`r`) | 1.831 V | 1.841 V |
+| VDD | Cases beyond the range | Enabled write (`w`) beyond | Emulated read (`r`) beyond | Highest peak, any fixture |
+|---:|---:|---:|---:|---:|
+| 1.62 V | 0 of 60 | 0 | 0 | 1.857 V |
+| 1.80 V | 56 of 60 | 56 | 0 | 2.065 V |
+| 1.95 V | 60 of 60 | 60 | 60 | 2.236 V |
 
-The record below predates these measurements. Its 1.95 V results, and at
-least the 1.80 V write results at this process and temperature, rely on model
-extrapolation. That includes the largest capacitive-load `V_DRV` (2.092 mV)
-and enabled-write isolation (1.273 mV), both taken at 1.95 V. The two probes
-do not establish which of the other 1.80 V and 1.62 V points stay in range.
-The bench now records peak |VDS| and |VGS| per fixture, and `results.py` flags
-every case above 1.95 V and reports the maxima inside and beyond the range
-separately.
+The largest |VDS| is 2.236 V (`w`, sf, −40 °C, 1.95 V, SEL=1, DIN=1) and the
+largest |VGS| is 2.171 V (sizing control `k`, ss, −40 °C, 1.95 V, SEL=0,
+DIN=0). The record does not identify which transistor or instant sets a peak.
+Results from flagged cases are model extrapolation. They do not show that the
+circuit works, or is safe, at nominal or high supply.
 
 ## Recorded measurements
 
 All 180 selection and data combinations met the bench polarity and isolation
 limits. All 180 emulated-read and 180 write recoveries settled within 4 ns.
 The record identifies the schematic, netlist and bench inputs and the pinned
-toolchain. [Characterization record](records/20261229-011920-60ffae9.md) ·
-[180-row case table (CSV)](records/20261229-011920-60ffae9.csv) ·
-[Raw ngspice decks and logs](corners/20261229-011920-60ffae9/)
+toolchain. It supersedes [the earlier record](records/20261229-011920-60ffae9.md),
+which lacked terminal voltages and whose shared measurements it reproduces
+exactly. [Characterization record](records/20261229-034510-cb4ad94.md) ·
+[180-row case table (CSV)](records/20261229-034510-cb4ad94.csv) ·
+[Raw ngspice decks and logs](corners/20261229-034510-cb4ad94/)
 
-| Quantity | Maximum | Process, temperature, VDD | SEL, DIN |
+The first table covers only the 64 cases within the model range: all of
+1.62 V and four cases at 1.80 V.
+
+| Quantity, within range | Maximum | Process, temperature, VDD | SEL, DIN |
 |---|---:|---|---|
-| Capacitive-load `V_DRV` | 2.092 mV | fs, 125 °C, 1.95 V | 0, 1 |
+| Capacitive-load `V_DRV` | 1.786 mV | fs, 125 °C, 1.80 V | 0, 1 |
 | Recovery after write | 1.5125 ns | sf, −40 °C, 1.62 V | 1, either |
 | Recovery after emulated read | 0.4375 ns | sf, −40 °C, 1.62 V | either, either |
+| Unselected line deviation, enabled write | 0.980 mV | sf, 125 °C, 1.62 V | 0, 1 |
+| Any line deviation, masked write | 0.00961 mV | ss, 125 °C, 1.62 V | 0, 1 |
+| Masked pull-down gate voltage | 2.284 mV | ss, 125 °C, 1.62 V | 1, 1 |
+
+These maxima over the whole grid differ, and rely on model extrapolation.
+
+| Quantity, extrapolated | Maximum | Process, temperature, VDD | SEL, DIN |
+|---|---:|---|---|
+| Capacitive-load `V_DRV` | 2.092 mV | fs, 125 °C, 1.95 V | 0, 1 |
 | Unselected line deviation, enabled write | 1.273 mV | sf, 125 °C, 1.95 V | 0, 1 |
 | Any line deviation, masked write | 0.00963 mV | ss, 125 °C, 1.80 V | 0, 1 |
-| Masked pull-down gate voltage | 2.284 mV | ss, 125 °C, 1.62 V | 1, 1 |
 
 At ss, 125 °C and 1.62 V, writing zero to column 0 reached 0.02272 mV
 with eight parallel output devices and 210.77 mV with one. The increase
@@ -165,7 +175,7 @@ To check the fresh sweep, substitute the record id it printed. The commands
 below use the committed record.
 
 ```sh
-record_id=20261229-011920-60ffae9
+record_id=20261229-034510-cb4ad94
 python3 sim/bitline/results.py "sim/bitline/records/${record_id}.md"
 python3 sim/bitline/results.py "sim/bitline/records/${record_id}.md" --csv
 (cd sim && python3 -m harness.cli replay "bitline/corners/${record_id}/ss_125c_1.62v.spice")

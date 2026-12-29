@@ -75,7 +75,7 @@ def summarize(rows):
         for field in ("vds_v", "vgs_v"):
             key, row = max(((key, row) for row in rows for key in row if key.endswith(field)),
                            key=lambda pair: pair[1][pair[0]])
-            print(f"Maximum {key[5:]:<18} {row[key]:.8g}  ({at(row)})")
+            print(f"Maximum {key:<18} {row[key]:.8g}  ({at(row)})")
         groups = [("cases within the model range", [r for r in rows if not r["over_model_range"]]),
                   ("cases beyond the model range (model extrapolation)", over)]
     for title, group in groups:
