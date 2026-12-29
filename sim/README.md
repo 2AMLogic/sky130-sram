@@ -10,3 +10,6 @@ The [bitline periphery bench](bitline/) characterizes one bit's write, precharge
 and column isolation across the 45-point PVT matrix.
 
 The [sense-amplifier offset and decision bench](sense_amp/README.md) measures the read amplifier under local mismatch at two points.
+
+The [candidate bitcell experiment](bitcell/) measures read SNM, loaded write
+margin in both polarities and DC read current with the array word-line driver.

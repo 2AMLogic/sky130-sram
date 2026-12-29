@@ -76,7 +76,7 @@ def devices(netlist):
             yield (fixture, *terminals)
 
 
-def voltage_analyses(netlist):
+def voltage_analyses(netlist, fixtures=FIXTURES):
     """Terminal-voltage extremes of the DUT transistors over the whole transient, per fixture.
 
     Measure peak |VDS| and gate-to-either-end |VGS|, plus signed VBS and VGS
@@ -88,9 +88,9 @@ def voltage_analyses(netlist):
             return "0"
         return f"-v({b})" if a == "0" else f"v({a})" if b == "0" else f"v({a})-v({b})"
 
-    peaks = {(fixture, kind): set() for fixture in FIXTURES for kind in ("vds", "vgs")}
+    peaks = {(fixture, kind): set() for fixture in fixtures for kind in ("vds", "vgs")}
     signed = {(fixture, device + bias): set()
-              for fixture in FIXTURES for device in DEVICE_TYPES for bias in SIGNED_BIASES}
+              for fixture in fixtures for device in DEVICE_TYPES for bias in SIGNED_BIASES}
     for fixture, device, drain, gate, source, body in devices(netlist):
         for kind, a, b in (("vds", drain, source), ("vgs", gate, source), ("vgs", gate, drain)):
             peaks[fixture, kind].add(difference(*sorted((a, b))))

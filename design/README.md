@@ -72,3 +72,9 @@ Regenerate and check (the netlist is never edited by hand):
 PDK=sky130A klt netlist design/sense_amp.sch -o design/netlist/sense_amp.spice --block \
     --rcfile design/xschemrc --relative-paths          # add --check to verify
 ```
+
+## Candidate bitcell
+
+The [6T cell schematic](bitcell/bitcell.sch) and its [SPICE export](bitcell/bitcell.spice)
+are shared by cell-level benches. The [read and write experiment](../sim/bitcell/)
+documents the pin bias, candidate sizes and assumed array loads.
