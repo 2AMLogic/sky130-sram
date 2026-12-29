@@ -135,16 +135,30 @@ decision check, which is the bench now described in
   entries of v6 job `klt-sim-897fe1d84bbc` (same PDK revision, simulator binary
   and netlist); it also gated these builds.
 - Source SHA-256 (repository at `a32bdf6` plus this record's change, which adds
-  the per-polarity tables to `analyze.py`):
+  the per-polarity tables to `analyze.py` and tightens its decision pass):
   - `design/sense_amp.sch`: `08768c40a0e7da918ad8f92fb785773f4f5624079f91e22bd663005c3cf8d64b`
   - `design/netlist/sense_amp.spice`: `83a972e2d513ac889f91756abd3a6a578a8d0e35e719f150ca6de6fc58a8f772`
   - `sim/sense_amp/bench.py`: `0153538c434f25760dd570436f9cd81f7343a26d5e0031eb061d46c3cb9fb8d1`
   - `sim/sense_amp/probe.py`: `c968e6e18030917f7be90a77607bc1f315a88c89ab5a64a69153ed1004ecb809`
   - `sim/sense_amp/run.py`: `8324a53c5d9a2479e1615c3ef8cb4f12f677a5953880d279e7c00ed5ac5be36b`
-  - `sim/sense_amp/analyze.py`: `4a5ec4e45b4580973fcd55ecab2660c8efe9b879eaaef7d90f857f9a28aea61b`
+  - `sim/sense_amp/analyze.py`: `cf9b21c890a0887ad24ad07815db6e6cf90584bd54319eecafe91c1048bbe53f`
   - `sim/harness/sram_graders.py`: `0a1be3524e2ed85b40cfd20fdd36e68fcfdaf3f6761f8e2f564239a6348135fe`
   - `sim/harness/montecarlo.py`: `11659e816e71fb0b94df3399cf6f43cf7d741d02823cd48c9b9878ea5315eb34`
   - `sim/harness/corners.py`: `a39d9bb99597c8f64fecaa99e7d919c00ff3e9332edc90a7a0f27031900e8569`
+
+The `analyze.py` digest is the grader merged with this record (commit
+`7e2108c`). The campaign commit `c7c636f` holds the earlier version
+(`4a5ec4e45b4580973fcd55ecab2660c8efe9b879eaaef7d90f857f9a28aea61b`). The
+merged grader counts a polarity as passed only with a resolved threshold, a
+finite measured overdrive interval with 0 < low ≤ high ≤ 10 mV, a finite
+decision time above 0 and at most 2.85 ns, and a true check flag (the
+transition). All generated files here reproduce under it byte for byte.
+
+It also changes how v6 regrades. All 4,000 v6 polarity checks report
+`missing_measurement`, and every v6 group's combined verdict is `false`, so
+v6's committed `summary.json` and `summary.md` no longer regenerate with it.
+Its 20 `samples-*` and `yield-*` files still do, byte for byte. This follows
+from the v6 retraction; the committed v6 files are unchanged.
 
 To rebuild the 2,000 decks and check them against the draw records (no
 simulator runs), from the repository root in Bash:
