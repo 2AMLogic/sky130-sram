@@ -19,6 +19,27 @@ CONTROL = "ss_125c_1.62v"
 RESOLUTION_V = 0.001
 # Published |VGS| and |VDS| ceiling of both 1.8 V models (DR-0001 section C).
 MODEL_LIMIT_V = 1.95
+# Published signed body-minus-source ranges, by field suffix (SkyWater device details).
+BODY_RANGES_V = {"nvbs": (-1.95, 0.3), "pvbs": (-0.1, 1.95)}
+
+
+def outside_model_range(row):
+    """Names of the row's terminal-voltage fields that exceed their model limits."""
+    found = []
+    for field, value in row.items():
+        if field.endswith(("_vds_v", "_vgs_v")):
+            low, high = -MODEL_LIMIT_V, MODEL_LIMIT_V
+        elif field.endswith(("_min_v", "_max_v")) and field.split("_")[-3] in BODY_RANGES_V:
+            low, high = BODY_RANGES_V[field.split("_")[-3]]
+        else:
+            continue
+        if not low <= value <= high:
+            found.append(field)
+    return found
+
+
+def body_measured(row):
+    return any(field.endswith("vbs_min_v") for field in row)
 
 
 def read_cases(record_path):
@@ -55,10 +76,9 @@ def read_cases(record_path):
                 if field.endswith("_recovery_ns") and value < 0:
                     raise ValueError(f"{point.corner_id}, SEL={sel}, DIN={din}: {field} did not recover")
                 row[field] = value
-            voltages = [row[field] for field in fields if field.endswith(("_vds_v", "_vgs_v"))]
             # Records made before terminal voltages were measured carry no flag.
-            if voltages:
-                row["over_model_range"] = int(max(voltages) > MODEL_LIMIT_V)
+            if any(field.endswith("_vds_v") for field in fields):
+                row["over_model_range"] = int(bool(outside_model_range(row)))
             yield row
 
 
@@ -71,11 +91,20 @@ def summarize(rows):
     groups = [("all cases", rows)]
     if measured:
         over = [row for row in rows if row["over_model_range"]]
-        print(f"{len(over)} cases exceed the {MODEL_LIMIT_V:g} V model range")
+        print(f"{len(over)} cases exceed the model voltage ranges")
+        if not body_measured(rows[0]):
+            print("Body bias was not measured: unflagged cases are NOT shown to be in range")
         for field in ("vds_v", "vgs_v"):
             key, row = max(((key, row) for row in rows for key in row if key.endswith(field)),
                            key=lambda pair: pair[1][pair[0]])
             print(f"Maximum {key:<18} {row[key]:.8g}  ({at(row)})")
+        if body_measured(rows[0]):
+            for device in BODY_RANGES_V:
+                for end, pick in (("min", min), ("max", max)):
+                    key, row = pick(((key, row) for row in rows for key in row
+                                     if key.endswith(f"_{device}_{end}_v")),
+                                    key=lambda pair: pair[1][pair[0]])
+                    print(f"{end.title()}imum {key:<18} {row[key]:.8g}  ({at(row)})")
         groups = [("cases within the model range", [r for r in rows if not r["over_model_range"]]),
                   ("cases beyond the model range (model extrapolation)", over)]
     for title, group in groups:

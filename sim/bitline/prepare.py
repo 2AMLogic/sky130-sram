@@ -41,7 +41,7 @@ FIXTURES = ("w", "wi", "m", "mi", "r", "k")
 
 
 def devices(netlist):
-    """Flatten the DUT transistors to (fixture, drain, gate, source) node names."""
+    """Flatten the DUT transistors to (fixture, type, drain, gate, source, body) names."""
     subckts, body = {}, []
     stack = [body]
     for line in netlist.replace("\n+", "").splitlines():
@@ -61,7 +61,8 @@ def devices(netlist):
         outer = [nodes.get(pin, pin if pin == "0" or not path else f"{path}.{pin}") for pin in pins]
         path = f"{path}.{name}" if path else name
         if kind.startswith("sky130_fd_pr__"):
-            yield tuple(node.lower() for node in outer[:3])
+            device = {"sky130_fd_pr__nfet_01v8": "n", "sky130_fd_pr__pfet_01v8": "p"}[kind]
+            yield (device, *(node.lower() for node in outer[:4]))
             return
         ports, children = subckts[kind]
         for child in children:
@@ -74,25 +75,47 @@ def devices(netlist):
 
 
 def voltage_analyses(netlist):
-    """Peak |VDS| and |VGS| of every DUT transistor over the whole transient, per fixture.
+    """Terminal-voltage extremes of the DUT transistors over the whole transient, per fixture.
 
-    Source and drain exchange roles in switches, so VGS covers both channel ends.
+    Peak |VDS| and |VGS|, plus the signed minimum and maximum body-minus-channel-terminal
+    voltage of each device type, whose model limits differ and are asymmetric. Source and
+    drain exchange roles in switches, so VGS and VBS cover both channel ends.
     """
     pairs = {(fixture, kind): set() for fixture in FIXTURES for kind in ("vds", "vgs")}
-    for fixture, drain, gate, source in devices(netlist):
+    body_pairs = {(fixture, device): set() for fixture in FIXTURES for device in ("n", "p")}
+    for fixture, device, drain, gate, source, body in devices(netlist):
+        body_pairs[fixture, device].update((body, end) for end in (drain, source))
         for kind, a, b in (("vds", drain, source), ("vgs", gate, source), ("vgs", gate, drain)):
             if a != b:
                 pairs[fixture, kind].add(tuple(sorted((a, b))))
+
+    def difference(a, b):
+        return f"-v({b})" if a == "0" else f"v({a})" if b == "0" else f"v({a})-v({b})"
+
     lines = []
     for (fixture, kind), found in pairs.items():
         if not found:
             raise ValueError(f"no {kind} terminals found for fixture {fixture}")
         lines.append("let peak_v = 0")
         for a, b in sorted(found):
-            diff = f"v({b})" if a == "0" else f"v({a})" if b == "0" else f"v({a})-v({b})"
-            lines += [f"let one_v = vecmax(abs({diff}))",
+            lines += [f"let one_v = vecmax(abs({difference(a, b)}))",
                       "if one_v > peak_v", "  let peak_v = one_v", "end"]
         lines.append(f"let const.{{$case}}_{fixture}_{kind}_v = peak_v")
+    for (fixture, device), found in body_pairs.items():
+        if not found:
+            raise ValueError(f"no {device}-type devices found for fixture {fixture}")
+        # A terminal tied to its body stays at zero, which seeds both extremes.
+        lines += ["let low_vbs = 0", "let high_vbs = 0"]
+        for body, end in sorted(found):
+            if body == end:
+                continue
+            diff = difference(body, end)
+            lines += [f"let one_v = vecmin({diff})",
+                      "if one_v < low_vbs", "  let low_vbs = one_v", "end",
+                      f"let one_v = vecmax({diff})",
+                      "if one_v > high_vbs", "  let high_vbs = one_v", "end"]
+        lines += [f"let const.{{$case}}_{fixture}_{device}vbs_min_v = low_vbs",
+                  f"let const.{{$case}}_{fixture}_{device}vbs_max_v = high_vbs"]
     return lines
 
 
@@ -113,6 +136,9 @@ def manifest(cells, bench_netlist):
     for fixture in FIXTURES:
         limits[f"{fixture}_vds_v"] = {}
         limits[f"{fixture}_vgs_v"] = {}
+        for device in ("n", "p"):
+            for end in ("min", "max"):
+                limits[f"{fixture}_{device}vbs_{end}_v"] = {}
     cases = {f"s{sel}d{din}_{metric}": bound
              for sel in (0, 1) for din in (0, 1) for metric, bound in limits.items()}
     hashes = {}
