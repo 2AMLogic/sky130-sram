@@ -104,3 +104,10 @@ klt netlist design/input_path.sch -o design/netlist/input_path.spice \
 ```
 
 Add `--check` to verify the committed file instead of writing it.
+
+## Records
+
+| Record | Status |
+|---|---|
+| [`20261229-050441-9edc419`](records/20261229-050441-9edc419.md) | 45 of 45 points; current |
+| [`20261229-042803-00c966b`](records/20261229-042803-00c966b.md) | failed run: batch job hit its 3600 s ceiling, every result open; superseded |
