@@ -51,6 +51,24 @@ def offset(draw: dict, vdd: float) -> float | None:
     return grade.value
 
 
+def failure(draw: dict, value: float | None, pol: str) -> str | None:
+    """Why this polarity of the draw failed, or ``None`` if it passed."""
+    if value is None:
+        reason = draw.get("reason", "")
+        if reason.startswith("threshold"):
+            return "no_threshold"
+        return "mismatch_changed" if reason.startswith("mismatch") else "missing_measurement"
+    check = draw["checks"].get(pol)
+    if check is None:
+        return "missing_measurement"
+    if check["ok"]:
+        return None
+    span = check.get("overdrive_v")
+    if span is None or not (0 < span[0] and span[1] <= bench.OVERDRIVE_V):
+        return "invalid_span"
+    return "transition"      # valid overdrive, wrong or unresolved output
+
+
 def reduce_group(draws: list[dict], vdd: float) -> dict:
     """Statistics of one (point, trial); no confidence gate."""
     draws = sorted(draws, key=lambda d: d["index"])
@@ -59,18 +77,23 @@ def reduce_group(draws: list[dict], vdd: float) -> dict:
     out = {"n": len(draws), "unresolved": len(draws) - len(good), "values": values}
     wrong = {"pos": 0, "neg": 0}
     times: dict[str, list[float]] = {"pos": [], "neg": []}
+    kinds: dict[str, dict[str, list[int]]] = {"pos": {}, "neg": {}}
     for draw, value in zip(draws, values):
         for pol in ("pos", "neg"):
-            check = draw["checks"].get(pol)
-            if value is None or check is None or not check["ok"]:
+            kind = failure(draw, value, pol)
+            if kind:
                 wrong[pol] += 1
+                kinds[pol].setdefault(kind, []).append(draw["index"])
             else:
-                times[pol].append(check["decision_s"])
+                times[pol].append(draw["checks"][pol]["decision_s"])
     out["wrong_decisions"] = wrong
-    spans = [c["overdrive_v"] for d in draws if d["ok"]
-             for c in d["checks"].values() if "overdrive_v" in c]
-    out["overdrive_range_v"] = ([min(s[0] for s in spans), max(s[1] for s in spans)]
-                                if spans else None)
+    out["failed_draws"] = kinds
+    out["overdrive_range_v"] = {}
+    for pol in ("pos", "neg"):
+        spans = [d["checks"][pol]["overdrive_v"] for d in draws
+                 if d["ok"] and "overdrive_v" in d["checks"].get(pol, {})]
+        out["overdrive_range_v"][pol] = ([min(s[0] for s in spans), max(s[1] for s in spans)]
+                                         if spans else None)
     out["worst_decision_s"] = {p: max(t) if t else None for p, t in times.items()}
     out["bracket_width_v"] = max((d["bracket"][1] - d["bracket"][0]
                                   for d in draws if d["ok"]), default=None)
@@ -162,6 +185,17 @@ def markdown(summary: dict) -> str:
                  "| Point | Trial | N | unres. | mean mV | sigma mV |", "|---|---|---:|---:|---:|---:|"]
         rows += [f"| {g['point']} | {g['trial']} | {g['n']} | {g['unresolved']} | "
                  f"{mv(g.get('mean_v'))} | {g.get('sigma_v', 0) * 1e3:.2f} |" for g in pilots]
+    rows += ["", "Decision checks by polarity (overdrive at `BL`/`BLB` against every threshold "
+             "in the pin bracket; failures by cause):", "",
+             "| Point | Trial | Polarity | overdrive mV | failed | causes |",
+             "|---|---|---|---|---:|---|"]
+    for g in summary["groups"]:
+        for pol in ("pos", "neg"):
+            span = g["overdrive_range_v"][pol]
+            span = "-" if span is None else f"{span[0] * 1e3:.3f} to {span[1] * 1e3:.3f}"
+            causes = ", ".join(f"{k} {len(v)}" for k, v in sorted(g["failed_draws"][pol].items()))
+            rows.append(f"| {g['point']} | {g['trial']} | {pol} | {span} | "
+                        f"{g['wrong_decisions'][pol]} | {causes or '-'} |")
     rows += ["", "Active mismatch terms (`showmod`, parameters that move off the mismatch-off "
              "section or between two seeds):", ""]
     for section, terms in summary["mismatch_terms"].items():

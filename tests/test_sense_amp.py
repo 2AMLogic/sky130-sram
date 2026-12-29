@@ -118,12 +118,18 @@ class ReductionTest(unittest.TestCase):
         self.assertEqual(group["wrong_decisions"], {"pos": 3, "neg": 4})
         self.assertEqual(group["values"].count(None), 3)
         self.assertEqual(draws[1]["reason"], "mismatch changed within the draw")
+        self.assertEqual(group["failed_draws"]["neg"],
+                         {"mismatch_changed": [1, 2], "missing_measurement": [3],
+                          "transition": [4]})
 
     def test_overdrive_is_limited_at_the_pins_over_the_whole_bracket(self):
         self.assertEqual(self.draw()["checks"]["pos"]["ok"], True)
         for drive in (0.01002, 0.00005):    # above 10 mV; not positive at the far end
-            checks = self.draw(drive=drive)["checks"]
-            self.assertEqual((checks["pos"]["ok"], checks["neg"]["ok"]), (False, False))
+            draw = self.draw(drive=drive)
+            self.assertEqual((draw["checks"]["pos"]["ok"], draw["checks"]["neg"]["ok"]),
+                             (False, False))
+            self.assertEqual(analyze.reduce_group([draw], VDD)["failed_draws"]["pos"],
+                             {"invalid_span": [0]})
 
     def test_failed_measurement_fails_the_draw(self):
         text = log().replace(f"REPEAT lo {-VDD}", f"REPEAT lo {bench.UNMEASURED:g}")

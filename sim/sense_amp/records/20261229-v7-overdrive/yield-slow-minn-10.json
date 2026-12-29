@@ -1,0 +1,224 @@
+{
+ "samples": "samples-slow-minn-10.json",
+ "limits": null,
+ "source": {
+  "kind": "sample-set",
+  "netlist": null,
+  "monte_carlo": null,
+  "provenance": null,
+  "sample_count": 400,
+  "native": {
+   "module": "klt_yield_native",
+   "version": "0.1.0"
+  }
+ },
+ "schema_version": 1,
+ "confidence": 0.95,
+ "target_ci_halfwidth": 0.01,
+ "min_samples": 200,
+ "status": "pass",
+ "measurement_count": 2,
+ "measurements": [
+  {
+   "name": "vos_upper",
+   "unit": "V",
+   "n": 200,
+   "errored": 0,
+   "failed_unmeasurable": 0,
+   "censored": 0,
+   "inconclusive": 0,
+   "limits": {
+    "max": 0.09,
+    "target_sigma": 6.0
+   },
+   "source_corners": [
+    "ss_mm_125c_1.62v"
+   ],
+   "distribution": {
+    "model": "normal",
+    "mean": -0.012722659253249996,
+    "stddev": 0.008621633617415053,
+    "min": -0.038623050000000006,
+    "max": 0.0121582,
+    "median": -0.0126465,
+    "skewness": 0.07481932292148759,
+    "excess_kurtosis": -0.04225972954530555,
+    "normality": {
+     "test": "anderson-darling",
+     "statistic": 0.16906381403247084,
+     "critical_value": 0.787,
+     "significance": 0.05,
+     "verdict": "consistent"
+    }
+   },
+   "yield": {
+    "empirical": {
+     "method": "clopper-pearson",
+     "estimate": 1.0,
+     "confidence": 0.95,
+     "confidence_interval": {
+      "low": 0.9817246596448637,
+      "high": 1.0
+     },
+     "n": 200
+    },
+    "normal": {
+     "method": "normal-delta",
+     "estimate": 1.0,
+     "confidence": 0.95,
+     "confidence_interval": {
+      "low": 1.0,
+      "high": 1.0
+     },
+     "n": 200
+    },
+    "variance_reduced": null
+   },
+   "capability": {
+    "cp": null,
+    "cpk": 3.971507945847522,
+    "cpk_confidence_interval": {
+     "low": 3.5786053327569625,
+     "high": 4.364410558938082
+    },
+    "sigma_to_spec": 11.914523837542566,
+    "sigma_to_spec_confidence_interval": {
+     "low": 10.735815998270887,
+     "high": 13.093231676814245
+    },
+    "limiting_side": "upper"
+   },
+   "sample_size": {
+    "n": 200,
+    "observed_ci_halfwidth": 0.009137670177568169,
+    "target_ci_halfwidth": 0.01,
+    "required_n": 183,
+    "required_n_for_target": null,
+    "verdict": "sufficient",
+    "method": "clopper-pearson-zero-failures",
+    "variance_reduced": null
+   },
+   "negative_control": null,
+   "analytic_cross_check": null,
+   "sampling": {
+    "strategy": "plain_random",
+    "replicates": null,
+    "effective_sample_size": null
+   },
+   "sigma_target": {
+    "k": 6.0,
+    "sigma_to_spec": 11.914523837542566,
+    "lower_bound": 10.735815998270887,
+    "gate": "lower_bound",
+    "met": true
+   },
+   "status": "pass",
+   "warnings": [
+    "measurement 'vos_upper': no sample fell outside the limits, so the empirical yield is bounded only from below -- \"at least 98.1725% at 95% confidence, N = 200\" is the honest statement, not \"100% yield\""
+   ],
+   "spec_row": null
+  },
+  {
+   "name": "vos_lower",
+   "unit": "V",
+   "n": 200,
+   "errored": 0,
+   "failed_unmeasurable": 0,
+   "censored": 0,
+   "inconclusive": 0,
+   "limits": {
+    "min": -0.09,
+    "target_sigma": 6.0
+   },
+   "source_corners": [
+    "ss_mm_125c_1.62v"
+   ],
+   "distribution": {
+    "model": "normal",
+    "mean": -0.012722659253249996,
+    "stddev": 0.008621633617415053,
+    "min": -0.038623050000000006,
+    "max": 0.0121582,
+    "median": -0.0126465,
+    "skewness": 0.07481932292148759,
+    "excess_kurtosis": -0.04225972954530555,
+    "normality": {
+     "test": "anderson-darling",
+     "statistic": 0.16906381403247084,
+     "critical_value": 0.787,
+     "significance": 0.05,
+     "verdict": "consistent"
+    }
+   },
+   "yield": {
+    "empirical": {
+     "method": "clopper-pearson",
+     "estimate": 1.0,
+     "confidence": 0.95,
+     "confidence_interval": {
+      "low": 0.9817246596448637,
+      "high": 1.0
+     },
+     "n": 200
+    },
+    "normal": {
+     "method": "normal-delta",
+     "estimate": 1.0,
+     "confidence": 0.95,
+     "confidence_interval": {
+      "low": 1.0,
+      "high": 1.0
+     },
+     "n": 200
+    },
+    "variance_reduced": null
+   },
+   "capability": {
+    "cp": null,
+    "cpk": 2.9877300202386845,
+    "cpk_confidence_interval": {
+     "low": 2.69059001287141,
+     "high": 3.284870027605959
+    },
+    "sigma_to_spec": 8.963190060716054,
+    "sigma_to_spec_confidence_interval": {
+     "low": 8.071770038614229,
+     "high": 9.854610082817878
+    },
+    "limiting_side": "lower"
+   },
+   "sample_size": {
+    "n": 200,
+    "observed_ci_halfwidth": 0.009137670177568169,
+    "target_ci_halfwidth": 0.01,
+    "required_n": 183,
+    "required_n_for_target": null,
+    "verdict": "sufficient",
+    "method": "clopper-pearson-zero-failures",
+    "variance_reduced": null
+   },
+   "negative_control": null,
+   "analytic_cross_check": null,
+   "sampling": {
+    "strategy": "plain_random",
+    "replicates": null,
+    "effective_sample_size": null
+   },
+   "sigma_target": {
+    "k": 6.0,
+    "sigma_to_spec": 8.963190060716054,
+    "lower_bound": 8.071770038614229,
+    "gate": "lower_bound",
+    "met": true
+   },
+   "status": "pass",
+   "warnings": [
+    "measurement 'vos_lower': no sample fell outside the limits, so the empirical yield is bounded only from below -- \"at least 98.1725% at 95% confidence, N = 200\" is the honest statement, not \"100% yield\""
+   ],
+   "spec_row": null
+  }
+ ],
+ "warnings": [
+  "no measurement declared a negative_control -- this campaign has no seeded, known-bad variant demonstrating that the statistics above can actually detect a degraded design; see docs/cli/yield.md#negative-control"
+ ]
+}
