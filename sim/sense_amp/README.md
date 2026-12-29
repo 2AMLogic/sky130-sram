@@ -14,13 +14,17 @@ Schematic: [`design/sense_amp.sch`](../../design/sense_amp.sch); derived netlist
 | `records/` | append-only evidence |
 
 ```sh
-python3 -m sim.sense_amp.run build --out sim/sense_amp/_build/c1 --probe \
+# 1. probe: build, `klt sim` and collect into probe.json.gz (same commands as below)
+python3 -m sim.sense_amp.run build --out sim/sense_amp/_build/p1 --probe
+# 2. graded draws, in a new directory, gated on the verified probe
+python3 -m sim.sense_amp.run build --out sim/sense_amp/_build/c1 \
+    --probe-results probe.json.gz \
     --trial base:200 --trial minp@0.10:200 --trial minn@0.10:200
 klt sim sim/sense_amp/_build/c1/request.json --wait-for-capacity 600 \
     --require-pdk-match --max-units-per-job 200 \
     -o sim/sense_amp/_build/c1/out --report-out sim/sense_amp/_build/c1/report.json
 python3 -m sim.sense_amp.run collect --dir sim/sense_amp/_build/c1 --out results.json.gz
-python3 -m sim.sense_amp.analyze --results results.json.gz --out <record directory>
+python3 -m sim.sense_amp.analyze --results probe.json.gz --results results.json.gz --out <record directory>
 ```
 
 One deck is one draw. Its `.control` script alters only DC sources, so the
@@ -32,6 +36,6 @@ threads spin, and one 8 ns transient of this circuit took 58 s instead of 0.3 s.
 
 | Record | What it shows |
 |---|---|
-| [`records/20261229-v6/record.md`](records/20261229-v6/record.md) | the committed sizing at the nominal and slow points, with negative controls: passes |
+| [`records/20261229-v6/record.md`](records/20261229-v6/record.md) | the committed sizing at the nominal and slow points, with negative controls. Offset statistics stand; its ±10 mV decision check set the overdrive at the source, not at `BL`/`BLB` (above 10 mV on at least one retained draw), so its decision verdict is **not** established |
 | [`records/sizing-exploration/`](records/sizing-exploration/) | 40-draw comparison of candidate sizings (not gradeable) |
 | [`records/sizing0-partial/`](records/sizing0-partial/) | the first-drawn sizing: sigma above 15 mV, run stopped part way |

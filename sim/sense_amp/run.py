@@ -9,6 +9,11 @@ A trial is ``base`` (the pair as drawn) or ``<device>@<fraction>`` (that input
 device narrowed by the fraction of its width -- the negative control), followed
 by ``:<draws>``. Draw ``i`` of a point uses the same seed in every trial.
 The grid runs on the batch fleet (``klt sim`` deck list), never here.
+
+The ``showmod`` probe is its own run (``build --probe``, no trials). A graded
+build (200 draws or more) requires its collected result (``--probe-results``),
+so no graded draw is dispatched before the mismatch terms are verified.
+A build directory is used once, and each log must name the deck it came from.
 """
 
 from __future__ import annotations
@@ -40,6 +45,7 @@ MODEL_LIB = "$PDK_ROOT/sky130A/libs.tech/ngspice/sky130.lib.spice"
 POINTS = {"nom": ("tt_mm", 25.0, 1.80), "slow": ("ss_mm", 125.0, 1.62)}
 NOMINAL_WIDTH_UM = 8.0
 PROBE_SEEDS = (101, 102)
+GRADED_DRAWS = 200
 
 
 def parse_trial(text: str) -> tuple[str, dict[str, float] | None, int]:
@@ -60,9 +66,32 @@ def plan(point: str, n: int):
                      corner=section, temp_c=temp_c, vdd=vdd)
 
 
-def build(out: Path, trials: list[str], with_probe: bool) -> int:
+def verify_probe(path: Path) -> None:
+    """Require a collected probe showing moving terms in every geometry."""
+    probes = json.loads(gzip.decompress(path.read_bytes()))["probes"]
+    for section, _, _ in POINTS.values():
+        off = probes.get(f"probe-{section.removesuffix('_mm')}")
+        on = [probes.get(f"probe-{section}-{seed}") for seed in PROBE_SEEDS]
+        labels = {label for label, _, _ in probe.GEOMETRIES}
+        if not off or not all(on) or any(set(p) != labels for p in (off, *on)):
+            raise ValueError(f"{path}: incomplete showmod probe for {section}")
+        silent = [g for g, names in probe.active_terms(off, on).items() if "vth0" not in names]
+        if silent:
+            raise ValueError(f"{path}: {section}: no vth0 mismatch on {silent}")
+
+
+def build(out: Path, trials: list[str], with_probe: bool,
+          probe_results: Path | None = None) -> int:
+    if bool(trials) == with_probe:
+        raise ValueError("build either the probe or trials, never both")
+    if any(parse_trial(t)[2] >= GRADED_DRAWS for t in trials):
+        if probe_results is None:
+            raise ValueError("a graded build needs --probe-results")
+        verify_probe(probe_results)
+    if out.exists() and any(out.iterdir()):
+        raise ValueError(f"{out} is not empty; each build uses a new directory")
     out.mkdir(parents=True, exist_ok=True)
-    (out / "decks").mkdir(exist_ok=True)
+    (out / "decks").mkdir()
     netlist = bench.NETLIST.read_text()
     decks = []
 
@@ -81,10 +110,11 @@ def build(out: Path, trials: list[str], with_probe: bool) -> int:
     if with_probe:
         for point, (section, _, _) in POINTS.items():
             off = section.removesuffix("_mm")
-            add(f"probe-{off}", probe.compose(model_lib=MODEL_LIB, section=off, seed=PROBE_SEEDS[0]))
+            add(f"probe-{off}", bench.seal(probe.compose(
+                model_lib=MODEL_LIB, section=off, seed=PROBE_SEEDS[0])))
             for seed in PROBE_SEEDS:
                 add(f"probe-{section}-{seed}",
-                    probe.compose(model_lib=MODEL_LIB, section=section, seed=seed))
+                    bench.seal(probe.compose(model_lib=MODEL_LIB, section=section, seed=seed)))
     request = {
         "backend": "batch",
         "models": {"pdk": "sky130A"},
@@ -133,12 +163,15 @@ def collect(directory: Path, out: Path, skip_unrun: bool = False) -> int:
         if skip_unrun and not stdout.is_file():
             continue                      # never ran: absent from a partial record
         log = stdout.read_text(errors="replace") if stdout.is_file() else ""
+        bound = bench.ran_this_deck(deck.decode(), log)
         if unit.startswith("probe-"):
-            probes[unit] = probe.parse(log)
+            probes[unit] = probe.parse(log) if bound else {}
             continue
         point, trial, index = re.fullmatch(r"(\w+?)-(base|min[pn]-\d+)-(\d+)", unit).groups()
         section, temp_c, vdd = POINTS[point]
         result = bench.parse(log, vdd)
+        if log and not bound:
+            result |= {"ok": False, "reason": "log is not from this deck"}
         seed = int(re.search(rb"^\.options seed=(\d+)", deck, re.M)[1])
         draws.append({"point": point, "trial": trial, "index": int(index), "seed": seed,
                       "deck_sha256": sha256(deck), **result})
@@ -158,15 +191,16 @@ def main(argv: list[str] | None = None) -> int:
     sub = parser.add_subparsers(dest="cmd", required=True)
     b = sub.add_parser("build")
     b.add_argument("--out", type=Path, required=True)
-    b.add_argument("--trial", action="append", required=True)
+    b.add_argument("--trial", action="append", default=[])
     b.add_argument("--probe", action="store_true")
+    b.add_argument("--probe-results", type=Path)
     c = sub.add_parser("collect")
     c.add_argument("--dir", type=Path, required=True)
     c.add_argument("--out", type=Path, required=True)
     c.add_argument("--skip-unrun", action="store_true")
     args = parser.parse_args(argv)
     if args.cmd == "build":
-        return build(args.out, args.trial, args.probe)
+        return build(args.out, args.trial, args.probe, args.probe_results)
     return collect(args.dir, args.out, args.skip_unrun)
 
 

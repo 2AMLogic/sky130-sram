@@ -6,7 +6,8 @@ For every (point, trial) it writes a ``klt yield`` sample set with two
 measurements -- the same ``V_OS`` draws against the upper and the lower limit
 -- runs the pinned ``klt yield`` on it, and writes ``summary.json`` /
 ``summary.md``. A draw with no resolved threshold is a ``null`` sample
-(counted as errored) and fails its point.
+(counted as errored) and fails its point; if that leaves ``klt yield`` too few
+samples, the confidence result is reported unavailable and grading continues.
 """
 
 from __future__ import annotations
@@ -66,6 +67,10 @@ def reduce_group(draws: list[dict], vdd: float) -> dict:
             else:
                 times[pol].append(check["decision_s"])
     out["wrong_decisions"] = wrong
+    spans = [c["overdrive_v"] for d in draws if d["ok"]
+             for c in d["checks"].values() if "overdrive_v" in c]
+    out["overdrive_range_v"] = ([min(s[0] for s in spans), max(s[1] for s in spans)]
+                                if spans else None)
     out["worst_decision_s"] = {p: max(t) if t else None for p, t in times.items()}
     out["bracket_width_v"] = max((d["bracket"][1] - d["bracket"][0]
                                   for d in draws if d["ok"]), default=None)
@@ -115,6 +120,11 @@ def tail_verdict(measurement: dict) -> dict:
             "pass": target.get("met") is True and size.get("verdict") == "sufficient"}
 
 
+def unavailable(reason: str) -> dict:
+    return {"sigma_to_spec": None, "lower_bound": None, "sample_size": "unavailable",
+            "pass": False, "error": reason}
+
+
 def point_passes(g: dict) -> bool:
     return (g["n"] >= MIN_DRAWS and g["unresolved"] == 0
             and not any(g["wrong_decisions"].values())
@@ -141,9 +151,10 @@ def markdown(summary: dict) -> str:
         t = g["worst_decision_s"]
         ps = "/".join("-" if t[p] is None else f"{t[p] * 1e12:.0f}" for p in ("pos", "neg"))
         rows.append(
-            f"| {g['point']} | {g['trial']} | {g['n']} | {g['unresolved']} | {mv(g['mean_v'])} | "
-            f"{g['sigma_v'] * 1e3:.2f} | {mv(g['upper_tail_v'])} ({mv(g['upper_tail_bound95_v'])}) | "
-            f"{mv(g['lower_tail_v'])} ({mv(g['lower_tail_bound95_v'])}) | {stn(g['upper'])} | "
+            f"| {g['point']} | {g['trial']} | {g['n']} | {g['unresolved']} | {mv(g.get('mean_v'))} | "
+            f"{g.get('sigma_v', 0) * 1e3:.2f} | {mv(g.get('upper_tail_v'))} "
+            f"({mv(g.get('upper_tail_bound95_v'))}) | "
+            f"{mv(g.get('lower_tail_v'))} ({mv(g.get('lower_tail_bound95_v'))}) | {stn(g['upper'])} | "
             f"{stn(g['lower'])} | {g['wrong_decisions']['pos']}/{g['wrong_decisions']['neg']} | {ps} |")
     pilots = [g for g in summary["groups"] if "upper" not in g]
     if pilots:
@@ -183,11 +194,19 @@ def main(argv: list[str] | None = None) -> int:
         if group["n"] >= MIN_DRAWS:
             path = args.out / f"samples-{point}-{trial}.json"
             path.write_text(json.dumps(sample_set(values, f"{section}_{temp_c:g}c_{vdd:.2f}v")) + "\n")
-            report = klt_yield(path, version)
-            (args.out / f"yield-{point}-{trial}.json").write_text(json.dumps(report, indent=1) + "\n")
-            by_name = {m["name"]: m for m in report["measurements"]}
-            group["upper"] = tail_verdict(by_name["vos_upper"])
-            group["lower"] = tail_verdict(by_name["vos_lower"])
+            try:
+                report = klt_yield(path, version)
+            except RuntimeError as exc:
+                if not group["unresolved"]:
+                    raise           # a tool failure, not a failed point
+                reason = f"{group['unresolved']} unresolved draw(s): {exc}"
+                group["upper"], group["lower"] = unavailable(reason), unavailable(reason)
+            else:
+                (args.out / f"yield-{point}-{trial}.json").write_text(
+                    json.dumps(report, indent=1) + "\n")
+                by_name = {m["name"]: m for m in report["measurements"]}
+                group["upper"] = tail_verdict(by_name["vos_upper"])
+                group["lower"] = tail_verdict(by_name["vos_lower"])
             group["pass"] = point_passes(group)
         groups.append(group)
     terms = {}

@@ -7,12 +7,16 @@ them. Decks are composed, never simulated.
 
 from __future__ import annotations
 
+import gzip
+import json
 import os
 import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -27,7 +31,8 @@ SCHEMATIC = REPO_ROOT / "design" / "sense_amp.sch"
 
 
 def log(threshold: float = 0.002, *, repeat_hi: float = VDD, vth_after: float = 0.6,
-        neg_ok: bool = True) -> str:
+        neg_ok: bool = True,
+        drive: float = bench.OVERDRIVE_DRIVE_V) -> str:
     lo, hi = -bench.D_SWEEP_V, bench.D_SWEEP_V
     lines = [f"SWEEP {lo} {-VDD}", f"SWEEP {hi} {VDD}"]
     for _ in range(bench.BISECTIONS):
@@ -35,9 +40,9 @@ def log(threshold: float = 0.002, *, repeat_hi: float = VDD, vth_after: float = 
         lines.append(f"SWEEP {mid} {VDD if mid > threshold else -VDD}")
         lo, hi = (lo, mid) if mid > threshold else (mid, hi)
     lines += [f"BRACKET {lo} {hi}",
-              f"CHECK pos {lo + 0.01} 0 {VDD} {VDD} 4e-10",
-              f"CHECK neg {hi - 0.01} {VDD} {0 if neg_ok else VDD} {-VDD} 5e-10",
-              f"REPEAT lo {-VDD}", f"REPEAT hi {repeat_hi}",
+              f"CHECK pos {lo + drive} 0 {VDD} {VDD} 4e-10 {lo + drive}",
+              f"CHECK neg {hi - drive} {VDD} {0 if neg_ok else VDD} {-VDD} 5e-10 {hi - drive}",
+              f"REPEAT lo {-VDD} {lo}", f"REPEAT hi {repeat_hi} {hi}",
               "VTH minp 0.6 0.6", f"VTH minn 0.6 {vth_after}", "DONE"]
     return "\n".join(lines)
 
@@ -57,7 +62,8 @@ class NetlistTest(unittest.TestCase):
         proc = subprocess.run(
             ["klt", "netlist", str(SCHEMATIC), "-o", str(bench.NETLIST), "--block",
              "--rcfile", str(SCHEMATIC.parent / "xschemrc"), "--relative-paths", "--check"],
-            cwd=REPO_ROOT, capture_output=True, text=True, timeout=180)
+            cwd=REPO_ROOT, capture_output=True, text=True, timeout=180,
+            env={**os.environ, "PDK": "sky130A"})
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
 
 
@@ -112,6 +118,53 @@ class ReductionTest(unittest.TestCase):
         self.assertEqual(group["wrong_decisions"], {"pos": 3, "neg": 4})
         self.assertEqual(group["values"].count(None), 3)
         self.assertEqual(draws[1]["reason"], "mismatch changed within the draw")
+
+    def test_overdrive_is_limited_at_the_pins_over_the_whole_bracket(self):
+        self.assertEqual(self.draw()["checks"]["pos"]["ok"], True)
+        for drive in (0.01002, 0.00005):    # above 10 mV; not positive at the far end
+            checks = self.draw(drive=drive)["checks"]
+            self.assertEqual((checks["pos"]["ok"], checks["neg"]["ok"]), (False, False))
+
+    def test_failed_measurement_fails_the_draw(self):
+        text = log().replace(f"REPEAT lo {-VDD}", f"REPEAT lo {bench.UNMEASURED:g}")
+        self.assertEqual(bench.parse(text, VDD)["reason"], "failed measurement")
+        deck = bench.compose(bench.NETLIST.read_text(), model_lib="lib", section="tt_mm",
+                             temp_c=25, vdd=VDD, seed=1)
+        self.assertEqual(len(re.findall(r"destroy all\n\s*let const\.diff = 99\n", deck)),
+                         deck.count("tran 5p"))
+
+    def test_log_is_bound_to_its_deck(self):
+        deck = bench.seal("* a\n.control\n.endc\n")
+        log_line = deck.splitlines()[2].split('"')[1]
+        self.assertTrue(bench.ran_this_deck(deck, log_line))
+        self.assertFalse(bench.ran_this_deck(bench.seal("* b\n.control\n.endc\n"), log_line))
+        self.assertFalse(bench.ran_this_deck(deck.replace("* a", "* b"), log_line))
+
+    def test_build_orders_probe_first_and_never_reuses_a_directory(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for trials, with_probe in ((["base:200"], False), (["base:1"], True)):
+                with self.assertRaises(ValueError):
+                    run.build(Path(tmp) / "a", trials, with_probe)
+            run.build(Path(tmp) / "b", ["base:1"], False)
+            with self.assertRaises(ValueError):
+                run.build(Path(tmp) / "b", ["base:1"], False)
+
+    def test_unresolved_draw_fails_its_point_and_grading_continues(self):
+        def refuse(path, version):
+            raise RuntimeError("199 usable samples")
+
+        draws = [{"point": point, "trial": "base", **self.draw(i)}
+                 for point in ("nom", "slow") for i in range(200)]
+        draws[0] = {"point": "nom", "trial": "base", "index": 0, **bench.parse("", VDD)}
+        draws[200] = {"point": "slow", "trial": "base", "index": 0, **bench.parse("", VDD)}
+        with tempfile.TemporaryDirectory() as tmp:
+            results = Path(tmp) / "r.gz"
+            results.write_bytes(gzip.compress(json.dumps({"draws": draws, "probes": {}}).encode()))
+            with mock.patch.object(analyze, "klt_yield", refuse):
+                analyze.main(["--results", str(results), "--out", tmp])
+            groups = json.loads((Path(tmp) / "summary.json").read_text())["groups"]
+        self.assertEqual([(g["unresolved"], g["pass"], g["upper"]["sample_size"]) for g in groups],
+                         [(1, False, "unavailable")] * 2)
 
     def test_limits(self):
         self.assertAlmostEqual(analyze.TAIL_LIMIT_V, 0.090)

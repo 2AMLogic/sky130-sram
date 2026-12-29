@@ -38,6 +38,6 @@ Schematics (xschem) and the netlists derived from them.
 Regenerate and check (the netlist is never edited by hand):
 
 ```sh
-klt netlist design/sense_amp.sch -o design/netlist/sense_amp.spice --block \
+PDK=sky130A klt netlist design/sense_amp.sch -o design/netlist/sense_amp.spice --block \
     --rcfile design/xschemrc --relative-paths          # add --check to verify
 ```
