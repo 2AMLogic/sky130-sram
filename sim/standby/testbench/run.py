@@ -1,0 +1,236 @@
+#!/usr/bin/env python3
+"""Run the standby-leakage bench on the batch fleet (issue #49).
+
+From the repository root:
+
+    python3 sim/standby/testbench/run.py --record
+    python3 sim/standby/testbench/run.py --backend local --points tt_25c_1.80v
+
+The first form runs the 45-point grid plus the typical-point gmin checks and
+appends an evidence record; the second solves one point here and writes
+nothing under records/ or corners/. Exit status: 1 if a point is void, the
+gmin check or a planted fault does not behave, or the typical total fails the
+limit. See ../README.md.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import platform
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+EXPERIMENT = HERE.parent
+SIM = EXPERIMENT.parent
+ROOT = SIM.parent
+sys.path.insert(0, str(SIM))
+sys.path.insert(0, str(HERE))
+
+import bench  # noqa: E402
+from harness import corners, pdk, runner, toolchain  # noqa: E402
+
+NGSPICE_INIT = ["set ngbehavior=hsa", "set ng_nomodcheck"]
+UNIT_TIMEOUT_S = 600
+TYPICAL_ID = "tt_25c_1.80v"
+CHECKS = {f"{TYPICAL_ID}_gmin_low": bench.GMIN_CHECK,
+          f"{TYPICAL_ID}_gmin_default": bench.GMIN_DEFAULT}
+DECODER_CHECK_ID = f"{TYPICAL_ID}_decoder_whole"
+NETLIST_CHECKS = [
+    ("design/bitcell/bitcell_6t.sch", "design/bitcell/bitcell_6t.spice",
+     ["--block", "--relative-paths"]),
+    ("design/row_decoder/row_decoder.sch",
+     "design/row_decoder/row_decoder.spice",
+     ["--block", "--relative-paths", "--symbol-path", "design"]),
+]
+
+
+def grid(config: dict):
+    axes = corners.pvt_axes(config)
+    vdds = corners.supply_points(axes.nominal_supply_v, axes.supply_tolerance)
+    return corners.build_grid(
+        corners.resolve_corners([c.name for c in corners.SKY130_CORNERS]),
+        list(axes.temperatures_c), vdds)
+
+
+def compose(points, pdk_info, build: Path, checks: bool) -> list[dict]:
+    lib_rel = Path(pdk_info.model_lib).relative_to(Path(pdk_info.path))
+    lib_ref = f"$PDK_ROOT/{pdk_info.variant}/{lib_rel.as_posix()}"
+    build.mkdir(parents=True, exist_ok=True)
+    for name, source in bench.NETLISTS.items():
+        bad = bench.junction_problems(source.read_text())
+        if bad:
+            raise SystemExit(f"{source}: no junction area/perimeter on {bad[:5]}")
+        shutil.copyfile(source, build / name)
+    units = []
+    for p in points:
+        variants = [(p.corner_id, bench.GMIN_GRID, p.corner_id == TYPICAL_ID)]
+        if checks and p.corner_id == TYPICAL_ID:
+            variants += [(name, gmin, False) for name, gmin in CHECKS.items()]
+        if checks and p.corner_id == TYPICAL_ID:
+            variants.append((DECODER_CHECK_ID, bench.GMIN_DEFAULT, False))
+        for deck_id, gmin, faults in variants:
+            whole = deck_id == DECODER_CHECK_ID
+            members = bench.decoder_check_units() if whole else None
+            deck = build / f"{deck_id}.spice"
+            deck.write_text(bench.compose_deck(
+                deck_id, p.corner.sections, lib_ref, p.vdd, p.temp_c, gmin,
+                faults, members, bench.WHOLE_DECODER_TOLERANCES if whole
+                else bench.TOLERANCES))
+            units.append({"id": deck_id, "deck": deck.name, "point": p,
+                          "gmin": gmin, "faults": faults, "whole": whole})
+    return units
+
+
+def submit(units, pdk_info, build: Path, out: Path, backend: str) -> dict:
+    request = {
+        "backend": backend,
+        "models": {"pdk": pdk_info.variant},
+        "decks": [{"id": u["id"], "deck": u["deck"],
+                   "inputs": list(bench.NETLISTS),
+                   "timeout_s": UNIT_TIMEOUT_S} for u in units],
+        "options": {"ngspice_init": NGSPICE_INIT, "max_workers": 8},
+    }
+    if backend == "batch":
+        request["batch"] = {"capacity_wait_s": 600, "max_units_per_job": 24,
+                            "job_timeout_s": 3000}
+    req = build / "request.json"
+    req.write_text(json.dumps(request, indent=2) + "\n")
+    cmd = ["klt", "sim", str(req), "--backend", backend,
+           "-o", str(out), "--report-out", str(out / "report.json"),
+           "--format", "json"]
+    if backend == "batch":
+        cmd += ["--wait-for-capacity", "600", "--require-pdk-match"]
+    print("+", " ".join(cmd), flush=True)
+    proc = subprocess.run(cmd, stdout=subprocess.DEVNULL)
+    report_path = out / "report.json"
+    if not report_path.exists():
+        raise SystemExit(f"klt sim exited {proc.returncode} without a report")
+    return json.loads(report_path.read_text())
+
+
+def log_text(out: Path, deck_id: str) -> str:
+    return "".join(
+        (out / deck_id / name).read_text(errors="replace")
+        for name in ("stdout.bin", "stderr.bin")
+        if (out / deck_id / name).exists())
+
+
+def grade(units, logs: dict[str, str], statuses: dict[str, str]) -> dict:
+    """Everything the record states, from the raw logs alone."""
+    points = {}
+    for u in units:
+        p = u["point"]
+        members = bench.decoder_check_units() if u.get("whole") else None
+        result, problems = bench.measure(
+            bench.parse_log(logs.get(u["id"], "")), p.vdd, u["faults"], members)
+        if statuses.get(u["id"], "pass") != "pass":
+            problems.insert(0, f"simulator unit status {statuses[u['id']]}")
+        entry = {"corner": p.corner.name, "temp_c": p.temp_c, "vdd": p.vdd,
+                 "gmin": u["gmin"], "units": result, "problems": problems}
+        if not problems and members:
+            entry["decoder_check"] = bench.compare_decoder(result)
+        elif not problems:
+            entry |= bench.totals(result)
+            if u["faults"]:
+                entry["faults"] = bench.fault_totals(result)
+        points[u["id"]] = entry
+
+    summary = {"void": sorted(k for k, v in points.items() if v["problems"]),
+               "missing_blocks": bench.MISSING, "limit_a": bench.LIMIT_A,
+               "stretch_a": bench.STRETCH_A}
+    failures = [f"void: {k}" for k in summary["void"]]
+    typical = points.get(TYPICAL_ID, {})
+    if "total_a" in typical:
+        summary["typical_total_a"] = typical["total_a"]
+        summary["typical_worst_state_a"] = typical["worst_state_a"]
+        summary["verdict"] = bench.verdict(typical["total_a"])
+        summary["stretch_verdict"] = bench.verdict(typical["total_a"],
+                                                   bench.STRETCH_A)
+        if summary["verdict"] == "FAIL":
+            failures.append("typical total is above the limit")
+        low = points.get(f"{TYPICAL_ID}_gmin_low", {})
+        if "total_a" in low:
+            change = abs(low["total_a"] - typical["total_a"]) / typical["total_a"]
+            summary["gmin_change"] = change
+            if change > bench.GMIN_SMALL:
+                failures.append(f"gmin changes the total by {change:.2%}")
+        for name, total in typical.get("faults", {}).items():
+            # a planted fault must take a passing total over the limit
+            if bench.verdict(total) != "FAIL":
+                failures.append(f"planted fault '{name}' does not fail")
+    check = points.get(DECODER_CHECK_ID, {}).get("decoder_check")
+    if check:
+        summary["decoder_check"] = check
+        if check["difference"] > bench.DECODER_AGREE:
+            failures.append("row-decoder gate sum disagrees with the whole")
+    summary["failures"] = failures
+    return {"points": points, "summary": summary}
+
+
+def show(graded: dict) -> None:
+    for pid, p in graded["points"].items():
+        if p["problems"]:
+            print(f"{pid}: VOID {p['problems'][:4]}")
+        elif "total_a" in p:
+            print(f"{pid}: total {p['total_a'] * 1e6:.4f} uA, worst state "
+                  f"{p['worst_state_a'] * 1e6:.4f} uA")
+    print(json.dumps(graded["summary"], indent=1))
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--backend", default="batch", choices=["batch", "local"])
+    ap.add_argument("--points", help="comma-separated point ids (default: all 45)")
+    ap.add_argument("--record", action="store_true", help="append evidence")
+    args = ap.parse_args(argv)
+
+    pdk_info = pdk.find_pdk(SIM)
+    drifts = toolchain.check(pdk_info.version, runner.ngspice_version(),
+                             platform.python_version(), toolchain.load_pins(SIM))
+    if drifts:
+        print(toolchain.format_drifts(drifts), file=sys.stderr)
+        return 3
+    for schematic, netlist, extra in NETLIST_CHECKS:
+        cmd = ["klt", "netlist", schematic, "-o", netlist, "--check",
+               "--pdk", "sky130A", "--rcfile", "design/xschemrc", *extra]
+        if subprocess.run(cmd, cwd=ROOT, stdout=subprocess.DEVNULL).returncode:
+            print(f"{netlist} does not match its schematic", file=sys.stderr)
+            return 3
+
+    points = grid(pdk.load_config(SIM))
+    full = len(points)
+    if args.points:
+        wanted = args.points.split(",")
+        points = [p for p in points if p.corner_id in wanted]
+        if len(points) != len(wanted):
+            raise SystemExit(f"unknown point in {wanted}")
+    if args.record and (len(points) != full or args.backend != "batch"):
+        raise SystemExit("--record takes the full 45-point matrix on batch only")
+    if args.backend == "local" and len(points) != 1:
+        raise SystemExit("--backend local takes one point (--points)")
+
+    (EXPERIMENT / "_build").mkdir(exist_ok=True)
+    build = Path(tempfile.mkdtemp(prefix="run-", dir=EXPERIMENT / "_build"))
+    units = compose(points, pdk_info, build, checks=args.backend == "batch")
+    out = build / "out"
+    print(f"scratch workspace: {build}", flush=True)
+    report = submit(units, pdk_info, build, out, args.backend)
+    logs = {u["id"]: log_text(out, u["id"]) for u in units}
+    statuses = {u["id"]: "missing" for u in units}
+    statuses |= {r["id"]: r.get("status", "missing")
+                 for r in report.get("units", [])}
+    graded = grade(units, logs, statuses)
+    show(graded)
+    if args.record:
+        import record
+        record.write(graded, report, units, logs, build, pdk_info)
+    return 1 if graded["summary"]["failures"] else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

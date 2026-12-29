@@ -1,0 +1,112 @@
+# standby: array and periphery standby leakage
+
+Early, schematic-level evidence on the "Standby leakage current" row of the
+[target specification](../../spec/target-spec.md#power-rows): at most 5 uA
+(stretch 2 uA) at tt / 25 C / 1.80 V, measured into `VDD`. The row is graded
+**post-layout**, so nothing here closes it.
+
+## Method
+
+Each circuit is solved alone, at DC, in each idle state, with an ideal source
+on every port. Its current is the sum of the current delivered by all its
+sources held at VDD: its own supply plus the bitlines, buses and logic inputs
+held high. By Kirchhoff's law that is what the unit returns to ground, so each
+leakage path is counted in exactly one unit. For example, the current a bit
+cell draws from a bitline is counted in the cell, not again in the precharge.
+The array total is the unit current times the instance count. **This is not a
+full-array simulation.**
+
+Outputs and storage nodes (cell `Q`/`QB`, latch nodes, gate outputs) are also
+held at their rail by sources, which picks the stored state without relying on
+the solver. A held node differs from the real one only by the on-transistor's
+drop at leakage current. A source that carries more than its unit's whole
+current means the held level is wrong, and voids the point.
+
+| Block | Instances | Units measured |
+|---|---:|---|
+| [bit cell](../../design/bitcell/bitcell_6t.sch) | 8,192 | stored 0 and stored 1 |
+| precharge | 64 | on |
+| column mux | 32 | `SEL` 0 and 1 |
+| write driver | 32 | `DIN` × `MASK`, `WR` low |
+| sense amplifier (with output latch and `DOUT` buffer) | 32 | `DOUT` latched 0 and 1 |
+| input register | 46 | `D` × held `Q` |
+| clock buffer | 1 | `CLK` low |
+| row decoder (with 128 word-line drivers) | 1 | every gate type and input vector |
+
+The row decoder is static CMOS with unloaded outputs, and the models pass no
+gate current. Its current is therefore the sum over its 295 gates, weighted by
+the netlist for any of the 128 addresses. Solving the whole decoder at once
+does not converge at the low `gmin` used here. At ngspice's default `gmin` it
+does, and each record compares the two at the recorded address.
+
+## Idle levels assumed
+
+`CSB` high and `CLK` low, per the spec. The internal levels below are set by
+the control block (#45), which is not designed yet; they are assumptions.
+
+| Signal | Level |
+|---|---|
+| word-line enable `EN`, all `WL` | low |
+| `PRE_B` | low (precharge on) |
+| all array `BL`/`BLB` | VDD |
+| `IO`/`IOB` | VDD (connected to the selected pair, which is always one of two) |
+| `SAE` | low (amplifier precharged) |
+| `WR` | low |
+| `SEL` = registered `ADDR[7]` | low |
+| `CLKI` | low |
+
+**Recorded pattern** (graded): checkerboard array (4,096 cells of each state),
+`ADDR` = 0, `DIN` = 0, `WMASK` = 0, `CSB` = 1, `WEB` = 1, every register
+output equal to its pin, sense-amplifier latches holding 0. `DOUT` is
+unloaded. The records also give each block in its highest measured state at
+once, which bounds the choice of pattern, address and held data.
+
+## Grading
+
+The total leaves out the self-timed control block and the replica column or
+delay line (#45), so it is **partial**. A partial total above 5 uA fails. A
+partial total below it is recorded as not established, never as met. The other
+44 PVT points are reported without a verdict.
+
+## Solver settings
+
+- `gmin` = 1e-15 on the grid, repeated at 1e-16 at the typical point. The
+  total must change by less than 1 %. ngspice's default 1e-12 is comparable to
+  a cell's leakage and inflates the total; each record shows by how much.
+- `abstol` = 1e-14, `reltol` = 1e-3. With `abstol` = 1e-16 and `reltol` =
+  1e-6, floating stack nodes stop the DC solve from converging. ngspice then
+  falls back to a source ramp ("Transient op") whose result showed up to
+  microamps that are not there. A log containing that fallback is rejected.
+- Every unit's sources must sum to zero within 0.1 % + 0.1 pA.
+
+## Planted faults
+
+At the typical point two faults are substituted into the total, and the run
+fails unless each takes it over 5 uA:
+
+- **word line high**: the 64 cells of one row with `WL` at VDD;
+- **leaky device**: an off PMOS (W = 1 um, m = 100) from `BL` to ground in
+  every cell that stores 0.
+
+## Limits
+
+Gate tunnelling is not modelled (`igcmod` = `igbmod` = 0). There are no wiring
+parasitics, well or substrate leakage beyond the device junctions, tie cells
+or mismatch. Sub-picoamp unit currents are at the solver's noise level and do
+not matter to the total. The cell widths (0.84 / 0.42 / 0.42 um, L = 0.15 um)
+are DR-0001's unratified candidates, on standard 1.8 V devices.
+
+## Reproduce
+
+Needs klt, xschem, ngspice 47, the PDK revision pinned in
+[`../toolchain.json`](../toolchain.json) and, for the grid, batch-fleet submit
+access. From the repository root:
+
+```sh
+python3 sim/standby/testbench/run.py --record                                   # 45 points on the fleet
+python3 sim/standby/testbench/run.py --backend local --points tt_25c_1.80v      # one point here
+python3 -m unittest discover -s sim/standby -t sim/standby                      # no PDK needed
+```
+
+The netlists are checked against their schematics before anything runs.
+Records and their decks and logs are append-only.

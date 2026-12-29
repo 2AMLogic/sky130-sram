@@ -10,3 +10,5 @@ The [bitline periphery bench](bitline/) characterizes one bit's write, precharge
 and column isolation across the 45-point PVT matrix.
 
 The [sense-amplifier offset and decision bench](sense_amp/README.md) measures the read amplifier under local mismatch at two points.
+
+The [standby leakage bench](standby/README.md) solves one bit cell and each idle periphery block at DC and scales them to a partial array-plus-periphery total.
