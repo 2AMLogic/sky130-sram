@@ -44,5 +44,6 @@ threads spin, and one 8 ns transient of this circuit took 58 s instead of 0.3 s.
 |---|---|
 | [`records/20261229-v6/record.md`](records/20261229-v6/record.md) | the committed sizing at the nominal and slow points, with negative controls. Offset statistics stand; its ±10 mV decision check set the overdrive at the source, not at `BL`/`BLB` (above 10 mV on at least one retained draw), so its decision verdict is retracted in the record itself |
 | [`records/20261229-v7-overdrive/record.md`](records/20261229-v7-overdrive/record.md) | the decision check re-run with the overdrive bounded at `BL`/`BLB`, two points, baseline and both controls: all 2,000 draws pass both polarities; offset statistics equal v6's |
+| [`records/20261229-v8-probe/record.md`](records/20261229-v8-probe/record.md) | the mismatch-term probe for all five process sections; no offset draws |
 | [`records/sizing-exploration/`](records/sizing-exploration/) | 40-draw comparison of candidate sizings (not gradeable) |
 | [`records/sizing0-partial/`](records/sizing0-partial/) | the first-drawn sizing: sigma above 15 mV, run stopped part way |
