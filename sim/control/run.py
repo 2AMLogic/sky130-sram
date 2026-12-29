@@ -72,7 +72,9 @@ def prepare(work, models, points, fault_points):
         "models": {"pdk": models.variant},
         "options": {"ngspice_init": ["set ngbehavior=hsa", "set num_threads=1", "option klu",
                                      "option noinit"]},
-        "batch": {"max_units_per_job": 24, "capacity_wait_s": 600},
+        # One job, so one capacity slot. Its units run concurrently, which the
+        # stated whole-job bound reflects rather than the serial sum.
+        "batch": {"job_timeout_s": 1800, "capacity_wait_s": 600},
         "decks": [{"id": c["id"], "deck": c["id"] + ".spice", "outputs": ["waves.dat"],
                    "timeout_s": 140} for c in cases],
     }
@@ -107,6 +109,18 @@ def verdict(results, require_matrix=True):
         if "error" not in r and not any(f["check"] == "sense_differential" for f in r["failures"]):
             problems.append(f"{r['id']}: the planted early sense enable was not detected")
     return problems
+
+
+def job_ids(node):
+    """Batch job ids anywhere in klt's environment block, and nothing else from it."""
+    found = set()
+    if isinstance(node, dict):
+        found.update(v for k, v in node.items() if k == "job_id" and isinstance(v, str))
+        node = list(node.values())
+    if isinstance(node, list):
+        for item in node:
+            found.update(job_ids(item))
+    return sorted(found)
 
 
 def render(results, source, environment):
@@ -165,17 +179,20 @@ def render(results, source, environment):
         diff = r.get("summary", {}).get("min_diff_v")
         checks = ", ".join(sorted({f["check"] for f in r.get("failures", [])})) or r.get("error", "none")
         lines.append(f"| `{r['point']}` | {'-' if diff is None else f'{diff * 1000:.1f}'} | {checks} |")
-    jobs = environment.get("remote", {})
     lines += ["", "## Provenance", "",
               f"- Source commit `{source['git']['commit']}`"
               + (" (modified checkout)" if source["git"]["dirty"] else ""),
               f"- PDK: sky130A, {source['pdk']}",
-              f"- klt environment: `{json.dumps({k: environment[k] for k in sorted(environment) if k != 'remote'})}`",
-              f"- Batch: `{json.dumps(jobs)}`"]
+              f"- ngspice {environment.get('engine_version')}; klt {environment.get('klt_version')}",
+              "- Batch jobs: " + (", ".join(f"`{j}`" for j in job_ids(environment)) or "none (local run)")]
     return "\n".join(lines) + "\n"
 
 
 def write_record(work, results):
+    missing = [r["id"] for r in results if "error" in r]
+    if missing:
+        print(f"Not recorded: {len(missing)} of {len(results)} decks have no usable result")
+        return
     source = json.loads((work / "provenance.json").read_text())
     environment = json.loads((work / "transport.json").read_text()).get("environment", {})
     record_id, bundle = report.reserve_record_id(ROOT, EXPERIMENT, git=source["git"])
@@ -185,7 +202,8 @@ def write_record(work, results):
     binding.add("early_sae_tt_25c_1.80v")
     with tarfile.open(bundle / "run.tar.xz", "x:xz") as tar:
         for path in sorted([*work.glob("*.spice"), *work.glob("*.json")]):
-            tar.add(path, arcname=path.name)
+            if path.name != "transport.json":  # names fleet infrastructure
+                tar.add(path, arcname=path.name)
         for path in sorted((work / "out").glob("*/*")):
             if path.name == "unit.json" or (path.name == "waves.dat" and path.parent.name in binding):
                 tar.add(path, arcname=str(path.relative_to(work)))
@@ -208,11 +226,13 @@ def main():
     parser.add_argument("--backend", help="override the klt sim backend")
     parser.add_argument("--record", action="store_true", help="append an evidence record (full matrix only)")
     args = parser.parse_args()
-    if args.record and (args.corner or args.regrade):
-        parser.error("--record needs a fresh full-matrix run")
+    if args.record and args.corner:
+        parser.error("--record needs the full matrix")
     if args.regrade:
         results = grade_run(args.regrade)
         print(json.dumps(results, indent=2))
+        if args.record:
+            write_record(args.regrade, results)
         return 1 if verdict(results) else 0
 
     models = pdk.find_pdk(SIM)
