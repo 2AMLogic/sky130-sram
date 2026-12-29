@@ -124,6 +124,32 @@ def worker_stamps(report: dict) -> set[str]:
     return {(b.get("worker_pdk") or {}).get("stamp_text") for b in blocks}
 
 
+def unit_status(unit: dict) -> str:
+    """The unit's simulator status. An error that is only the image-scoped PDK
+    stamp refusing comparison is not a simulator error: the stamp itself is
+    checked against the pin by :func:`worker_stamps`."""
+    codes = {d.get("code") for d in unit.get("diagnostics", [])
+             if d.get("severity") == "error"}
+    if (codes == {"pdk_stamp_not_comparable"} and unit.get("exit_code") == 0
+            and not unit.get("timed_out")):
+        return "pass"
+    return unit.get("status", "missing")
+
+
+def collected(units: list[dict], fresh: Path, build: Path):
+    """The units a finished run submitted, provided its decks and netlists are
+    byte for byte what this tree composes."""
+    report = json.loads((build / "out" / "report.json").read_text())
+    ran = {r["id"] for r in report.get("units", [])}
+    units = [u for u in units if u["id"] in ran]
+    if {u["id"] for u in units} != ran:
+        raise SystemExit("the run holds decks this tree does not compose")
+    for name in [u["deck"] for u in units] + list(bench.NETLISTS):
+        if (fresh / name).read_bytes() != (build / name).read_bytes():
+            raise SystemExit(f"{name}: the run used different bytes")
+    return units, report
+
+
 def log_text(out: Path, deck_id: str) -> str:
     return "".join(
         (out / deck_id / name).read_text(errors="replace")
@@ -215,6 +241,9 @@ def main(argv=None) -> int:
     ap.add_argument("--backend", default="batch", choices=["batch", "local"])
     ap.add_argument("--points", help="comma-separated point ids (default: all 45)")
     ap.add_argument("--record", action="store_true", help="append evidence")
+    ap.add_argument("--collect", type=Path, metavar="BUILD_DIR",
+                    help="grade and record a finished batch run's scratch "
+                         "directory instead of submitting a new one")
     args = ap.parse_args(argv)
 
     pdk_info = pdk.find_pdk(SIM)
@@ -245,19 +274,15 @@ def main(argv=None) -> int:
     (EXPERIMENT / "_build").mkdir(exist_ok=True)
     build = Path(tempfile.mkdtemp(prefix="run-", dir=EXPERIMENT / "_build"))
     units = compose(points, pdk_info, build, checks=args.backend == "batch")
-    out = build / "out"
     print(f"scratch workspace: {build}", flush=True)
-    report = submit(units, pdk_info, build, out, args.backend)
-    if args.backend == "batch":
-        stamps = worker_stamps(report)
-        if stamps != {f"open_pdks {pdk_info.version.split()[-1]}"}:
-            print(f"worker PDK {stamps} is not {pdk_info.version}",
-                  file=sys.stderr)
-            return 3
+    if args.collect:
+        units, report = collected(units, build, args.collect.resolve())
+        build = args.collect.resolve()
+        out = build / "out"
+    else:
+        out = build / "out"
+        report = submit(units, pdk_info, build, out, args.backend)
     logs = {u["id"]: log_text(out, u["id"]) for u in units}
-    statuses = {u["id"]: "missing" for u in units}
-    statuses |= {r["id"]: r.get("status", "missing")
-                 for r in report.get("units", [])}
     unrun = [k for k, v in logs.items() if not v]
     if unrun:
         # a refused or lost batch job is not a simulation result
@@ -265,10 +290,22 @@ def main(argv=None) -> int:
               f"{json.dumps(report.get('error'))}; see {out / 'report.json'}",
               file=sys.stderr)
         return 2
+    if args.backend == "batch":
+        stamps = worker_stamps(report)
+        if stamps != {f"open_pdks {pdk_info.version.split()[-1]}"}:
+            print(f"worker PDK {stamps} is not {pdk_info.version}",
+                  file=sys.stderr)
+            return 3
+    statuses = {u["id"]: "missing" for u in units}
+    statuses |= {r["id"]: unit_status(r) for r in report.get("units", [])}
     graded = grade(units, logs, statuses)
     show(graded)
-    if args.record and graded["summary"]["void"]:
-        print("not recording: void points", file=sys.stderr)
+    # void points away from the graded one are recorded as void
+    graded_voids = [k for k in graded["summary"]["void"]
+                    if k.startswith(TYPICAL_ID)]
+    if args.record and graded_voids:
+        print("not recording: the graded point or its checks are void",
+              file=sys.stderr)
     elif args.record:
         import record
         record.write(graded, report, units, logs, build, pdk_info)
