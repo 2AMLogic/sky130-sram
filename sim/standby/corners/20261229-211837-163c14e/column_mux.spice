@@ -1,0 +1,24 @@
+* From design/bitline/column_mux.sch
+.subckt column_mux SEL BL0 BLB0 BL1 BLB1 IO IOB VDD VSS
+*.PININFO SEL:I BL0:B BLB0:B BL1:B BLB1:B IO:B IOB:B VDD:B VSS:B
+XMpSELB SELB SEL VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=1 nf=1 ad=0.29 as=0.29 pd=2.58 ps=2.58 nrd=0.29 nrs=0.29 sa=0 sb=0 sd=0
++ mult=1 m=1
+XMnSELB SELB SEL VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=0.65 nf=1 ad=0.1885 as=0.1885 pd=1.88 ps=1.88 nrd=0.446153846153846
++ nrs=0.446153846153846 sa=0 sb=0 sd=0 mult=1 m=1
+XMnBL0 BL0 SELB IO VSS sky130_fd_pr__nfet_01v8 L=0.30 W=2 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0 sd=0
++ mult=1 m=1
+XMpBL0 IO SEL BL0 VDD sky130_fd_pr__pfet_01v8 L=0.30 W=3 nf=1 ad=0.87 as=0.87 pd=6.58 ps=6.58 nrd=0.0966666666666667
++ nrs=0.0966666666666667 sa=0 sb=0 sd=0 mult=1 m=1
+XMnBLB0 BLB0 SELB IOB VSS sky130_fd_pr__nfet_01v8 L=0.30 W=2 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0
++ sd=0 mult=1 m=1
+XMpBLB0 IOB SEL BLB0 VDD sky130_fd_pr__pfet_01v8 L=0.30 W=3 nf=1 ad=0.87 as=0.87 pd=6.58 ps=6.58 nrd=0.0966666666666667
++ nrs=0.0966666666666667 sa=0 sb=0 sd=0 mult=1 m=1
+XMnBL1 BL1 SEL IO VSS sky130_fd_pr__nfet_01v8 L=0.30 W=2 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0 sd=0
++ mult=1 m=1
+XMpBL1 IO SELB BL1 VDD sky130_fd_pr__pfet_01v8 L=0.30 W=3 nf=1 ad=0.87 as=0.87 pd=6.58 ps=6.58 nrd=0.0966666666666667
++ nrs=0.0966666666666667 sa=0 sb=0 sd=0 mult=1 m=1
+XMnBLB1 BLB1 SEL IOB VSS sky130_fd_pr__nfet_01v8 L=0.30 W=2 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0
++ sd=0 mult=1 m=1
+XMpBLB1 IOB SELB BLB1 VDD sky130_fd_pr__pfet_01v8 L=0.30 W=3 nf=1 ad=0.87 as=0.87 pd=6.58 ps=6.58 nrd=0.0966666666666667
++ nrs=0.0966666666666667 sa=0 sb=0 sd=0 mult=1 m=1
+.ends
