@@ -126,7 +126,7 @@ Records and their decks and logs are append-only.
 
 | Record | Status |
 |---|---|
-| [`20261229-211837-163c14e`](records/20261229-211837-163c14e.md) | current; typical point and checks complete, 20 of the other 44 points solved, 24 void |
+| [`20261229-211837-163c14e`](records/20261229-211837-163c14e.md) | made before the corrections below, not yet replaced; typical point and checks complete, 20 of the other 44 points solved, 24 void |
 
 The void points (all of -40 C, and `ss`, `fs`, `sf` at 25 C) did not converge at
 the tight tolerances. That run predates the relaxed fallback solve, which has
@@ -134,3 +134,11 @@ not yet run on the fleet: later submissions were refused for capacity or did
 not launch in time. The record was taken from the finished job with
 `run.py --collect`. Among the solved points, 13 are above 5 uA (hot and
 fast-NMOS corners; no bound applies there).
+
+That record was made with `DOUT` and the whole-decoder outputs held by ideal
+sources, so it did not check those levels, and its decoder cross-check was not
+independent of the logic table. It also names the worker's klt 0.10.9 as the
+client; its retained report gives the client as `0.10.16.dev370+gf51f301c52d7`.
+The bench now leaves those nodes open, but no record has been made with it:
+the two fleet submissions did not get capacity in time. Its decks differ from
+the recorded ones, so the old job cannot be collected again.
