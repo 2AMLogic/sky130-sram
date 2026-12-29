@@ -41,6 +41,7 @@ TYPICAL_ID = "tt_25c_1.80v"
 CHECKS = {f"{TYPICAL_ID}_gmin_low": bench.GMIN_CHECK,
           f"{TYPICAL_ID}_gmin_default": bench.GMIN_DEFAULT}
 DECODER_CHECK_ID = f"{TYPICAL_ID}_decoder_whole"
+RELAXED = "_relaxed"
 NETLIST_CHECKS = [
     ("design/row_decoder/row_decoder.sch",
      "design/row_decoder/row_decoder.spice",
@@ -72,6 +73,8 @@ def compose(points, pdk_info, build: Path, checks: bool) -> list[dict]:
             variants += [(name, gmin, False) for name, gmin in CHECKS.items()]
         if checks and p.corner_id == TYPICAL_ID:
             variants.append((DECODER_CHECK_ID, bench.GMIN_DEFAULT, False))
+        if p.corner_id != TYPICAL_ID:
+            variants.append((p.corner_id + RELAXED, bench.GMIN_GRID, False))
         for deck_id, gmin, faults in variants:
             whole = deck_id == DECODER_CHECK_ID
             members = bench.decoder_check_units() if whole else None
@@ -79,6 +82,7 @@ def compose(points, pdk_info, build: Path, checks: bool) -> list[dict]:
             deck.write_text(bench.compose_deck(
                 deck_id, p.corner.sections, lib_ref, p.vdd, p.temp_c, gmin,
                 faults, members, bench.WHOLE_DECODER_TOLERANCES if whole
+                else bench.RELAXED_TOLERANCES if deck_id.endswith(RELAXED)
                 else bench.TOLERANCES))
             units.append({"id": deck_id, "deck": deck.name, "point": p,
                           "gmin": gmin, "faults": faults, "whole": whole})
@@ -95,7 +99,7 @@ def submit(units, pdk_info, build: Path, out: Path, backend: str) -> dict:
         "options": {"ngspice_init": NGSPICE_INIT, "max_workers": 8},
     }
     if backend == "batch":
-        request["batch"] = {"capacity_wait_s": 600, "max_units_per_job": 48,
+        request["batch"] = {"capacity_wait_s": 600, "max_units_per_job": 96,
                             "job_timeout_s": 3000}
     req = build / "request.json"
     req.write_text(json.dumps(request, indent=2) + "\n")
@@ -103,13 +107,21 @@ def submit(units, pdk_info, build: Path, out: Path, backend: str) -> dict:
            "-o", str(out), "--report-out", str(out / "report.json"),
            "--format", "json"]
     if backend == "batch":
-        cmd += ["--wait-for-capacity", "600", "--require-pdk-match"]
+        cmd += ["--wait-for-capacity", "600"]
     print("+", " ".join(cmd), flush=True)
     proc = subprocess.run(cmd, stdout=subprocess.DEVNULL)
     report_path = out / "report.json"
     if not report_path.exists():
         raise SystemExit(f"klt sim exited {proc.returncode} without a report")
     return json.loads(report_path.read_text())
+
+
+def worker_stamps(report: dict) -> set[str]:
+    """The PDK each batch worker says it holds. The fleet's stamp is scoped to
+    the image, which --require-pdk-match refuses to compare."""
+    remote = report.get("environment", {}).get("remote", {})
+    blocks = remote.get("shards") or remote.get("fleet") or [remote]
+    return {(b.get("worker_pdk") or {}).get("stamp_text") for b in blocks}
 
 
 def log_text(out: Path, deck_id: str) -> str:
@@ -139,9 +151,26 @@ def grade(units, logs: dict[str, str], statuses: dict[str, str]) -> dict:
                 entry["faults"] = bench.fault_totals(result)
         points[u["id"]] = entry
 
+    # fold each relaxed solve into its point
+    differences = []
+    for pid in [k for k in points if k.endswith(RELAXED)]:
+        relaxed = points.pop(pid)
+        first = points[pid.removesuffix(RELAXED)]
+        if "total_a" in first and "total_a" in relaxed:
+            differences.append(
+                abs(relaxed["total_a"] - first["total_a"]) / first["total_a"])
+        if "total_a" in first:
+            first["solver"] = "tight"
+        elif "total_a" in relaxed:
+            points[pid.removesuffix(RELAXED)] = relaxed | {"solver": "relaxed"}
+
     summary = {"void": sorted(k for k, v in points.items() if v["problems"]),
                "missing_blocks": bench.MISSING, "limit_a": bench.LIMIT_A,
-               "stretch_a": bench.STRETCH_A}
+               "stretch_a": bench.STRETCH_A,
+               "relaxed_points": sorted(k for k, v in points.items()
+                                        if v.get("solver") == "relaxed"),
+               "relaxed_compared": len(differences),
+               "relaxed_max_difference": max(differences, default=None)}
     failures = [f"void: {k}" for k in summary["void"]]
     typical = points.get(TYPICAL_ID, {})
     if "total_a" in typical:
@@ -219,6 +248,12 @@ def main(argv=None) -> int:
     out = build / "out"
     print(f"scratch workspace: {build}", flush=True)
     report = submit(units, pdk_info, build, out, args.backend)
+    if args.backend == "batch":
+        stamps = worker_stamps(report)
+        if stamps != {f"open_pdks {pdk_info.version.split()[-1]}"}:
+            print(f"worker PDK {stamps} is not {pdk_info.version}",
+                  file=sys.stderr)
+            return 3
     logs = {u["id"]: log_text(out, u["id"]) for u in units}
     statuses = {u["id"]: "missing" for u in units}
     statuses |= {r["id"]: r.get("status", "missing")

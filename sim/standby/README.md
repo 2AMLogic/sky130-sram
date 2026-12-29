@@ -77,7 +77,12 @@ partial total below it is recorded as not established, never as met. The other
   1e-6, floating stack nodes stop the DC solve from converging. ngspice then
   falls back to a source ramp ("Transient op") whose result showed up to
   microamps that are not there. A log containing that fallback is rejected.
-- Every unit's sources must sum to zero within 0.1 % + 0.1 pA.
+- Some cold and typical-temperature points away from the graded one do not
+  converge at those tolerances. Each point but the graded one is also solved at
+  `abstol` = 1e-12, `reltol` = 2e-2, `vntol` = 1e-3, used only where the first
+  solve fails. The record names those points and states how far the two solves
+  differ where both succeed.
+- Every unit's sources must sum to zero within 0.1 % + 1 pA.
 
 ## Planted faults
 

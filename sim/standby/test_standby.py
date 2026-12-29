@@ -108,7 +108,7 @@ class Records(unittest.TestCase):
             for pid, p in data["points"].items():
                 if "total_a" not in p:
                     continue
-                log = (bundle / f"{pid}.log").read_text()
+                log = (bundle / p["log"]).read_text()
                 result, problems = bench.measure(
                     bench.parse_log(log), p["vdd"], "faults" in p)
                 self.assertEqual(problems, [], pid)

@@ -35,8 +35,12 @@ def write(graded: dict, rep: dict, units, logs, build: Path, pdk_info):
         shutil.copyfile(build / u["deck"], bundle / u["deck"])
         log = bundle / f"{u['id']}.log"
         log.write_text(logs[u["id"]])
-        hashes[u["id"]] = {"deck_sha256": sha(bundle / u["deck"]),
-                           "log_sha256": sha(log)}
+    for pid, p in graded["points"].items():
+        # the log the point's numbers come from
+        used = pid + ("_relaxed" if p.get("solver") == "relaxed" else "")
+        log = bundle / f"{used}.log"
+        hashes[pid] = {"log": log.name,"deck_sha256": sha(bundle / f"{used}.spice"),
+                       "log_sha256": sha(log)}
     # the decks .include the netlists as siblings, so a replay needs them here
     for name in bench.NETLISTS:
         shutil.copyfile(build / name, bundle / name)
@@ -56,6 +60,8 @@ def write(graded: dict, rep: dict, units, logs, build: Path, pdk_info):
         "pdk": {"variant": pdk_info.variant, "version": pdk_info.version},
         "ngspice": env.get("engine_version"),
         "klt_client": env.get("klt_version"),
+        "worker_pdk": sorted({(b.get("worker_pdk") or {}).get("stamp_text")
+                              for b in blocks}),
         "python": platform.python_version(),
         "batch": [{k: j.get(k) for k in
                    ("job_id", "instance_type", "runner_klt_version")}
@@ -63,6 +69,7 @@ def write(graded: dict, rep: dict, units, logs, build: Path, pdk_info):
         "conditions": {
             "gmin": bench.GMIN_GRID, "gmin_check": bench.GMIN_CHECK,
             "tolerances": bench.TOLERANCES,
+            "relaxed_tolerances": bench.RELAXED_TOLERANCES,
             "whole_decoder_tolerances": bench.WHOLE_DECODER_TOLERANCES},
         "points": {pid: p | hashes[pid]
                    for pid, p in graded["points"].items()},
@@ -85,6 +92,10 @@ def markdown(data: dict) -> str:
     low = points["tt_25c_1.80v_gmin_low"]
     default = points["tt_25c_1.80v_gmin_default"]
     check = s["decoder_check"]
+    relaxed = s["relaxed_points"]
+    diff = s["relaxed_max_difference"]
+    hot = [pid for pid, p in points.items() if pid.count("_") == 2
+           and p.get("total_a", 0) > s["limit_a"]]
     lines = [
         f"# standby leakage {data['record_id']}", "",
         "**Schematic-level, scaled from unit measurements. Not a full-array "
@@ -99,6 +110,8 @@ def markdown(data: dict) -> str:
         f"- 5 uA row: **{s['verdict']}**. Stretch: {s['stretch_verdict']}.",
         "- Every block in its highest measured state at once: "
         f"{ua(s['typical_worst_state_a'])} uA.",
+        f"- {len(hot)} of the other points are above 5 uA (no bound applies "
+        "there).",
         "- Missing from the total:",
         *[f"  - {item}" for item in s["missing_blocks"]], "",
         "| block | instances | recorded pattern (uA) | highest state (uA) |",
@@ -129,12 +142,18 @@ def markdown(data: dict) -> str:
           f"**{bench.verdict(total)}**."
           for name, total in typ["faults"].items()],
         f"- Void points: {', '.join(s['void']) or 'none'}.",
+        f"- Solver: {len(relaxed)} points did not converge at "
+        f"`{data['conditions']['tolerances']}` and use "
+        f"`{data['conditions']['relaxed_tolerances']}`. Where both solved "
+        f"({s['relaxed_compared']} points) the totals differ by at most "
+        + ("n/a." if diff is None else f"{diff:.3%}."),
         f"- Run failures: {'; '.join(s['failures']) or 'none'}.", "",
         "## PVT grid (information only; no pass/fail away from typical)", "",
-        "| point | recorded pattern (uA) | highest state (uA) |",
-        "|---|---:|---:|",
-        *[f"| {pid} | {ua(p['total_a'])} | {ua(p['worst_state_a'])} |"
-          if "total_a" in p else f"| {pid} | void | void |"
+        "| point | recorded pattern (uA) | highest state (uA) | solver |",
+        "|---|---:|---:|---|",
+        *[f"| {pid} | {ua(p['total_a'])} | {ua(p['worst_state_a'])} | "
+          f"{p.get('solver', 'tight')} |"
+          if "total_a" in p else f"| {pid} | void | void | |"
           for pid, p in points.items()
           if pid.count("_") == 2], "",
         "## Provenance", "",
