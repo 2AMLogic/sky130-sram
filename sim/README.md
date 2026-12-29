@@ -5,3 +5,6 @@ Testbenches and PVT corner results (ngspice). harness/ carries the generic sim-h
 The [row decoder and word-line experiment](row-decoder/README.md) exercises the schematic decode path, its 128 loaded outputs and its far-end timing over the 45-point matrix.
 
 The [input register and clock buffer experiment](input-register/README.md) characterizes the sampled-input register and clock buffer; its grid is run through `klt sim` on the batch fleet by its own runner, not `harness.cli`.
+
+The [bitline periphery bench](bitline/) characterizes one bit's write, precharge
+and column isolation across the 45-point PVT matrix.
