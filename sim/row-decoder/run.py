@@ -18,7 +18,7 @@ DESIGN = ROOT / "design" / "row_decoder"
 sys.path.insert(0, str(SIM))
 
 from harness import pdk, report, runner, toolchain
-from grade import ROWS, grade_campaign, render_record, timing_grid
+from grade import ROWS, grade_campaign, grade_timing, render_record, timing_grid
 
 TIMING = [0, 127]
 # Complement both ways, then change low, middle, and high predecode inputs.
@@ -106,7 +106,13 @@ def make_deck(work, kind, point, models):
             "addresses": [] if dc else row_order, "enable_width_ns": None if dc else width}
 
 
-def prepare(work, models):
+def prepare(work, models, corner=None):
+    shutil.copyfile(SIM / "pdk.json", work / "pdk.json")
+    grid = timing_grid(work / "pdk.json")
+    if corner is not None:
+        grid = [point for point in grid if point.corner_id == corner]
+        if not grid:
+            raise ValueError(f"unknown row-decoder PVT point {corner!r}")
     derive_netlist(work, models)
     shutil.copyfile(EXPERIMENT / "testbench/wordline.spice", work / "wordline.spice")
     pins = " ".join(f"near{i}" for i in reversed(range(ROWS)))
@@ -116,22 +122,29 @@ def prepare(work, models):
     array.extend(f"Xw{i} near{i} far{i} {bitlines} wordline" for i in range(ROWS))
     array.extend(f"Xbl{i} bl{i} vdd bitline_group" for i in range(1, 9))
     (work / "array.spice").write_text("\n".join(array) + "\n")
-    shutil.copyfile(SIM / "pdk.json", work / "pdk.json")
-    grid = timing_grid(work / "pdk.json")
     cases = []
     for point in grid:
         kinds = ["timing"]
-        if (point.corner.name, point.temp_c, point.vdd) in (("ss", 125, 1.62), ("ff", -40, 1.95)):
-            kinds.append("overlap")
-        if (point.corner.name, point.temp_c, point.vdd) == ("tt", 25, 1.8):
-            kinds.extend(["logic", "miswire", "short"])
+        if corner is None:
+            identity = (point.corner.name, point.temp_c, point.vdd)
+            if identity in (("ss", 125, 1.62), ("ff", -40, 1.95)):
+                kinds.append("overlap")
+            if identity == ("tt", 25, 1.8):
+                kinds.extend(["logic", "miswire", "short"])
         cases.extend(make_deck(work, kind, point, models) for kind in kinds)
     init = ["set ngbehavior=hsa", "set num_threads=1", "option klu", "option noinit"]
-    request = {"models": {"pdk": models.variant}, "options": {"ngspice_init": init},
-               "decks": [{"id": c["id"], "deck": c["id"] + ".spice", "outputs": ["waves.dat"],
-                          "timeout_s": 600} for c in cases]}
+    request = {
+        "models": {"pdk": models.variant},
+        "options": {"ngspice_init": init},
+        # Deck-list sharding uses an explicit cap. Five 600 s decks plus
+        # 120 s of startup fit the fleet's 3600 s whole-job ceiling.
+        "batch": {"max_units_per_job": 5, "capacity_wait_s": 600},
+        "decks": [{"id": c["id"], "deck": c["id"] + ".spice", "outputs": ["waves.dat"],
+                   "timeout_s": 600} for c in cases],
+    }
     write_json(work / "request.json", request)
     write_json(work / "cases.json", cases)
+    return cases
 
 
 def archive(work, bundle):
@@ -147,9 +160,12 @@ def archive(work, bundle):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--record", action="store_true", help="publish an append-only local evidence bundle")
-    parser.add_argument("--workers", type=int, default=4, help="klt local-parallel worker count")
-    parser.add_argument("--regrade", type=Path, help="grade an existing unpacked run directory")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--record", action="store_true", help="publish an append-only local evidence bundle")
+    mode.add_argument("--regrade", type=Path, help="grade an existing unpacked run directory")
+    mode.add_argument("--corner", help="run one timing point, for example tt_25c_1.80v")
+    parser.add_argument("--backend", help="override the klt sim backend")
+    parser.add_argument("--workers", type=int, default=2, help="klt parallel worker count (default: 2)")
     args = parser.parse_args()
     if args.regrade:
         result = grade_campaign(args.regrade)
@@ -165,12 +181,22 @@ def main():
     parent.mkdir(exist_ok=True)
     work = Path(tempfile.mkdtemp(prefix="run-", dir=parent))
     print(f"Run directory {work}", flush=True)
-    prepare(work, models)
+    cases = prepare(work, models, args.corner)
     write_json(work / "provenance.json", {"pdk": models.version, "variant": models.variant,
                                           "git": report.git_provenance(ROOT)})
-    cmd = ["klt", "sim", "request.json", "--backend", "local-parallel", "--max-workers", str(args.workers),
+    cmd = ["klt", "sim", "request.json", "--max-workers", str(args.workers),
            "-o", "out", "--report-out", "transport.json"]
+    if args.backend is not None:
+        cmd.extend(["--backend", args.backend])
     completed = subprocess.run(cmd, cwd=work, env={**os.environ, "PDK_ROOT": str(models.path.parent)})
+    if args.corner is not None:
+        completed.check_returncode()
+        case, = cases
+        pulses = grade_timing(case, work / "out" / case["id"] / "waves.dat")
+        for pulse in pulses:
+            print("WL{row}: delay {delay:.4f} ns, rise {rise:.4f} ns, "
+                  "fall {fall:.4f} ns, width {width:.4f} ns".format(**pulse))
+        return 0 if all(pulse["width_pass"] for pulse in pulses) else 1
     if not (work / "transport.json").is_file():
         completed.check_returncode()
     result = grade_campaign(work)

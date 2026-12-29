@@ -71,16 +71,28 @@ xschem 3.4.7 and the repository's [pinned klt](../../signoff/klt-version)
 on PATH, run the bench from the repository root.
 
 ```sh
-python3 sim/row-decoder/run.py
+KLT_SIM_BACKEND=batch python3 sim/row-decoder/run.py
 ```
 
 The runner discovers sky130A through the simulation harness, regenerates
 the netlist with `klt netlist --block --relative-paths`, compares its bytes
 with the committed export, and dispatches the grid and controls together
-through `klt sim`. Use `--workers N` to set the local worker limit.
+through `klt sim`. If the worker already exports `KLT_SIM_BACKEND=batch`,
+the environment prefix can be omitted. Batch divides the 50 decks into
+jobs of at most five decks and waits up to 600 seconds per job for fleet
+capacity. The execution host resolves the deck's `$PDK_ROOT` and needs the
+same sky130A and ngspice versions. Use `--backend` to override backend
+selection or `--workers N` to set the parallel worker count (default 2).
 Each invocation keeps its inputs, ngspice samples and logs in a fresh
 `_build/run-*` directory. The command exits nonzero on a failed check or
 incomplete simulation.
+
+To check one timing point locally, run the following command. The probe
+grades the two far-end pulses at that PVT point.
+
+```sh
+python3 sim/row-decoder/run.py --backend local --corner tt_25c_1.80v
+```
 
 Use `--record` to append a Markdown result under `records/` and a compressed
 raw bundle under `corners/<record-id>/`. An unpacked bundle is also a
