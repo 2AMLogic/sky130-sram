@@ -10,6 +10,11 @@ Entries are grouped by date, newest first. Each entry references the merged PR o
 
 ## Entries
 
+### 2026-12-28
+
+- **PR #11**: docs(spec): add target spec and DR-0001 ratification record
+- **Issue #1** (closed): Draft and ratify the target spec
+
 ### 2026-12-22
 
 - **PR #28**: feat: add harness replay for retained ngspice decks
