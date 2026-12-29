@@ -19,7 +19,7 @@ A[6:0], EN, WL[127:0], VDD and VSS in that order. The
 and checks it byte-for-byte before simulation.
 
 To update the export after a schematic edit, set `PDK_ROOT` to the directory
-containing the pinned sky130A variant and run from the repository root:
+containing the pinned sky130A variant and run the following command from the repository root.
 
 ```sh
 klt netlist design/row_decoder/row_decoder.sch --block --relative-paths \

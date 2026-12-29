@@ -7,6 +7,10 @@ loads are present. The results characterize EN to the last access gate. The
 amplifier and output. Full-macro spec verification needs those stages and
 extracted parasitics.
 
+The [45-corner record](records/20261229-012556-bfeaeb2.md) contains the per-corner
+delays, slews and pulse widths, both overlap measurements, the negative
+controls and the raw evidence bundle.
+
 ## Word-line load
 
 Each row serves 64 six-transistor cells. Both 0.42 × 0.15 µm candidate
@@ -64,7 +68,7 @@ bitcell or layout characterization.
 
 With the PDK and ngspice from [the simulation pins](../toolchain.json),
 xschem 3.4.7 and the repository's [pinned klt](../../signoff/klt-version)
-on PATH, run from the repository root:
+on PATH, run the bench from the repository root.
 
 ```sh
 python3 sim/row-decoder/run.py
@@ -81,7 +85,7 @@ incomplete simulation.
 Use `--record` to append a Markdown result under `records/` and a compressed
 raw bundle under `corners/<record-id>/`. An unpacked bundle is also a
 standalone klt deck-list request. Its relative includes reference the frozen
-DUT and load. To grade the retained samples from the repository root:
+DUT and load. The following commands grade the latest retained samples from the repository root.
 
 ```sh
 run_dir=$(mktemp -d)
