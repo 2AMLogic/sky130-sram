@@ -1,0 +1,29 @@
+# Sense-amplifier offset bench (pre-layout)
+
+Schematic: [`design/sense_amp.sch`](../../design/sense_amp.sch); derived netlist:
+[`design/netlist/sense_amp.spice`](../../design/netlist/sense_amp.spice).
+`tests/test_sense_amp.py` runs `klt netlist --check` on the pair where `klt`,
+`xschem` and sky130A are installed.
+
+| File | What it does |
+|---|---|
+| `bench.py` | composes one draw's deck and reduces its log |
+| `probe.py` | the one-device `showmod` mismatch-term probe |
+| `run.py` | builds the `klt sim` deck list and collects the batch results |
+| `analyze.py` | grades the draws with `klt yield` and writes the summary |
+| `records/` | append-only evidence |
+
+```sh
+python3 -m sim.sense_amp.run build --out sim/sense_amp/_build/c1 --probe \
+    --trial base:200 --trial minp@0.10:200 --trial minn@0.10:200
+klt sim sim/sense_amp/_build/c1/request.json --wait-for-capacity 600 \
+    --require-pdk-match --max-units-per-job 200 \
+    -o sim/sense_amp/_build/c1/out --report-out sim/sense_amp/_build/c1/report.json
+python3 -m sim.sense_amp.run collect --dir sim/sense_amp/_build/c1 --out results.json.gz
+python3 -m sim.sense_amp.analyze --results results.json.gz --out <record directory>
+```
+
+One deck is one draw. Its `.control` script alters only DC sources, so the
+circuit is parsed once and the draw's mismatch holds for the whole sweep.
+`set num_threads=1` is required: on a loaded host ngspice's default OpenMP
+threads spin, and one 8 ns transient of this circuit took 58 s instead of 0.3 s.
