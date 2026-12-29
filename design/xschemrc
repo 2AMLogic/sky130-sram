@@ -1,18 +1,11 @@
-# Project-local xschem configuration. Load it explicitly:
-#   klt netlist design/<name>.sch -o design/netlist/<name>.spice --block --rcfile design/xschemrc
-# Resolves the PDK from PDK_ROOT/PDK, else ~/.ciel. A user-level xschemrc must
-# not decide the library path, so it is reset here before the PDK's own rc.
-set XSCHEM_LIBRARY_PATH {}
-append XSCHEM_LIBRARY_PATH :${XSCHEM_SHAREDIR}/xschem_library/devices
-if {![info exists env(PDK_ROOT)] || $env(PDK_ROOT) eq {}} {
-  set env(PDK_ROOT) [file join $env(HOME) .ciel]
+# Symbol search path for this design tree. PDK_ROOT must point at the install
+# that holds sky130A (the pinned revision is in sim/toolchain.json).
+if {[info exists env(PDK_ROOT)] && $env(PDK_ROOT) ne {}} {
+  set PDK_ROOT $env(PDK_ROOT)
+} else {
+  set PDK_ROOT $env(HOME)/.ciel
 }
-if {![info exists env(PDK)] || $env(PDK) eq {}} {
-  set env(PDK) sky130A
-}
-set PDK_ROOT $env(PDK_ROOT)
-set PDK $env(PDK)
-source [file join $PDK_ROOT $PDK libs.tech xschem xschemrc]
+set XSCHEM_LIBRARY_PATH ${XSCHEM_SHAREDIR}/xschem_library
 append XSCHEM_LIBRARY_PATH :${XSCHEM_SHAREDIR}/xschem_library/devices
+append XSCHEM_LIBRARY_PATH :$PDK_ROOT/sky130A/libs.tech/xschem
 append XSCHEM_LIBRARY_PATH :[file dirname [file normalize [info script]]]
-set XSCHEM_START_WINDOW {}
