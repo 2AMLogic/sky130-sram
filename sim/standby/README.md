@@ -24,7 +24,7 @@ current means the held level is wrong, and voids the point.
 
 | Block | Instances | Units measured |
 |---|---:|---|
-| [bit cell](../../design/bitcell/bitcell_6t.sch) | 8,192 | stored 0 and stored 1 |
+| [bit cell](../../layout/bitcell/upstream/bitcell_6t.spice) | 8,192 | stored 0 and stored 1 |
 | precharge | 64 | on |
 | column mux | 32 | `SEL` 0 and 1 |
 | write driver | 32 | `DIN` × `MASK`, `WR` low |
@@ -108,5 +108,7 @@ python3 sim/standby/testbench/run.py --backend local --points tt_25c_1.80v      
 python3 -m unittest discover -s sim/standby -t sim/standby                      # no PDK needed
 ```
 
-The netlists are checked against their schematics before anything runs.
+The row-decoder netlist is checked against its schematic before anything runs.
+The bit cell is the netlist the [layout](../../layout/README.md) is verified
+against; its schematic is in the compiler repository.
 Records and their decks and logs are append-only.

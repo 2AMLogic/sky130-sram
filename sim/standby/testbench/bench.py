@@ -21,7 +21,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
 DESIGN = ROOT / "design"
 NETLISTS = {
-    "bitcell_6t.spice": DESIGN / "bitcell" / "bitcell_6t.spice",
+    # the cell the layout is verified against (layout/bitcell, issue #47)
+    "bitcell_6t.spice": ROOT / "layout/bitcell/upstream/bitcell_6t.spice",
     "precharge.spice": DESIGN / "bitline" / "precharge.spice",
     "column_mux.spice": DESIGN / "bitline" / "column_mux.spice",
     "write_driver.spice": DESIGN / "bitline" / "write_driver.spice",
@@ -87,7 +88,7 @@ def _clean(port: str) -> str:
 
 def _cell(name: str, q: int, wl: int = 0, extra=(), solved=()) -> Unit:
     return Unit(name, "bitcell_6t",
-                [("WL", wl), ("BL", 1), ("BLB", 1), ("VDD", 1), ("VSS", 0)],
+                [("BL", 1), ("BLB", 1), ("WL", wl), ("VDD", 1), ("VSS", 0)],
                 {"q": q, "qb": 1 - q}, extra=list(extra), solved=solved)
 
 

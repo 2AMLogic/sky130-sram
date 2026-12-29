@@ -48,7 +48,6 @@ def write(graded: dict, rep: dict, units, logs, build: Path, pdk_info):
     blocks = remote.get("shards") or remote.get("fleet") or [remote]
     jobs = [b.get("remote") or b for b in blocks]
     sources = [*bench.NETLISTS.values(),
-               ROOT / "design/bitcell/bitcell_6t.sch",
                HERE / "bench.py", HERE / "run.py", HERE / "record.py"]
     inputs = {str(p.relative_to(ROOT)): sha(p) for p in sources}
     data = {

@@ -41,8 +41,6 @@ CHECKS = {f"{TYPICAL_ID}_gmin_low": bench.GMIN_CHECK,
           f"{TYPICAL_ID}_gmin_default": bench.GMIN_DEFAULT}
 DECODER_CHECK_ID = f"{TYPICAL_ID}_decoder_whole"
 NETLIST_CHECKS = [
-    ("design/bitcell/bitcell_6t.sch", "design/bitcell/bitcell_6t.spice",
-     ["--block", "--relative-paths"]),
     ("design/row_decoder/row_decoder.sch",
      "design/row_decoder/row_decoder.spice",
      ["--block", "--relative-paths", "--symbol-path", "design"]),

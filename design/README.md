@@ -1,18 +1,5 @@
 # Design
 
-## Bit cell
-
-[`bitcell/bitcell_6t.sch`](bitcell/bitcell_6t.sch) is a candidate 6T cell on
-the standard 1.8 V devices with DR-0001's unratified widths (pull-down, access,
-pull-up 0.84 / 0.42 / 0.42 um, L = 0.15 um). Its derived netlist,
-[`bitcell/bitcell_6t.spice`](bitcell/bitcell_6t.spice), has ports
-WL, BL, BLB, VDD, VSS. Regenerate (add `--check` to verify):
-
-```sh
-PDK=sky130A klt netlist design/bitcell/bitcell_6t.sch -o design/bitcell/bitcell_6t.spice \
-    --block --rcfile design/xschemrc --relative-paths
-```
-
 ## Row decoder
 
 The [row decoder](row_decoder/row_decoder.sch) drives 128 active-high word
