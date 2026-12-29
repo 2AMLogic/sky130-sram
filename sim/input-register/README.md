@@ -24,6 +24,10 @@ extracted evidence or a validated reduction (#4).
   replica with static D presents the same load as a register that is
   capturing data. Clock wiring resistance and capacitance are **not**
   modelled.
+  Check of the lumped instance (one local run at `tt` / 25 °C / 1.80 V with 45
+  separate replica instances, `compose_deck(..., replicas_explicit=True)`):
+  clock-to-Q 0.43226 / 0.44861 ns (D rise / fall) and `CLK` to `CLKI`
+  0.20964 ns in both forms.
 - **Q load (assumption).** 27.56 fF lumped on the observed Q, the load
   DR-0001 uses for its reference register. The real Q fanout (decoder, write
   driver) is not designed yet. The replicas' Q pins are unloaded.
