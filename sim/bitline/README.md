@@ -9,11 +9,39 @@ write, sense-amplifier decisions and macro timing require integration.
 [Target specification](../../spec/target-spec.md#stability-rows) ·
 [Topology and load assumptions](../../spec/decision-records/DR-0001-target-spec.md#b-topology-selection)
 
+## Recorded measurements
+
+All 180 selection and data combinations met the bench polarity and isolation
+limits. All 180 emulated-read and 180 write recoveries settled within 4 ns.
+The record identifies the schematic, netlist and bench inputs and the pinned
+toolchain. [Characterization record](records/20261229-011920-60ffae9.md) ·
+[180-row case table (CSV)](records/20261229-011920-60ffae9.csv) ·
+[Raw ngspice decks and logs](corners/20261229-011920-60ffae9/)
+
+| Quantity | Maximum | Process, temperature, VDD | SEL, DIN |
+|---|---:|---|---|
+| Capacitive-load `V_DRV` | 2.092 mV | fs, 125 °C, 1.95 V | 0, 1 |
+| Recovery after write | 1.5125 ns | sf, −40 °C, 1.62 V | 1, either |
+| Recovery after emulated read | 0.4375 ns | sf, −40 °C, 1.62 V | either, either |
+| Unselected line deviation, enabled write | 1.273 mV | sf, 125 °C, 1.95 V | 0, 1 |
+| Any line deviation, masked write | 0.00963 mV | ss, 125 °C, 1.80 V | 0, 1 |
+| Masked pull-down gate voltage | 2.284 mV | ss, 125 °C, 1.62 V | 1, 1 |
+
+At ss, 125 °C and 1.62 V, writing zero to column 0 reached 0.02272 mV
+with eight parallel output devices and 210.77 mV with one. The increase
+of 210.75 mV exceeds the 1 mV resolution.
+
+After the slowest write recovery, the next read has an estimated
+**7.6875 ns** available (10 − 0.4 − 1.5125 − 0.4 ns). After the slowest
+read recovery it has **8.7625 ns**. Both estimates use the lumped loads
+and the edge references below.
+
 ## Circuit
 
 All transistors use the four-terminal sky130 standard-threshold 1.8 V models
-with L = 0.15 µm for the logic, driver and precharge devices. PMOS bodies connect to VDD and NMOS bodies to VSS. The
-netlists use micrometre dimensions with ngspice `.options scale=1u`.
+with L = 0.15 µm for the logic, driver and precharge devices. PMOS bodies
+connect to VDD and NMOS bodies to VSS. The netlists use micrometre dimensions
+with ngspice `.options scale=1u`.
 
 | Subcircuit | Function and candidate sizing |
 |---|---|
@@ -102,9 +130,10 @@ missing measurement or invalid simulation fails the point. A failed bench
 limit appears in the record with the corner and metric.
 
 ```sh
-python3 sim/bitline/results.py sim/bitline/records/<record-id>.md
-python3 sim/bitline/results.py sim/bitline/records/<record-id>.md --csv
-(cd sim && python3 -m harness.cli replay bitline/corners/<record-id>/ss_125c_1.62v.spice)
+record_id=20261229-011920-60ffae9
+python3 sim/bitline/results.py "sim/bitline/records/${record_id}.md"
+python3 sim/bitline/results.py "sim/bitline/records/${record_id}.md" --csv
+(cd sim && python3 -m harness.cli replay "bitline/corners/${record_id}/ss_125c_1.62v.spice")
 ```
 
 The first two commands verify the sizing comparison and read the raw logs.
