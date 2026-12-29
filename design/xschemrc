@@ -1,0 +1,18 @@
+# Project-local xschem configuration. Load it explicitly:
+#   klt netlist design/<name>.sch -o design/netlist/<name>.spice --block --rcfile design/xschemrc
+# Resolves the PDK from PDK_ROOT/PDK, else ~/.ciel. A user-level xschemrc must
+# not decide the library path, so it is reset here before the PDK's own rc.
+set XSCHEM_LIBRARY_PATH {}
+append XSCHEM_LIBRARY_PATH :${XSCHEM_SHAREDIR}/xschem_library/devices
+if {![info exists env(PDK_ROOT)] || $env(PDK_ROOT) eq {}} {
+  set env(PDK_ROOT) [file join $env(HOME) .ciel]
+}
+if {![info exists env(PDK)] || $env(PDK) eq {}} {
+  set env(PDK) sky130A
+}
+set PDK_ROOT $env(PDK_ROOT)
+set PDK $env(PDK)
+source [file join $PDK_ROOT $PDK libs.tech xschem xschemrc]
+append XSCHEM_LIBRARY_PATH :${XSCHEM_SHAREDIR}/xschem_library/devices
+append XSCHEM_LIBRARY_PATH :[file dirname [file normalize [info script]]]
+set XSCHEM_START_WINDOW {}

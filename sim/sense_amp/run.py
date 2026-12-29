@@ -1,0 +1,153 @@
+"""Sense-amplifier offset campaign: compose the deck list, collect the results.
+
+    python3 -m sim.sense_amp.run build --out DIR --trial base:200 --trial minp@0.10:200 [--probe]
+    klt sim DIR/request.json --wait-for-capacity 600 --require-pdk-match \\
+        --max-units-per-job 200 -o DIR/out --report-out DIR/report.json
+    python3 -m sim.sense_amp.run collect --dir DIR --out results.json.gz
+
+A trial is ``base`` (the pair as drawn) or ``<device>@<fraction>`` (that input
+device narrowed by the fraction of its width -- the negative control), followed
+by ``:<draws>``. Draw ``i`` of a point uses the same seed in every trial.
+The grid runs on the batch fleet (``klt sim`` deck list), never here.
+"""
+
+from __future__ import annotations
+
+import argparse
+import gzip
+import hashlib
+import json
+import re
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+SIM_DIR = HERE.parent
+sys.path.insert(0, str(SIM_DIR))
+
+from harness.montecarlo import make_plan  # noqa: E402
+from harness.pdk import load_config  # noqa: E402
+
+try:
+    from . import bench, probe
+except ImportError:  # pragma: no cover - run as a script
+    from sense_amp import bench, probe
+
+#: The fleet worker expands $PDK_ROOT; the deck is shipped byte for byte.
+MODEL_LIB = "$PDK_ROOT/sky130A/libs.tech/ngspice/sky130.lib.spice"
+
+#: label -> (library section, temperature C, supply V)
+POINTS = {"nom": ("tt_mm", 25.0, 1.80), "slow": ("ss_mm", 125.0, 1.62)}
+NOMINAL_WIDTH_UM = 4.0
+PROBE_SEEDS = (101, 102)
+
+
+def parse_trial(text: str) -> tuple[str, dict[str, float] | None, int]:
+    """``base:200`` or ``minp@0.10:200`` -> (name, width overrides, draws)."""
+    m = re.fullmatch(r"(base|(minp|minn)@(0\.\d+)):(\d+)", text)
+    if not m:
+        raise ValueError(f"bad trial {text!r}")
+    if m[1] == "base":
+        return "base", None, int(m[4])
+    fraction = float(m[3])
+    name = f"{m[2]}-{round(fraction * 100):02d}"
+    return name, {m[2]: round(NOMINAL_WIDTH_UM * (1 - fraction), 4)}, int(m[4])
+
+
+def plan(point: str, n: int):
+    section, temp_c, vdd = POINTS[point]
+    return make_plan(load_config(SIM_DIR), n=n, pilot=True,
+                     corner=section, temp_c=temp_c, vdd=vdd)
+
+
+def build(out: Path, trials: list[str], with_probe: bool) -> int:
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "decks").mkdir(exist_ok=True)
+    netlist = bench.NETLIST.read_text()
+    decks = []
+
+    def add(unit: str, text: str) -> None:
+        (out / "decks" / f"{unit}.spice").write_text(text)
+        decks.append({"id": unit, "deck": f"decks/{unit}.spice", "timeout_s": 600})
+
+    for spec in trials:
+        name, widths, n = parse_trial(spec)
+        for point, (section, temp_c, vdd) in POINTS.items():
+            p = plan(point, n)
+            for i in range(n):
+                add(f"{point}-{name}-{i:03d}",
+                    bench.compose(netlist, model_lib=MODEL_LIB, section=section,
+                                  temp_c=temp_c, vdd=vdd, seed=p.seed(i), widths=widths))
+    if with_probe:
+        for point, (section, _, _) in POINTS.items():
+            off = section.removesuffix("_mm")
+            add(f"probe-{off}", probe.compose(model_lib=MODEL_LIB, section=off, seed=PROBE_SEEDS[0]))
+            for seed in PROBE_SEEDS:
+                add(f"probe-{section}-{seed}",
+                    probe.compose(model_lib=MODEL_LIB, section=section, seed=seed))
+    request = {
+        "backend": "batch",
+        "models": {"pdk": "sky130A"},
+        "decks": decks,
+        "options": {"max_workers": 8},
+        "batch": {"job_timeout_s": 3500, "poll_timeout_s": 4200},
+    }
+    (out / "request.json").write_text(json.dumps(request, indent=1) + "\n")
+    print(f"{len(decks)} decks -> {out / 'request.json'}")
+    return 0
+
+
+def sha256(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def collect(directory: Path, out: Path) -> int:
+    """Reduce every unit's stdout under ``DIR/out`` to one compact record. A
+    draw with no log or no resolved threshold is kept and marked failed."""
+    request = json.loads((directory / "request.json").read_text())
+    report = json.loads((directory / "report.json").read_text())
+    draws, probes = [], {}
+    for entry in request["decks"]:
+        unit = entry["id"]
+        deck = (directory / entry["deck"]).read_bytes()
+        stdout = directory / "out" / unit / "stdout.bin"
+        log = stdout.read_text(errors="replace") if stdout.is_file() else ""
+        if unit.startswith("probe-"):
+            probes[unit] = probe.parse(log)
+            continue
+        point, trial, index = re.fullmatch(r"(\w+?)-(base|min[pn]-\d+)-(\d+)", unit).groups()
+        section, temp_c, vdd = POINTS[point]
+        result = bench.parse(log, vdd)
+        seed = int(re.search(rb"^\.options seed=(\d+)", deck, re.M)[1])
+        draws.append({"point": point, "trial": trial, "index": int(index), "seed": seed,
+                      "deck_sha256": sha256(deck), **result})
+    remote = report.get("environment", {}).get("remote")
+    data = {"environment": report.get("environment"), "remote": remote,
+            "draws": draws, "probes": probes}
+    out.write_bytes(gzip.compress((json.dumps(data, separators=(",", ":"), sort_keys=True)
+                                   + "\n").encode(), mtime=0))
+    bad = [d for d in draws if not d["ok"]]
+    print(f"{len(draws)} draws, {len(bad)} failed, {len(probes)} probes -> {out}")
+    for d in bad[:5]:
+        print("  ", d["point"], d["trial"], d["index"], d.get("reason"))
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    sub = parser.add_subparsers(dest="cmd", required=True)
+    b = sub.add_parser("build")
+    b.add_argument("--out", type=Path, required=True)
+    b.add_argument("--trial", action="append", required=True)
+    b.add_argument("--probe", action="store_true")
+    c = sub.add_parser("collect")
+    c.add_argument("--dir", type=Path, required=True)
+    c.add_argument("--out", type=Path, required=True)
+    args = parser.parse_args(argv)
+    if args.cmd == "build":
+        return build(args.out, args.trial, args.probe)
+    return collect(args.dir, args.out)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

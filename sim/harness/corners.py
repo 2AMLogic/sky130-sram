@@ -488,6 +488,15 @@ SKY130_MISMATCH_CORNER = Corner(
     "tt_mm", ("tt_mm",), "typical MOS with per-instance mismatch (mc_mm_switch=1)"
 )
 
+#: The other process sections with mismatch on, for statistical points away
+#: from nominal. Registered by name only: ``sky130_mm`` stays the nominal
+#: ``tt_mm`` point that ``montecarlo.make_plan`` defaults to.
+SKY130_SKEWED_MISMATCH_CORNERS: tuple[Corner, ...] = tuple(
+    Corner(f"{c.name}_mm", (f"{c.name}_mm",), f"{c.description}, per-instance mismatch")
+    for c in SKY130_CORNERS
+    if c.name != "tt"
+)
+
 SKY130_CORNER_SET = "sky130"
 SKY130_MISMATCH_CORNER_SET = "sky130_mm"
 
@@ -500,7 +509,7 @@ def register_sky130() -> None:
     process corners) and ``sky130_mm`` (``tt_mm`` alone) for a manifest's
     ``corners`` selection.
     """
-    for corner in (*SKY130_CORNERS, SKY130_MISMATCH_CORNER):
+    for corner in (*SKY130_CORNERS, SKY130_MISMATCH_CORNER, *SKY130_SKEWED_MISMATCH_CORNERS):
         register_corner(corner.name, corner.sections, corner.description)
     register_corner_set(SKY130_CORNER_SET, tuple(c.name for c in SKY130_CORNERS))
     register_corner_set(SKY130_MISMATCH_CORNER_SET, (SKY130_MISMATCH_CORNER.name,))
