@@ -3,7 +3,9 @@
 One deck holds one isolated copy of every unit circuit (a bit cell in each
 state, each periphery block in each idle state) at one PVT point, solved by one
 DC operating point. Every port of every unit, ground included, has its own
-ideal source.
+ideal source, except the loads the circuit really leaves open (``DOUT``, and
+the whole row decoder's outputs and internal nets): those are only probed, and
+their solved level is checked.
 
 A unit's current is the sum of the current delivered by its sources held at
 VDD (its supply, plus bitlines, buses and logic inputs held high). By
@@ -70,12 +72,21 @@ class Unit:
     free: list[str] = field(default_factory=list)  # ports left without a source
     extra: list[str] = field(default_factory=list)  # fault devices
     solved: tuple[str, ...] = ()  # state nodes left to the solver (nodeset)
+    # output port -> expected level: no source, nodeset and probed
+    open: dict[str, int] = field(default_factory=dict)
+
+    def probes(self) -> list[tuple[str, int]]:
+        """``(node, level)`` of every node left to the solver."""
+        return ([(f"x{self.name}.{n}", lvl)
+                 for n, lvl in self.nodes.items() if n in self.solved]
+                + [(self.net(p), lvl) for p, lvl in self.open.items()])
 
     def forced(self) -> list[tuple[str, str, int]]:
         """``(source, node, level)`` of every output and state node that an
         ideal source holds at its rail."""
         return ([(self.source(p), self.net(p), lvl)
-                 for p, lvl in self.ports if p in self.free]
+                 for p, lvl in self.ports
+                 if p in self.free and p not in self.open]
                 + [(f"v_{self.name}_n_{_clean(n)}", f"x{self.name}.{n}", lvl)
                    for n, lvl in self.nodes.items() if n not in self.solved])
 
@@ -142,7 +153,9 @@ def decoder_state(gates, address: int) -> tuple[dict[str, int], dict[str, int]]:
     return levels, mix
 
 
-def units(faults: bool = False) -> list[Unit]:
+def units(faults: bool = False, clamped_dout: bool = False) -> list[Unit]:
+    """``clamped_dout`` rebuilds the units of records made before ``DOUT`` was
+    left open, so their logs can still be read; no new deck uses it."""
     out = [_cell("cell0", 0), _cell("cell1", 1),
            Unit("pre", "precharge",
                 [("PRE_B", 0), ("BL", 1), ("BLB", 1), ("VDD", 1)])]
@@ -158,12 +171,13 @@ def units(faults: bool = False) -> list[Unit]:
                              ("IOB", 1), ("VDD", 1), ("VSS", 0)],
                             {"inhibit": 1, "low0": 0, "low1": 0}))
     for q in (0, 1):
-        # outp, outn and DOUT are outputs: no source, DOUT unloaded
+        # outp and outn are latch state, held like q; DOUT is left open
         out.append(Unit(f"sa_q{q}", "sense_amp",
                         [("BL", 1), ("BLB", 1), ("SAE", 0), ("VDD", 1),
                          ("VSS", 0), ("outp", 1), ("outn", 1), ("DOUT", q)],
                         {"q": q, "qb": 1 - q, "qn": 1 - q, "set": 0, "rst": 0},
-                        free=["outp", "outn", "DOUT"]))
+                        free=["outp", "outn", "DOUT"],
+                        open={} if clamped_dout else {"DOUT": q}))
     # The row decoder is static CMOS with unloaded outputs and no gate
     # current, so its current is the sum over its gates: one unit per gate
     # type and input vector, weighted by the netlist (see decoder_state).
@@ -238,7 +252,8 @@ def decoder_check_units(netlist_text: str | None = None) -> list[Unit]:
     named = {port for port, _ in ports}
     whole = Unit("dec_whole", "row_decoder", ports,
                  {n.lower(): v for n, v in levels.items() if n not in named},
-                 free=wordlines)
+                 free=wordlines, open={w: levels[w] for w in wordlines})
+    whole.solved = tuple(whole.nodes)
     return [u for u in units() if u.name in mix] + [whole]
 
 
@@ -264,7 +279,7 @@ def compose_deck(deck_id: str, sections, lib_ref: str, vdd: float, temp: float,
     for u in members or units(faults):
         for port, level in u.ports:
             volts = repr(vdd) if level else "0"
-            if port not in u.free:
+            if port not in u.free and port not in u.open:
                 lines.append(f"{u.source(port)} {u.net(port)} 0 {volts}")
                 sources.append(u.source(port))
         lines.append(f"X{u.name} "
@@ -273,11 +288,9 @@ def compose_deck(deck_id: str, sections, lib_ref: str, vdd: float, temp: float,
         for name, node, level in u.forced():
             lines.append(f"{name} {node} 0 {repr(vdd) if level else '0'}")
             sources.append(name)
-        for node, level in u.nodes.items():
-            if node in u.solved:
-                full = f"x{u.name}.{node}"
-                nodesets.append(f"v({full})={repr(vdd) if level else '0'}")
-                probes.append(full)
+        for node, level in u.probes():
+            nodesets.append(f"v({node})={repr(vdd) if level else '0'}")
+            probes.append(node)
     lines += [f".nodeset {n}" for n in nodesets]
     lines += [".control", "set num_threads=1", "set numdgt=12", "set noaskquit",
               "op"]
@@ -308,7 +321,8 @@ def measure(values: dict[str, float], vdd: float, faults: bool = False,
     for u in members or units(faults):
         total = supply = closure = 0.0
         missing = False
-        terms = [(u.source(p), lvl, p) for p, lvl in u.ports if p not in u.free]
+        terms = [(u.source(p), lvl, p) for p, lvl in u.ports
+                 if p not in u.free and p not in u.open]
         terms += [(name, lvl, "") for name, _, lvl in u.forced()]
         forced = {}
         for source, level, port in terms:
@@ -324,14 +338,13 @@ def measure(values: dict[str, float], vdd: float, faults: bool = False,
                     supply += delivered
             if not port:
                 forced[source] = delivered
-        for node, level in u.nodes.items():
-            if node in u.solved:
-                v = values.get(f"v(x{u.name}.{node})".lower())
-                if v is None:
-                    missing = True
-                elif abs(v - level * vdd) > STATE_BAND * vdd:
-                    problems.append(f"{u.name}: x{u.name}.{node} = {v:.4f} V, "
-                                    f"expected {'VDD' if level else '0'}")
+        for node, level in u.probes():
+            v = values.get(f"v({node})".lower())
+            if v is None:
+                missing = True
+            elif abs(v - level * vdd) > STATE_BAND * vdd:
+                problems.append(f"{u.name}: {node} = {v:.4f} V, "
+                                f"expected {'VDD' if level else '0'}")
         if missing:
             problems.append(f"{u.name}: missing measurement")
             continue

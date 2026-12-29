@@ -60,7 +60,10 @@ def write(graded: dict, rep: dict, units, logs, build: Path, pdk_info,
         "level": "schematic, scaled from unit measurements",
         "pdk": {"variant": pdk_info.variant, "version": pdk_info.version},
         "ngspice": env.get("engine_version"),
-        "klt_client": env.get("klt_version"),
+        "klt_client": remote.get("client_klt_version") or sorted(
+            {j["client_klt_version"] for j in jobs
+             if j.get("client_klt_version")}) or None,
+        "outputs": "DOUT and whole-decoder outputs open",
         "worker_pdk": sorted(stamps),
         "python": platform.python_version(),
         "batch": [{k: j.get(k) for k in

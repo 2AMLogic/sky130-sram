@@ -16,11 +16,15 @@ cell draws from a bitline is counted in the cell, not again in the precharge.
 The array total is the unit current times the instance count. **This is not a
 full-array simulation.**
 
-Outputs and storage nodes (cell `Q`/`QB`, latch nodes, gate outputs) are also
+Storage nodes and the unit outputs (cell `Q`/`QB`, latch nodes, gate, register
+and clock-buffer outputs) are also
 held at their rail by sources, which picks the stored state without relying on
 the solver. A held node differs from the real one only by the on-transistor's
 drop at leakage current. A source that carries more than its unit's whole
-current means the held level is wrong, and voids the point.
+current means the held level is wrong, and voids the point. That check cannot
+see a clamp that fights an output driver, because the fight is part of the
+unit's total. So `DOUT` is left open and its solved level checked, and the
+whole-decoder cross-check clamps no gate output.
 
 | Block | Instances | Units measured |
 |---|---:|---|
