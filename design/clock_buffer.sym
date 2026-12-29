@@ -1,0 +1,18 @@
+v {xschem version=3.4.7 file_version=1.2}
+G {}
+K {type=subcircuit
+format="@spiceprefix@name @pinlist @symname"
+template="name=x1 spiceprefix=X"
+}
+V {}
+S {}
+E {}
+L 4 -60 -60 60 -60 {}
+L 4 60 -60 60 60 {}
+L 4 60 60 -60 60 {}
+L 4 -60 60 -60 -60 {}
+B 5 -62.5 -2.5 -57.5 2.5 {name=CLK dir=in}
+B 5 57.5 -2.5 62.5 2.5 {name=CLKI dir=out}
+B 5 -2.5 -62.5 2.5 -57.5 {name=VPWR dir=inout}
+B 5 -2.5 57.5 2.5 62.5 {name=VGND dir=inout}
+T {clock_buffer} -50 -8 0 0 0.2 0.2 {}
