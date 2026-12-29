@@ -1,0 +1,195 @@
+* sense_amp offset draw: ss_mm 125C 1.62V seed 1567798974
+.lib "$PDK_ROOT/sky130A/libs.tech/ngspice/sky130.lib.spice" ss_mm
+.temp 125
+.options seed=1567798974
+** klt-netlist-inputs: {"pdk_variant": null, "rcfile": "xschemrc", "xschem_version": "3.4.7"}
+** sch_path: design/sense_amp.sch
+.subckt sense_amp BL BLB SAE VDD VSS outp outn DOUT
+*.ipin BL
+*.ipin BLB
+*.ipin SAE
+*.iopin VDD
+*.iopin VSS
+*.opin outp
+*.opin outn
+*.opin DOUT
+XMTAIL tail SAE VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=2 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0 sd=0 mult=1 m=1
+XMINP x BL tail VSS sky130_fd_pr__nfet_01v8 L=0.15 W=8 nf=1 ad=2.32 as=2.32 pd=16.58 ps=16.58 nrd=0.03625 nrs=0.03625 sa=0 sb=0 sd=0 mult=1 m=1
+XMINN y BLB tail VSS sky130_fd_pr__nfet_01v8 L=0.15 W=8 nf=1 ad=2.32 as=2.32 pd=16.58 ps=16.58 nrd=0.03625 nrs=0.03625 sa=0 sb=0 sd=0 mult=1 m=1
+XMNC1 outn outp x VSS sky130_fd_pr__nfet_01v8 L=0.15 W=8 nf=1 ad=2.32 as=2.32 pd=16.58 ps=16.58 nrd=0.03625 nrs=0.03625 sa=0 sb=0 sd=0 mult=1 m=1
+XMNC2 outp outn y VSS sky130_fd_pr__nfet_01v8 L=0.15 W=8 nf=1 ad=2.32 as=2.32 pd=16.58 ps=16.58 nrd=0.03625 nrs=0.03625 sa=0 sb=0 sd=0 mult=1 m=1
+XMPC1 outn outp VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=2 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0 sd=0 mult=1 m=1
+XMPC2 outp outn VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=2 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0 sd=0 mult=1 m=1
+XMPRE1 outn SAE VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=2 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0 sd=0 mult=1 m=1
+XMPRE2 outp SAE VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=2 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0 sd=0 mult=1 m=1
+XMPRE3 x SAE VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=2 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0 sd=0 mult=1 m=1
+XMPRE4 y SAE VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=2 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0 sd=0 mult=1 m=1
+XMBSP set outn VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=1 nf=1 ad=0.29 as=0.29 pd=2.58 ps=2.58 nrd=0.29 nrs=0.29 sa=0 sb=0 sd=0 mult=1 m=1
+XMBSN set outn VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=0.65 nf=1 ad=0.1885 as=0.1885 pd=1.88 ps=1.88 nrd=0.446153846153846 nrs=0.446153846153846 sa=0 sb=0 sd=0 mult=1 m=1
+XMBRP rst outp VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=1 nf=1 ad=0.29 as=0.29 pd=2.58 ps=2.58 nrd=0.29 nrs=0.29 sa=0 sb=0 sd=0 mult=1 m=1
+XMBRN rst outp VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=0.65 nf=1 ad=0.1885 as=0.1885 pd=1.88 ps=1.88 nrd=0.446153846153846 nrs=0.446153846153846 sa=0 sb=0 sd=0 mult=1 m=1
+XMAP1 pa rst VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=2 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0 sd=0 mult=1 m=1
+XMAP2 q qb pa VDD sky130_fd_pr__pfet_01v8 L=0.15 W=2 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0 sd=0 mult=1 m=1
+XMAN1 q rst VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=0.65 nf=1 ad=0.1885 as=0.1885 pd=1.88 ps=1.88 nrd=0.446153846153846 nrs=0.446153846153846 sa=0 sb=0 sd=0 mult=1 m=1
+XMAN2 q qb VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=0.65 nf=1 ad=0.1885 as=0.1885 pd=1.88 ps=1.88 nrd=0.446153846153846 nrs=0.446153846153846 sa=0 sb=0 sd=0 mult=1 m=1
+XMBP1 pb set VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=2 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0 sd=0 mult=1 m=1
+XMBP2 qb q pb VDD sky130_fd_pr__pfet_01v8 L=0.15 W=2 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0 sd=0 mult=1 m=1
+XMBN1 qb set VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=0.65 nf=1 ad=0.1885 as=0.1885 pd=1.88 ps=1.88 nrd=0.446153846153846 nrs=0.446153846153846 sa=0 sb=0 sd=0 mult=1 m=1
+XMBN2 qb q VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=0.65 nf=1 ad=0.1885 as=0.1885 pd=1.88 ps=1.88 nrd=0.446153846153846 nrs=0.446153846153846 sa=0 sb=0 sd=0 mult=1 m=1
+XMI1P qn q VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=1 nf=1 ad=0.29 as=0.29 pd=2.58 ps=2.58 nrd=0.29 nrs=0.29 sa=0 sb=0 sd=0 mult=1 m=1
+XMI1N qn q VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=0.65 nf=1 ad=0.1885 as=0.1885 pd=1.88 ps=1.88 nrd=0.446153846153846 nrs=0.446153846153846 sa=0 sb=0 sd=0 mult=1 m=1
+XMI2P DOUT qn VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=3 nf=1 ad=0.87 as=0.87 pd=6.58 ps=6.58 nrd=0.0966666666666667 nrs=0.0966666666666667 sa=0 sb=0 sd=0 mult=1 m=1
+XMI2N DOUT qn VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=2 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0 sd=0 mult=1 m=1
+.ends
+Vdd vdd 0 1.62
+Xsa bl blb sae vdd 0 outp outn dout sense_amp
+* differential: preload value until 3.7 ns, then the value under test.
+* Read common mode: the high bitline stays at VDD, the other drops by |d|.
+Vdpre dpre 0 0
+Vdtst dtst 0 0
+Vsel sel 0 PWL(0 0 3.7n 0 3.71n 1)
+Bd d 0 V = v(dpre) + (v(dtst) - v(dpre)) * v(sel)
+Bbl bls 0 V = v(vdd) - max(-v(d), 0)
+Bblb blbs 0 V = v(vdd) - max(v(d), 0)
+* bitlines float on their capacitance while the amplifier is enabled
+Vcon con 0 PWL(0 1 0.40n 1 0.41n 0 3.70n 0 3.71n 1 4.90n 1 4.91n 0)
+Sbl bls bl con 0 swm
+Sblb blbs blb con 0 swm
+.model swm sw vt=0.5 vh=0 ron=1000 roff=1e12
+Cbl bl 0 6.5e-14
+Cblb blb 0 6.5e-14
+Cdout dout 0 2.756e-14
+Vsae sae 0 PWL(0 0 0.5n 0 6e-10 1.62 3.5n 1.62 3.6e-09 0 5e-09 0 5.1e-09 1.62)
+.control
+set noaskquit
+set num_threads=1
+set numdgt=10
+let diff = 0
+let qp = 0
+let qe = 0
+let lo = -0.4
+let hi = 0.4
+let mid = 0
+let k = 0
+let d = 0
+alter vdpre = -0.4
+alter vdtst = -0.4
+op
+let const.minpa = @m.xsa.xminp.msky130_fd_pr__nfet_01v8[vth]
+let const.minna = @m.xsa.xminn.msky130_fd_pr__nfet_01v8[vth]
+destroy all
+alter vdpre = -0.4
+alter vdtst = -0.4
+tran 5p 8e-09
+meas tran vp find v(outp) at=7.9e-09
+meas tran vn find v(outn) at=7.9e-09
+let const.diff = vp - vn
+meas tran qpre find v(dout) at=4.9e-09
+meas tran qend find v(dout) at=7.9e-09
+let const.qp = qpre
+let const.qe = qend
+echo "SWEEP $&const.lo $&const.diff"
+destroy all
+alter vdpre = -0.4
+alter vdtst = 0.4
+tran 5p 8e-09
+meas tran vp find v(outp) at=7.9e-09
+meas tran vn find v(outn) at=7.9e-09
+let const.diff = vp - vn
+meas tran qpre find v(dout) at=4.9e-09
+meas tran qend find v(dout) at=7.9e-09
+let const.qp = qpre
+let const.qe = qend
+echo "SWEEP $&const.hi $&const.diff"
+dowhile const.k < 13
+  let const.mid = (const.lo + const.hi) / 2
+  destroy all
+  alter vdpre = -0.4
+  alter vdtst = $&const.mid
+  tran 5p 8e-09
+  meas tran vp find v(outp) at=7.9e-09
+  meas tran vn find v(outn) at=7.9e-09
+  let const.diff = vp - vn
+  meas tran qpre find v(dout) at=4.9e-09
+  meas tran qend find v(dout) at=7.9e-09
+  let const.qp = qpre
+  let const.qe = qend
+  echo "SWEEP $&const.mid $&const.diff"
+  if const.diff > 0
+    let const.hi = const.mid
+  else
+    let const.lo = const.mid
+  end
+  let const.k = const.k + 1
+end
+echo "BRACKET $&const.lo $&const.hi"
+let const.d = const.lo + 0.01
+destroy all
+alter vdpre = -0.4
+alter vdtst = $&const.d
+tran 5p 8e-09
+meas tran vp find v(outp) at=7.9e-09
+meas tran vn find v(outn) at=7.9e-09
+let const.diff = vp - vn
+meas tran qpre find v(dout) at=4.9e-09
+meas tran qend find v(dout) at=7.9e-09
+let const.qp = qpre
+let const.qe = qend
+let const.tdec = -1
+meas tran tsae when v(sae)=0.81 rise=2
+meas tran tout when v(dout)=0.81 rise=1 td=5e-09
+let const.tdec = tout - tsae
+echo "CHECK pos $&const.d $&const.qp $&const.qe $&const.diff $&const.tdec"
+let const.d = const.hi - 0.01
+destroy all
+alter vdpre = 0.4
+alter vdtst = $&const.d
+tran 5p 8e-09
+meas tran vp find v(outp) at=7.9e-09
+meas tran vn find v(outn) at=7.9e-09
+let const.diff = vp - vn
+meas tran qpre find v(dout) at=4.9e-09
+meas tran qend find v(dout) at=7.9e-09
+let const.qp = qpre
+let const.qe = qend
+let const.tdec = -1
+meas tran tsae when v(sae)=0.81 rise=2
+meas tran tout when v(dout)=0.81 fall=1 td=5e-09
+let const.tdec = tout - tsae
+echo "CHECK neg $&const.d $&const.qp $&const.qe $&const.diff $&const.tdec"
+destroy all
+alter vdpre = -0.4
+alter vdtst = $&const.lo
+tran 5p 8e-09
+meas tran vp find v(outp) at=7.9e-09
+meas tran vn find v(outn) at=7.9e-09
+let const.diff = vp - vn
+meas tran qpre find v(dout) at=4.9e-09
+meas tran qend find v(dout) at=7.9e-09
+let const.qp = qpre
+let const.qe = qend
+echo "REPEAT lo $&const.diff"
+destroy all
+alter vdpre = -0.4
+alter vdtst = $&const.hi
+tran 5p 8e-09
+meas tran vp find v(outp) at=7.9e-09
+meas tran vn find v(outn) at=7.9e-09
+let const.diff = vp - vn
+meas tran qpre find v(dout) at=4.9e-09
+meas tran qend find v(dout) at=7.9e-09
+let const.qp = qpre
+let const.qe = qend
+echo "REPEAT hi $&const.diff"
+destroy all
+alter vdpre = -0.4
+alter vdtst = -0.4
+op
+let const.minpb = @m.xsa.xminp.msky130_fd_pr__nfet_01v8[vth]
+echo "VTH minp $&const.minpa $&const.minpb"
+let const.minnb = @m.xsa.xminn.msky130_fd_pr__nfet_01v8[vth]
+echo "VTH minn $&const.minna $&const.minnb"
+echo "DONE"
+quit 0
+.endc
+.end

@@ -111,7 +111,9 @@ def public_environment(report: dict) -> dict:
     jobs = remote.get("fleet") or [remote]
     keep["jobs"] = [{k: j.get(k) for k in ("job_id", "state", "runner_klt_version")}
                     for j in jobs if j]
-    keep["pdk_match"] = remote.get("pdk_match")
+    worker = remote.get("worker_environment") or {}
+    keep["worker_pdk"] = (worker.get("pdk") or {}).get("stamp_text")
+    keep["pdk_stamp_comparison"] = worker.get("pdk_stamp_comparison")
     return keep
 
 
