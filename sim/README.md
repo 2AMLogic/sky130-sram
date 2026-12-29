@@ -6,4 +6,7 @@ The [row decoder and word-line experiment](row-decoder/README.md) exercises the 
 
 The [input register and clock buffer experiment](input-register/README.md) characterizes the sampled-input register and clock buffer; its grid is run through `klt sim` on the batch fleet by its own runner, not `harness.cli`.
 
+The [bitline periphery bench](bitline/) characterizes one bit's write, precharge
+and column isolation across the 45-point PVT matrix.
+
 The [sense-amplifier offset and decision bench](sense_amp/README.md) measures the read amplifier under local mismatch at two points.

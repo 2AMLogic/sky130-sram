@@ -1,0 +1,42 @@
+* One bit, four array-side lumped loads and two common-bus loads.
+.subckt loaded_columns pre_b sel vdd bl0 blb0 bl1 blb1 io iob
+Xpre0 pre_b bl0 blb0 vdd precharge
+Xpre1 pre_b bl1 blb1 vdd precharge
+Xsel sel bl0 blb0 bl1 blb1 io iob vdd 0 column_mux
+Cbl0  bl0  0 65f
+Cblb0 blb0 0 65f
+Cbl1  bl1  0 65f
+Cblb1 blb1 0 65f
+Cio   io   0 5f
+Ciob  iob  0 5f
+.ends
+
+Vrail vdd 0 {vdd_val}
+* The control loop sets the two dimensionless DC codes before each transient.
+Vaddr col 0 0
+Vdata bit 0 0
+Eaddr sel 0 col 0 {vdd_val}
+Edata din 0 bit 0 {vdd_val}
+* Start of each 50 ps ramp, in ns: release 0.6, write 1.0 to 3.0, precharge 3.4 to 7.4.
+Vpre pre_b 0 PWL(0 0 0.6n 0 0.65n {vdd_val} 3.4n {vdd_val} 3.45n 0)
+Vwrite wr 0 PWL(0 0 1n 0 1.05n {vdd_val} 3n {vdd_val} 3.05n 0)
+* Each active write has a simultaneous idle twin with its own matching mask.
+Xw_cols pre_b sel vdd w_bl0 w_blb0 w_bl1 w_blb1 w_io w_iob loaded_columns
+Xw_drv wr vdd din w_io w_iob vdd 0 write_driver
+Xwi_cols pre_b sel vdd wi_bl0 wi_blb0 wi_bl1 wi_blb1 wi_io wi_iob loaded_columns
+Xwi_drv 0 vdd din wi_io wi_iob vdd 0 write_driver
+Xm_cols pre_b sel vdd m_bl0 m_blb0 m_bl1 m_blb1 m_io m_iob loaded_columns
+Xm_drv wr 0 din m_io m_iob vdd 0 write_driver
+Xmi_cols pre_b sel vdd mi_bl0 mi_blb0 mi_bl1 mi_blb1 mi_io mi_iob loaded_columns
+Xmi_drv 0 0 din mi_io mi_iob vdd 0 write_driver
+Xr_cols pre_b sel vdd r_bl0 r_blb0 r_bl1 r_blb1 r_io r_iob loaded_columns
+Xr_drv 0 vdd din r_io r_iob vdd 0 write_driver
+Xk_cols pre_b sel vdd k_bl0 k_blb0 k_bl1 k_blb1 k_io k_iob loaded_columns
+Xk_drv wr vdd din k_io k_iob vdd 0 write_driver drive_units=1
+
+* Emulate a cell removing 12 fC from exactly one line of the selected column.
+Vpacket packet 0 PWL(0 0 2.275n 0 2.325n 1 2.875n 1 2.925n 0)
+Br0  r_bl0  0 I=20u*v(packet)*(1-v(col))*(1-v(bit))
+Brb0 r_blb0 0 I=20u*v(packet)*(1-v(col))*v(bit)
+Br1  r_bl1  0 I=20u*v(packet)*v(col)*(1-v(bit))
+Brb1 r_blb1 0 I=20u*v(packet)*v(col)*v(bit)

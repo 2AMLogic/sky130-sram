@@ -1,0 +1,5 @@
+# Fold generated simulation inputs and raw evidence in the PR file list.
+corners/** linguist-generated=true
+netlist-snapshots/*.spice linguist-generated=true
+testbench/* linguist-generated=true
+records/*.csv linguist-generated=true

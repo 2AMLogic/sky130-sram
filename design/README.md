@@ -51,6 +51,13 @@ klt netlist design/input_path.sch -o design/netlist/input_path.spice \
 Add `--check` to verify the committed file. Characterization:
 [`../sim/input-register`](../sim/input-register/README.md).
 
+## Bitline periphery
+
+[Bitline periphery](bitline/) contains the xschem schematics and derived SPICE
+subcircuits for one bit's precharge, differential column mux and masked write
+driver. The [component bench](../sim/bitline/) describes their ports, sizing,
+regeneration check and loaded transient measurements.
+
 ## Sense amplifier
 
 Schematics (xschem) and the netlists derived from them.
