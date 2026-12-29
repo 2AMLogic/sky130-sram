@@ -12,7 +12,7 @@ C {devices/iopin.sym} -200 120 0 0 {name=p4 lab=VPWR}
 C {devices/iopin.sym} -200 160 0 0 {name=p5 lab=VGND}
 C {sky130_fd_pr/pfet_01v8.sym} 0 0 0 0 {name=MPD1
 W=0.64
-L=0.5
+L=0.4
 nf=1
 mult=1
 ad="expr('int((@nf + 1)/2) * @W / @nf * 0.29')"
@@ -30,7 +30,7 @@ C {devices/lab_pin.sym} 20 -30 0 0 {name=l8 sig_type=std_logic lab=VPWR}
 C {devices/lab_pin.sym} 20 0 0 0 {name=l9 sig_type=std_logic lab=VPWR}
 C {sky130_fd_pr/nfet_01v8.sym} 0 160 0 0 {name=MND1
 W=0.42
-L=0.5
+L=0.4
 nf=1
 mult=1
 ad="expr('int((@nf + 1)/2) * @W / @nf * 0.29')"
@@ -48,7 +48,7 @@ C {devices/lab_pin.sym} 20 190 0 0 {name=l12 sig_type=std_logic lab=VGND}
 C {devices/lab_pin.sym} 20 160 0 0 {name=l13 sig_type=std_logic lab=VGND}
 C {sky130_fd_pr/pfet_01v8.sym} 160 0 0 0 {name=MPD2
 W=0.64
-L=0.5
+L=0.4
 nf=1
 mult=1
 ad="expr('int((@nf + 1)/2) * @W / @nf * 0.29')"
@@ -66,7 +66,7 @@ C {devices/lab_pin.sym} 180 -30 0 0 {name=l16 sig_type=std_logic lab=VPWR}
 C {devices/lab_pin.sym} 180 0 0 0 {name=l17 sig_type=std_logic lab=VPWR}
 C {sky130_fd_pr/nfet_01v8.sym} 160 160 0 0 {name=MND2
 W=0.42
-L=0.5
+L=0.4
 nf=1
 mult=1
 ad="expr('int((@nf + 1)/2) * @W / @nf * 0.29')"

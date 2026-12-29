@@ -78,13 +78,13 @@ def submit(units, pdk_info, build: Path, out: Path, jobs_of: int) -> dict:
         "models": {"pdk": pdk_info.variant},
         "decks": [{k: u[k] for k in ("id", "deck", "timeout_s")} for u in units],
         "options": {"ngspice_init": NGSPICE_INIT, "max_workers": 8},
-        "batch": {"capacity_wait_s": 600, "max_units_per_job": jobs_of,
+        "batch": {"capacity_wait_s": 4200, "capacity_backoff_cap_s": 90, "max_units_per_job": jobs_of,
                   "job_timeout_s": 3600},
     }
     req = build / "request.json"
     req.write_text(json.dumps(request, indent=2) + "\n")
     cmd = ["klt", "sim", str(req), "--backend", "batch",
-           "--wait-for-capacity", "600", "--require-pdk-match",
+           "--wait-for-capacity", "4200", "--require-pdk-match",
            "-o", str(out), "--report-out", str(out / "report.json"),
            "--format", "json"]
     print("+", " ".join(cmd), flush=True)
