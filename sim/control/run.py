@@ -298,8 +298,6 @@ def main():
     cmd = ["klt", "sim", "request.json", "-o", "out", "--report-out", "transport.json"]
     if args.backend:
         cmd += ["--backend", args.backend]
-    if args.backend != "local":
-        cmd += ["--wait-for-capacity", "600"]
     subprocess.run(cmd, cwd=work, env={**os.environ, "PDK_ROOT": str(models.path.parent)})
     results = grade_run(work)
     (work / "results.json").write_text(json.dumps(results, indent=2) + "\n")
