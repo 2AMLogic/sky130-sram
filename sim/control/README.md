@@ -4,8 +4,16 @@ Grades the [control block](../../design/control/README.md) at the 45 PVT
 points of [`../pdk.json`](../pdk.json). It closes no spec row: there is no
 extraction, and only one column is complete.
 
-**No 45-corner record exists yet.** The batch fleet refused the grid for lack
-of vCPU budget on 2026-12-29. Only single points have been run locally.
+**No passing record.** The grades in [`20261230-023632-9bcd3ec`](records/20261230-023632-9bcd3ec.md)
+are withdrawn. The corrected grader addresses two errors:
+
+- The original grader passed bitlines lifted above VDD at precharge release. All six regular
+  corners whose waveforms it retains fail bitline recovery under the two-sided
+  20 mV band (up to 28.6 mV at `sf`, −40 °C, 1.95 V).
+- Sample times overstated the precharge gaps. Interpolation gives 18.9 ps
+  from precharge off to word line on at `sf`, −40 °C, 1.95 V.
+
+A superseding 45-point record has not been run. Until then the campaign is open.
 
 ## Circuit
 
@@ -33,8 +41,9 @@ cell value is an initial condition.
 |---|---|
 | Word-line pulse | ≥ 2.0 ns at 50 % at the far end, every read and write |
 | Precharge and word line | never `PRE_B` < 80 % VDD while word line 0 > 10 % VDD, over every sample |
+| Precharge gaps (reported) | signed differences between interpolated 80 % `PRE_B` and 10 % word-line crossings, at whichever end is first on and last off |
 | Precharge and write | never `PRE_B` < 80 % VDD while `WR` > 20 % VDD |
-| Bitline recovery | at release, all four lines within 20 mV of VDD and each pair within 10 mV |
+| Bitline recovery | at release, all four lines within 20 mV of VDD, above or below, and each pair within 10 mV |
 | Sense enable | signed differential at the amplifier ≥ 100 mV at 50 % `SAE` |
 | Enables | `EN`, `SAE` and `WR` pulse once in the cycles that need them and never otherwise |
 | Data | cell holds the written value; both amplifiers return the expected value |
@@ -62,7 +71,14 @@ python3 sim/control/run.py --corner tt_25c_1.80v --fault --backend local   # one
 
 The runner checks the committed netlist against the schematic. A record holds
 the table, a JSON of every measurement, and a bundle with all decks and
-netlists and the binding corners' waveforms. Hermetic grader tests are in
+netlists and the limiting corners' waveforms. To supersede a record from a
+complete original run directory, use `--regrade RUN_DIR --record --supersedes`
+with the earlier record and the reason for replacing it. The new bundle and
+standalone JSON contain the same measurements. The Markdown and bundle
+provenance identify the simulation and grading revisions, and the original
+run directory stays intact. The withdrawn record's JSON sets `status` to
+`withdrawn` and preserves the original array under
+`withdrawn_results` for audit. Hermetic grader tests are in
 [`../test_control.py`](../test_control.py).
 
 ## Not covered

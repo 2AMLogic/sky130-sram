@@ -1,6 +1,7 @@
 """Simulate the self-timed control block over the PVT matrix through klt sim."""
 
 import argparse
+import io
 import json
 import os
 from pathlib import Path
@@ -71,12 +72,14 @@ def prepare(work, models, points, fault_points):
     request = {
         "models": {"pdk": models.variant},
         "options": {"ngspice_init": ["set ngbehavior=hsa", "set num_threads=1", "option klu",
-                                     "option noinit"]},
+                                     "option noinit"],
+                    # Single-threaded decks, one per physical core of a 16-vCPU worker.
+                    "max_workers": 8},
         # One job, so one capacity slot. Its units run concurrently, which the
         # stated whole-job bound reflects rather than the serial sum.
-        "batch": {"job_timeout_s": 1800, "capacity_wait_s": 600},
+        "batch": {"job_timeout_s": 3000, "capacity_wait_s": 600},
         "decks": [{"id": c["id"], "deck": c["id"] + ".spice", "outputs": ["waves.dat"],
-                   "timeout_s": 140} for c in cases],
+                   "timeout_s": 600} for c in cases],
     }
     (work / "request.json").write_text(json.dumps(request, indent=2) + "\n")
     (work / "cases.json").write_text(json.dumps(cases, indent=2) + "\n")
@@ -123,7 +126,29 @@ def job_ids(node):
     return sorted(found)
 
 
-def render(results, source, environment):
+def limits(graded):
+    """The corner that sets each measured limit, for the report and the replay bundle."""
+    for label, key, pick, unit in (
+            ("Shortest far-end word-line pulse (>= 2.0)", "min_wl_width_ns", min, "ns"),
+            ("Longest clock-to-data sum (<= 5.0)", "clk_to_data_ns", max, "ns"),
+            ("Largest bitline deviation from VDD at release (<= 0.020)", "max_recovery_error_v", max, "V"),
+            ("Smallest sense differential at enable (>= 0.100)", "min_diff_v", min, "V"),
+            ("Smallest precharge-off to word-line-on gap", "min_gap_release_ns", min, "ns"),
+            ("Smallest word-line-off to precharge-on gap", "min_gap_assert_ns", min, "ns"),
+            ("Smallest slack to the next clock edge", "min_cycle_slack_ns", min, "ns"),
+            ("Highest unselected word line", "wlother_peak_v", max, "V")):
+        rows = [r for r in graded if r.get("summary", {}).get(key) is not None]
+        if rows:
+            yield label, key, unit, pick(rows, key=lambda r: r["summary"][key])
+
+
+def outcome(result):
+    if result["pass"]:
+        return "pass"
+    return "FAIL: " + ", ".join(sorted({f["check"] for f in result.get("failures", [])}))
+
+
+def render(results, source, environment, supersedes=None):
     graded = [r for r in results if r["kind"] == "graded"]
     faults = [r for r in results if r["kind"] == "early_sae"]
     problems = verdict(results)
@@ -131,35 +156,31 @@ def render(results, source, environment):
              f"**{'FAIL' if problems else 'PASS'}** on the [control bench](../README.md). "
              "Schematic netlists with assumed lumped wire loads and one column. "
              "This closes no spec row.", ""]
+    if supersedes:
+        lines += [f"Supersedes {supersedes}", ""]
     lines += [f"- {p}" for p in problems]
-    complete = [r for r in graded if "terms" in r.get("summary", {})]
-    if complete:
+    measured_limits = list(limits(graded))
+    if measured_limits:
         lines += ["", "## Limits over the graded points", "", "| Quantity | Worst | Point |",
                   "|---|---:|---|"]
-        for label, key, pick, unit in (
-                ("Shortest far-end word-line pulse (>= 2.0)", "min_wl_width_ns", min, "ns"),
-                ("Longest clock-to-data sum (<= 5.0)", "clk_to_data_ns", max, "ns"),
-                ("Smallest sense differential at enable (>= 0.100)", "min_diff_v", min, "V"),
-                ("Smallest precharge-off to word-line-on gap", "min_gap_release_ns", min, "ns"),
-                ("Smallest word-line-off to precharge-on gap", "min_gap_assert_ns", min, "ns"),
-                ("Smallest slack to the next clock edge", "min_cycle_slack_ns", min, "ns"),
-                ("Highest unselected word line", "wlother_peak_v", max, "V")):
-            rows = [r for r in complete if r["summary"].get(key) is not None]
-            if rows:
-                worst = pick(rows, key=lambda r: r["summary"][key])
-                lines.append(f"| {label} | {worst['summary'][key]:.3f} {unit} | `{worst['point']}` |")
+        for label, key, unit, worst in measured_limits:
+            lines.append(f"| {label} | {worst['summary'][key]:.3f} {unit} | `{worst['point']}` |")
     lines += ["", "## Clock-to-data estimate per corner", "",
               "Each row is the slowest read at that corner, in ns. The first four terms add to "
               "CLK-to-sense-enable. The last is the slowest sense-amplifier decision seen at the "
               "corner, including the 10 mV reserve-overdrive amplifier. Margin is 5.0 ns minus the sum.", "",
               "| Point | CLK to EN | EN to far WL | WL to 100 mV | 100 mV to SAE | SAE to DOUT | Sum | Margin "
               "| Column CLK to DOUT |", "|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
-    for r in complete:
-        s, t = r["summary"], r["summary"]["terms"]
+    for r in graded:
+        s = r.get("summary", {})
+        if "terms" not in s:
+            continue
+        t = s["terms"]
         values = [t[k] for k in ("clk_to_en_ns", "en_to_wl_ns", "wl_to_diff_ns", "diff_to_sae_ns",
                                  "sae_to_dout_ns")]
-        values += [s["clk_to_data_ns"], s["margin_ns"], s["column_clk_to_dout_ns"]]
-        lines.append(f"| `{r['point']}` | " + " | ".join(f"{x:.3f}" for x in values) + " |")
+        values += [s["clk_to_data_ns"], s["margin_ns"], s.get("column_clk_to_dout_ns")]
+        cells = [f"{x:.3f}" if x is not None else "unavailable" for x in values]
+        lines.append(f"| `{r['point']}` | " + " | ".join(cells) + " |")
     lines += ["", "## Pulse, overlap and sensing per corner", "",
               "Minima over every access at the corner. Times in ns.", "",
               "| Point | WL pulse | PRE off to WL on | WL off to PRE on | Slack to next edge "
@@ -170,7 +191,7 @@ def render(results, source, environment):
                  ("min_wl_width_ns", "min_gap_release_ns", "min_gap_assert_ns", "min_cycle_slack_ns")]
         diff = f"{s['min_diff_v'] * 1000:.0f}" if s.get("min_diff_v") is not None else "-"
         lines.append(f"| `{r['point']}` | " + " | ".join(cells) +
-                     f" | {diff} | {'pass' if r['pass'] else 'FAIL'} |")
+                     f" | {diff} | {outcome(r)} |")
     lines += ["", "## Planted fault: sense enable moved early", "",
               "The sense-amplifier gate's delay-line input is rewired to the access latch. "
               "The same grader must reject the result.", "",
@@ -180,40 +201,57 @@ def render(results, source, environment):
         checks = ", ".join(sorted({f["check"] for f in r.get("failures", [])})) or r.get("error", "none")
         lines.append(f"| `{r['point']}` | {'-' if diff is None else f'{diff * 1000:.1f}'} | {checks} |")
     lines += ["", "## Provenance", "",
-              f"- Source commit `{source['git']['commit']}`"
-              + (" (modified checkout)" if source["git"]["dirty"] else ""),
-              f"- PDK: sky130A, {source['pdk']}",
+              f"- Simulation commit `{source['git']['commit']}`"
+              + (" (modified checkout)" if source["git"]["dirty"] else "")]
+    if grader := source.get("grader_git"):
+        lines.append(f"- Grader commit `{grader['commit']}`"
+                     + (" (modified checkout)" if grader["dirty"] else ""))
+    lines += [f"- PDK: sky130A, {source['pdk']}",
               f"- ngspice {environment.get('engine_version')}; klt {environment.get('klt_version')}",
               "- Batch jobs: " + (", ".join(f"`{j}`" for j in job_ids(environment)) or "none (local run)")]
     return "\n".join(lines) + "\n"
 
 
-def write_record(work, results):
+def write_record(work, results, supersedes=None):
     missing = [r["id"] for r in results if "error" in r]
     if missing:
         print(f"Not recorded: {len(missing)} of {len(results)} decks have no usable result")
         return
+    points = {kind: sorted(r["point"] for r in results if r["kind"] == kind) for kind in ("graded", "early_sae")}
+    if points != {"graded": sorted(p.corner_id for p in grid()), "early_sae": sorted(FAULT_POINTS)}:
+        print("Not recorded: the run is not the full matrix with its planted faults")
+        return
     source = json.loads((work / "provenance.json").read_text())
+    source["grader_git"] = report.git_provenance(ROOT)
     environment = json.loads((work / "transport.json").read_text()).get("environment", {})
+    results_json = (json.dumps(results, indent=1) + "\n").encode("utf-8")
+    provenance_json = (json.dumps(source, indent=2) + "\n").encode("utf-8")
+    markdown = render(results, source, environment, supersedes)
     record_id, bundle = report.reserve_record_id(ROOT, EXPERIMENT, git=source["git"])
     # Decks, netlists and measurements for every point. Waveforms only for the
-    # binding points, to keep the bundle small; the rest regenerate from the decks.
-    binding = {f"graded_{p}" for p in ("ss_125c_1.62v", "ss_-40c_1.62v", "ff_-40c_1.95v")}
-    binding.add("early_sae_tt_25c_1.80v")
+    # limiting points and planted faults, to keep the bundle small; the rest regenerate from the decks.
+    binding = {w["id"] for *_, w in limits([r for r in results if r["kind"] == "graded"])}
+    binding.update(r["id"] for r in results if r["kind"] == "early_sae")
     with tarfile.open(bundle / "run.tar.xz", "x:xz") as tar:
         for path in sorted([*work.glob("*.spice"), *work.glob("*.json")]):
-            if path.name != "transport.json":  # names fleet infrastructure
+            if path.name not in {"transport.json", "results.json", "provenance.json"}:
                 tar.add(path, arcname=path.name)
+        # Record this grading while leaving the original run files intact.
+        for name, content in (("results.json", results_json), ("provenance.json", provenance_json)):
+            member = tarfile.TarInfo(name)
+            member.size = len(content)
+            tar.addfile(member, io.BytesIO(content))
         for path in sorted((work / "out").glob("*/*")):
             if path.name == "unit.json" or (path.name == "waves.dat" and path.parent.name in binding):
                 tar.add(path, arcname=str(path.relative_to(work)))
     records = EXPERIMENT / "records"
     records.mkdir(exist_ok=True)
     record = records / f"{record_id}.md"
+    with record.with_suffix(".json").open("xb") as dest:
+        dest.write(results_json)
     with record.open("x") as dest:
-        dest.write(render(results, source, environment)
+        dest.write(markdown
                    + f"\n[Decks, netlists, measurements and binding-corner waveforms](../corners/{record_id}/run.tar.xz)\n")
-    (records / f"{record_id}.json").write_text(json.dumps(results, indent=1) + "\n")
     report.finalize_bundle(bundle)
     print(f"Recorded {record}")
 
@@ -225,6 +263,7 @@ def main():
     parser.add_argument("--regrade", type=Path, help="grade an existing run directory")
     parser.add_argument("--backend", help="override the klt sim backend")
     parser.add_argument("--record", action="store_true", help="append an evidence record (full matrix only)")
+    parser.add_argument("--supersedes", help="with --record, the earlier record this replaces and why")
     args = parser.parse_args()
     if args.record and args.corner:
         parser.error("--record needs the full matrix")
@@ -232,7 +271,7 @@ def main():
         results = grade_run(args.regrade)
         print(json.dumps(results, indent=2))
         if args.record:
-            write_record(args.regrade, results)
+            write_record(args.regrade, results, args.supersedes)
         return 1 if verdict(results) else 0
 
     models = pdk.find_pdk(SIM)
@@ -270,7 +309,7 @@ def main():
     problems = verdict(results, require_matrix=not args.corner)
     print("\n".join(problems))
     if args.record:
-        write_record(work, results)
+        write_record(work, results, args.supersedes)
     return 1 if problems else 0
 
 

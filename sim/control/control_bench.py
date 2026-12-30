@@ -183,9 +183,9 @@ def grade(times, v, vdd):
     wl_on = [max(a, b) > 0.1 * vdd for a, b in zip(v["near0"], v["far0"])]
     for check, other in (("precharge_wordline_overlap", wl_on),
                          ("precharge_write_overlap", [x > 0.2 * vdd for x in v["wr"]])):
-        hits = [t for t, p, o in zip(ns, pre_on, other) if p and o and t > CLK_RISE_NS]
+        hits = [t for t, p, o in zip(ns, pre_on, other) if p and o]
         if hits:
-            fail(check, int((hits[0] - CLK_RISE_NS) // 10), f"from {hits[0]:.3f} ns, {len(hits)} samples")
+            fail(check, max(0, int((hits[0] - CLK_RISE_NS) // 10)), f"from {hits[0]:.3f} ns, {len(hits)} samples")
     glitch = max(v["wlother"])
     if glitch >= 0.2 * vdd:
         fail("unselected_wordline", None, f"peak {glitch:.3f} V")
@@ -213,9 +213,11 @@ def grade(times, v, vdd):
             fail("precharge_release", cycle, f"{len(release)} release edges")
         else:
             lines = [at(n, release[0]) for n in ("bl0", "blb0", "bl1", "blb1")]
-            row["recovery_error_v"] = max(vdd - x for x in lines)
+            # A band about VDD: a line lifted above it has not met it either.
+            row["recovery_error_v"] = max(abs(vdd - x) for x in lines)
             if row["recovery_error_v"] > 0.020 or max(abs(lines[0] - lines[1]), abs(lines[2] - lines[3])) > 0.010:
-                fail("bitline_recovery", cycle, f"worst line {row['recovery_error_v'] * 1000:.1f} mV low")
+                fail("bitline_recovery", cycle, f"worst line {row['recovery_error_v'] * 1000:.1f} mV from VDD, "
+                     f"pair split {max(abs(lines[0] - lines[1]), abs(lines[2] - lines[3])) * 1000:.1f} mV")
         if "far0" not in pulses or "en" not in pulses:
             continue
         up, down = pulses["far0"]
@@ -223,22 +225,30 @@ def grade(times, v, vdd):
                    wl_width_ns=down - up)
         if down - up < MIN_WIDTH_NS:
             fail("wordline_width", cycle, f"{down - up:.3f} ns")
-        start = 10 * cycle + CLK_RISE_NS
-        on = [t for t, o in zip(ns, wl_on) if o and start <= t < start + 10]
-        off_pre = [t for t, p in zip(ns, pre_on) if p and start <= t < start + 10]
-        before = [t for t in off_pre if t < on[0]]
-        after = [t for t in off_pre if t > on[-1]]
-        row["gap_release_ns"] = on[0] - (before[-1] if before else start)
-        row["gap_assert_ns"] = after[0] - on[-1] if after else None
-        end = start + 10
-        # The access is closed (word line, sense and write off, precharge back)
-        # before the next clock ramp can move the registered inputs.
-        if not after:
-            fail("cycle_time", cycle, "precharge did not return before the next clock edge")
+        end = t0 + 10
+        # Gaps between interpolated threshold crossings, taking whichever
+        # word-line end turns on first and off last.
+        wl_first = min((t for n in ("near0", "far0") for t in edges(n, 0.1, "rising", cycle)), default=None)
+        wl_last = max((t for n in ("near0", "far0") for t in edges(n, 0.1, "falling", cycle)), default=None)
+        if wl_first is None or wl_last is None:
+            missing = "rising" if wl_first is None else "falling"
+            fail("wordline_edges", cycle, f"missing 10 % {missing} crossing at both ends")
         else:
-            busy = [t for node, level in (("sae", 0.2), ("wr", 0.2)) for t, x in zip(ns, v[node])
-                    if x > level * vdd and start <= t < end]
-            row["cycle_slack_ns"] = end - max([after[0], *busy])
+            # Use the crossings in this access window even when their order
+            # yields a negative gap. Extra crossings can only reduce a gap.
+            released = edges("pre_b", 0.8, "rising", cycle)
+            asserted = edges("pre_b", 0.8, "falling", cycle)
+            row["gap_release_ns"] = wl_first - released[-1] if released else None
+            row["gap_assert_ns"] = asserted[0] - wl_last if asserted else None
+            # The access is closed (word line, sense and write off, precharge back)
+            # before the next clock ramp can move the registered inputs.
+            after = [t for t, p, o in zip(ns, pre_on, wl_on) if p and not o and wl_last < t < end]
+            if not after:
+                fail("cycle_time", cycle, "precharge did not return before the next clock edge")
+            else:
+                busy = [t for node in ("sae", "wr") for t, x in zip(ns, v[node])
+                        if x > 0.2 * vdd and t0 <= t < end]
+                row["cycle_slack_ns"] = end - max([after[0], *busy])
         if kind == "write":
             row["cell_at_wl_fall_v"] = at("cq", down)
             good = (lambda x: x > 0.9 * vdd) if data else (lambda x: x < 0.1 * vdd)
@@ -277,6 +287,8 @@ def grade(times, v, vdd):
     access = [c for c in cycles if c["kind"] != "idle"]
     reads = [c for c in access if c["kind"] == "read"]
     summary = {"wlother_peak_v": glitch}
+    recovery = [r["recovery_error_v"] for r in access if "recovery_error_v" in r]
+    summary["max_recovery_error_v"] = max(recovery) if recovery else None
 
     def over(rows, key, pick):
         values = [r[key] for r in rows if r.get(key) is not None]
