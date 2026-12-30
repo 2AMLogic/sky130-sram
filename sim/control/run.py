@@ -71,7 +71,9 @@ def prepare(work, models, points, fault_points):
     request = {
         "models": {"pdk": models.variant},
         "options": {"ngspice_init": ["set ngbehavior=hsa", "set num_threads=1", "option klu",
-                                     "option noinit"]},
+                                     "option noinit"],
+                    # Single-threaded decks, one per physical core of a 16-vCPU worker.
+                    "max_workers": 8},
         # One job, so one capacity slot. Its units run concurrently, which the
         # stated whole-job bound reflects rather than the serial sum.
         "batch": {"job_timeout_s": 3000, "capacity_wait_s": 600},
