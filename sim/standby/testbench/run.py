@@ -35,11 +35,11 @@ sys.path.insert(0, str(SIM))
 sys.path.insert(0, str(HERE))
 
 import bench  # noqa: E402
+from bench import TYPICAL_ID  # noqa: E402
 from harness import corners, pdk, runner, toolchain  # noqa: E402
 
 NGSPICE_INIT = ["set ngbehavior=hsa", "set ng_nomodcheck"]
 UNIT_TIMEOUT_S = 600
-TYPICAL_ID = "tt_25c_1.80v"
 CHECKS = {f"{TYPICAL_ID}_gmin_low": bench.GMIN_CHECK,
           f"{TYPICAL_ID}_gmin_default": bench.GMIN_DEFAULT}
 DECODER_CHECK_ID = f"{TYPICAL_ID}_decoder_whole"
@@ -145,15 +145,45 @@ def submit(units, pdk_info, build: Path, out: Path, backend: str) -> dict:
     return json.loads(report_path.read_text())
 
 
-def worker_stamps(report: dict) -> set[str]:
-    """The PDK each batch worker says it holds. The fleet's stamp is scoped to
-    the image, which --require-pdk-match refuses to compare."""
+def worker_blocks(report: dict) -> list[dict]:
     remote = report.get("environment", {}).get("remote", {})
-    blocks = remote.get("shards") or remote.get("fleet") or [remote]
-    # a split run states it per shard, a single job in its worker environment
+    return remote.get("shards") or remote.get("fleet") or [remote]
+
+
+def worker_stamps(report: dict) -> set[str]:
+    """PDK stamps are image-scoped on the fleet. Split jobs copy the stamp
+    onto the shard, single jobs report it in the worker environment."""
     return {(b.get("worker_pdk")
              or (b.get("worker_environment") or {}).get("pdk")
-             or {}).get("stamp_text") for b in blocks}
+             or {}).get("stamp_text") for b in worker_blocks(report)}
+
+
+def worker_ngspice_problem(report: dict, minimum: int | None) -> str | None:
+    """Check every deck. The top-level engine_version can describe just the
+    first unit in a merged report, and the client can run a different build."""
+    env = report.get("environment", {})
+    if report.get("backend") != "batch" or env.get("engine_host") != "worker":
+        return "missing batch worker provenance for ngspice"
+
+    versions = [(unit["id"], f"ngspice-{unit.get('engine_version', '')}")
+                for unit in report["units"]]
+    if env.get("engine_version") is not None:
+        versions.append(("batch report", f"ngspice-{env['engine_version']}"))
+    for block in worker_blocks(report):
+        job = block.get("remote") or block
+        worker = job.get("worker_environment") or {}
+        simulator = worker.get("simulator") or {}
+        if banner := simulator.get("version_banner"):
+            versions.append((job.get("job_id", "batch worker"), banner))
+
+    for source, version in versions:
+        major = toolchain.parse_ngspice_major(str(version))
+        if major is None:
+            return f"{source}: worker ngspice version is missing or unrecognizable"
+        if minimum is not None and major < minimum:
+            return (f"{source}: worker ngspice {major} is below the minimum "
+                    f"{minimum} in sim/toolchain.json")
+    return None
 
 
 def unit_status(unit: dict) -> str:
@@ -352,8 +382,9 @@ def main(argv=None) -> int:
     args = ap.parse_args(argv)
 
     pdk_info = pdk.find_pdk(SIM)
+    pins = toolchain.load_pins(SIM)
     drifts = toolchain.check(pdk_info.version, runner.ngspice_version(),
-                             platform.python_version(), toolchain.load_pins(SIM))
+                             platform.python_version(), pins)
     if drifts:
         print(toolchain.format_drifts(drifts), file=sys.stderr)
         return 3
@@ -403,6 +434,10 @@ def main(argv=None) -> int:
             print(f"worker PDK {stamps} is not {pdk_info.version}",
                   file=sys.stderr)
             return 3
+        problem = worker_ngspice_problem(report, pins.get("ngspice_min_major"))
+        if problem:
+            print(problem, file=sys.stderr)
+            return 3
     results = {r["id"]: r for r in report.get("units", [])}
     graded = grade(units, logs, results)
     show(graded)
@@ -414,8 +449,7 @@ def main(argv=None) -> int:
               file=sys.stderr)
     elif args.record:
         import record
-        record.write(graded, report, units, logs, build, pdk_info,
-                     worker_stamps(report))
+        record.write(graded, report, units, logs, build, pdk_info, stamps)
     return 1 if graded["summary"]["failures"] else 0
 
 

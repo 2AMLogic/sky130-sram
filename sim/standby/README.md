@@ -111,7 +111,12 @@ are DR-0001's unratified candidates, on standard 1.8 V devices.
 
 Needs klt, xschem, ngspice 47, the PDK revision pinned in
 [`../toolchain.json`](../toolchain.json) and, for the grid, batch-fleet submit
-access. From the repository root:
+access. The submit host needs the AWS CLI, its configured `batch-runner-submit`
+profile and the fleet provisioner (`KLT_BATCH_PROVISION_SCRIPT`). The runner
+checks each deck's reported ngspice version against the committed minimum
+before grading either a new batch run or a collected one.
+
+From the repository root:
 
 ```sh
 python3 sim/standby/testbench/run.py --record                                   # 45 points on the fleet

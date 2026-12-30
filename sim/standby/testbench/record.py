@@ -55,11 +55,12 @@ def write(graded: dict, rep: dict, units, logs, build: Path, pdk_info,
     sources = [*bench.NETLISTS.values(),
                HERE / "bench.py", HERE / "run.py", HERE / "record.py"]
     inputs = {str(p.relative_to(ROOT)): sha(p) for p in sources}
+    engine_versions = sorted({str(u["engine_version"]) for u in rep["units"]})
     data = {
         "record_id": record_id, "git": git, "inputs_sha256": inputs,
         "level": "schematic, scaled from unit measurements",
         "pdk": {"variant": pdk_info.variant, "version": pdk_info.version},
-        "ngspice": env.get("engine_version"),
+        "ngspice": ", ".join(engine_versions),
         "klt_client": remote.get("client_klt_version") or sorted(
             {j["client_klt_version"] for j in jobs
              if j.get("client_klt_version")}) or None,
@@ -91,14 +92,15 @@ def write(graded: dict, rep: dict, units, logs, build: Path, pdk_info,
 
 def markdown(data: dict) -> str:
     s, points = data["summary"], data["points"]
-    typ = points["tt_25c_1.80v"]
-    low = points["tt_25c_1.80v_gmin_low"]
-    default = points["tt_25c_1.80v_gmin_default"]
+    typ = points[bench.TYPICAL_ID]
+    low = points[f"{bench.TYPICAL_ID}_gmin_low"]
+    default = points[f"{bench.TYPICAL_ID}_gmin_default"]
     check = s["decoder_check"]
     relaxed = s["relaxed_points"]
     diff = s["relaxed_max_difference"]
-    hot = [pid for pid, p in points.items() if pid.count("_") == 2
-           and p.get("total_a", 0) > s["limit_a"]]
+    grid = {pid: p for pid, p in points.items() if pid.count("_") == 2}
+    hot = sum(1 for pid, p in grid.items()
+              if pid != bench.TYPICAL_ID and p.get("total_a", 0) > s["limit_a"])
     lines = [
         f"# standby leakage {data['record_id']}", "",
         "**Schematic-level, scaled from unit measurements. Not a full-array "
@@ -113,7 +115,7 @@ def markdown(data: dict) -> str:
         f"- 5 uA row: **{s['verdict']}**. Stretch: {s['stretch_verdict']}.",
         "- Every block in its highest measured state at once: "
         f"{ua(s['typical_worst_state_a'])} uA.",
-        f"- {len(hot)} of the other points are above 5 uA (no bound applies "
+        f"- {hot} of the other points are above 5 uA (no bound applies "
         "there).",
         "- Missing from the total:",
         *[f"  - {item}" for item in s["missing_blocks"]], "",
@@ -157,8 +159,7 @@ def markdown(data: dict) -> str:
         *[f"| {pid} | {ua(p['total_a'])} | {ua(p['worst_state_a'])} | "
           f"{p.get('solver', 'tight')} |"
           if "total_a" in p else f"| {pid} | void | void | |"
-          for pid, p in points.items()
-          if pid.count("_") == 2], "",
+          for pid, p in grid.items()], "",
         "## Provenance", "",
         f"- Commit: `{data['git']['commit']}`",
         f"- PDK: {data['pdk']['variant']}, {data['pdk']['version']}",

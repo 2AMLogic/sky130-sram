@@ -35,7 +35,7 @@ NETLISTS = {
 
 LIMIT_A = 5e-6
 STRETCH_A = 2e-6
-TYPICAL = ("tt", 25.0, 1.8)
+TYPICAL_ID = "tt_25c_1.80v"
 GMIN_GRID = 1e-15
 GMIN_CHECK = 1e-16
 GMIN_DEFAULT = 1e-12          # ngspice's default, reported for information
