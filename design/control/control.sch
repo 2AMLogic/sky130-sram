@@ -52,7 +52,7 @@ C {devices/lab_pin.sym} 980 0 0 0 {name=l21 lab=ckd1}
 C {devices/lab_pin.sym} 1020 -30 0 0 {name=l22 lab=ckd2}
 C {devices/lab_pin.sym} 1020 30 0 0 {name=l23 lab=VSS}
 C {devices/lab_pin.sym} 1020 0 0 0 {name=l24 lab=VSS}
-C {sky130_fd_pr/pfet_01v8.sym} 1200 0 0 0 {name=MPLD3 L=0.15 W=0.84 nf=1 mult=1
+C {sky130_fd_pr/pfet_01v8.sym} 1200 0 0 0 {name=MPLD3 L=0.30 W=0.84 nf=1 mult=1
 model=pfet_01v8 spiceprefix=X}
 C {devices/lab_pin.sym} 1180 0 0 0 {name=l25 lab=ckd2}
 C {devices/lab_pin.sym} 1220 -30 0 0 {name=l26 lab=VDD}

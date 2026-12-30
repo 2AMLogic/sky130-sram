@@ -29,22 +29,22 @@ sizing control, leaves a range during the transient.
 | 1.80 V | 60 of 60 | 60 of 60 | 2.065 V | −0.265 V |
 | 1.95 V | 60 of 60 | 60 of 60 | 2.236 V | −0.286 V |
 
-- The fixture counts come from the retained initial operating points. The
+- The fixture counts use the signed terminal-voltage extrema in the case table. The
   deselected BL pass NMOS starts with its gate near 0 V and its two channel
   terminals at VDD in each fixture. At tt, 25 °C, 1.80 V, SEL=0 and DIN=0, the
   read fixture's `XMnBL1` starts at VGS = −1.80 V. The regression checks this
-  point and the same violation across all six fixtures and 180 cases.
-  [Nominal log](corners/20261229-053612-2f527df/tt_25c_1.80v.log) ·
+  mechanism in the earlier circuit across all six fixtures and 180 cases.
+  [Nominal log](corners/20261230-082202-5cd8b24/tt_25c_1.80v.log) ·
   [Regression](../test_bitline_results.py)
 - The enabled write forward-biases a PMOS body beyond −0.1 V at every point.
-  A replay of sf, −40 °C, 1.62 V, SEL=1 located it on the write driver's
+  A replay of the [earlier precharger](records/20261229-053612-2f527df.md)
+  at sf, −40 °C, 1.62 V, SEL=1 located it on the write driver's
   series PMOS (`XMpLOW11` for DIN=0, `XMpLOW01` for DIN=1) during the
   1.5125 ns recovery.
 
 The largest |VDS| is 2.236 V (`w`, sf, −40 °C, 1.95 V, SEL=1, DIN=1) and the
-largest |VGS| is 2.171 V (`k`, ss, −40 °C, 1.95 V, SEL=0, DIN=0). The
-retained sweep recorded these magnitude peaks and signed body extrema.
-Fresh runs also record signed VGS extrema over the transient.
+largest |VGS| is 2.157 V (`k`, ss, −40 °C, 1.95 V, SEL=0, DIN=0). The
+record includes these peaks and the signed body and gate extrema for every fixture.
 
 ## Recorded measurements
 
@@ -52,30 +52,30 @@ All 180 selection and data combinations met the bench polarity and isolation
 limits. All 180 emulated-read and 180 write recoveries settled within 4 ns.
 The record identifies the schematic, netlist and bench inputs and the pinned
 toolchain. It supersedes
-[the earlier record](records/20261229-034510-cb4ad94.md), which did not measure
-body bias and whose shared measurements it reproduces exactly. [Characterization record](records/20261229-053612-2f527df.md) ·
-[180-row case table (CSV)](records/20261229-053612-2f527df.csv) ·
-[Raw ngspice decks and logs](corners/20261229-053612-2f527df/)
+[the 2 µm pull-up and 1 µm equalizer record](records/20261229-053612-2f527df.md)
+following the [precharge release measurements](../control/README.md). [Characterization record](records/20261230-082202-5cd8b24.md) ·
+[180-row case table (CSV)](records/20261230-082202-5cd8b24.csv) ·
+[Raw ngspice decks and logs](corners/20261230-082202-5cd8b24/)
 
 These are maxima over the whole grid. All come from flagged cases, so all are
 model extrapolation.
 
 | Quantity | Maximum | Process, temperature, VDD | SEL, DIN |
 |---|---:|---|---|
-| Capacitive-load `V_DRV` | 2.092 mV | fs, 125 °C, 1.95 V | 0, 1 |
-| Recovery after write | 1.5125 ns | sf, −40 °C, 1.62 V | 1, either |
-| Recovery after emulated read | 0.4375 ns | sf, −40 °C, 1.62 V | either, either |
-| Unselected line deviation, enabled write | 1.273 mV | sf, 125 °C, 1.95 V | 0, 1 |
-| Any line deviation, masked write | 0.00963 mV | ss, 125 °C, 1.80 V | 0, 1 |
+| Capacitive-load `V_DRV` | 1.124 mV | fs, 125 °C, 1.95 V | 0, 1 |
+| Recovery after write | 2.7425 ns | sf, −40 °C, 1.62 V | 1, either |
+| Recovery after emulated read | 0.8175 ns | sf, −40 °C, 1.62 V | either, either |
+| Unselected line deviation, enabled write | 1.232 mV | sf, 125 °C, 1.95 V | 0, 1 |
+| Any line deviation, masked write | 0.00969 mV | ss, 125 °C, 1.80 V | 0, 1 |
 | Masked pull-down gate voltage | 2.284 mV | ss, 125 °C, 1.62 V | 1, 1 |
 
-At ss, 125 °C and 1.62 V, writing zero to column 0 reached 0.02272 mV
-with eight parallel output devices and 210.77 mV with one. The increase
-of 210.75 mV exceeds the 1 mV resolution.
+At ss, 125 °C and 1.62 V, writing zero to column 0 reached 0.01445 mV
+with eight parallel output devices and 198.38 mV with one. The increase
+of 198.36 mV exceeds the 1 mV resolution.
 
 After the slowest write recovery, the next read has an estimated
-**7.6875 ns** available (10 − 0.4 − 1.5125 − 0.4 ns). After the slowest
-read recovery it has **8.7625 ns**. Both estimates use the lumped loads
+**6.4575 ns** available (10 − 0.4 − 2.7425 − 0.4 ns). After the slowest
+read recovery it has **8.3825 ns**. Both estimates use the lumped loads
 and the edge references below. The write fixture leaves the PMOS body range
 during recovery, and the read fixture already exceeds the signed NMOS gate
 range at its initial operating point. Both budgets use model extrapolation.
@@ -89,7 +89,7 @@ with ngspice `.options scale=1u`.
 
 | Subcircuit | Function and candidate sizing |
 |---|---|
-| [precharge](../../design/bitline/precharge.sch) | One instance per array pair. Low `PRE_B` turns on two 2 µm PMOS pull-ups and a 1 µm PMOS equalizer between BL and BLB. |
+| [precharge](../../design/bitline/precharge.sch) | One instance per array pair. Low `PRE_B` turns on two 1 µm PMOS pull-ups and a 0.42 µm PMOS equalizer between BL and BLB. |
 | [column_mux](../../design/bitline/column_mux.sch) | `SEL = ADDR[7]` selects pair 0 or 1. A local inverter supplies its complement. Four transmission gates (2 µm NMOS and 3 µm PMOS, both L=0.30 µm to limit off-state leakage) connect only the selected BL to IO and its BLB to IOB. |
 | [write_driver](../../design/bitline/write_driver.sch) | One open-drain driver per bit. A CMOS NAND generates `INHIBIT = !(WR & MASK)`. Two NORs decode the data with that inhibit. DIN=0 discharges IO, DIN=1 discharges IOB. The opposite line holds its precharge. Each pull-down uses eight parallel W=0.42 µm devices. |
 
@@ -189,7 +189,7 @@ To check the fresh sweep, substitute the record id it printed. The commands
 below use the committed record.
 
 ```sh
-record_id=20261229-053612-2f527df
+record_id=20261230-082202-5cd8b24
 python3 sim/bitline/results.py "sim/bitline/records/${record_id}.md"
 python3 sim/bitline/results.py "sim/bitline/records/${record_id}.md" --csv
 (cd sim && python3 -m harness.cli replay "bitline/corners/${record_id}/ss_125c_1.62v.spice")

@@ -91,6 +91,16 @@ class GraderTest(unittest.TestCase):
         for offset in (0.025, -0.025):
             self.assertIn("bitline_recovery", checks(bitline_offset=offset))
 
+    def test_pair_split_is_measured_on_both_pairs_even_inside_the_supply_band(self):
+        for high in ("blb0", "bl1"):
+            with self.subTest(high=high):
+                times, waves = ideal_waves()
+                waves[high] = [VDD + 0.015] * len(times)
+                result = bench.grade(times, waves, VDD)
+                self.assertEqual({f["check"] for f in result["failures"]}, {"bitline_recovery"})
+                self.assertAlmostEqual(result["summary"]["max_pair_split_v"], 0.015)
+                self.assertAlmostEqual(result["cycles"][1]["bitlines_at_release_v"][high], VDD + 0.015)
+
     def test_gaps_are_interpolated_at_the_earlier_and_later_wordline_end(self):
         # 100 ps ramps on a 10 ps grid; the near end leads by 4 ps and lags by 6 ps.
         summary = bench.grade(*ideal_waves(near_skew=0.004), VDD)["summary"]
@@ -173,7 +183,7 @@ class RecordTest(unittest.TestCase):
         for results in ([bad], [good, bad]):
             with self.subTest(points=len(results)):
                 markdown = run.render(results, SIMULATION_SOURCE, {})
-                self.assertIn("| Largest bitline deviation from VDD at release (<= 0.020) | 0.035 V | `bad` |",
+                self.assertIn("| Largest bitline deviation from VDD at release (<= 20) | 35.000 mV | `bad` |",
                               markdown)
 
     def test_stuck_column_output_renders_measured_reserve_timing_and_fail(self):
@@ -236,7 +246,7 @@ class RecordTest(unittest.TestCase):
             self.assertIn(f"Simulation commit `{SIMULATION_SOURCE['git']['commit']}`", markdown)
             self.assertIn(f"Grader commit `{grader['commit']}` (modified checkout)", markdown)
             self.assertIn(f"| -0.003 ns | `{gap_limit['point']}` |", markdown)
-            self.assertIn(f"| 0.035 V | `{recovery_limit['point']}` |", markdown)
+            self.assertIn(f"| 35.000 mV | `{recovery_limit['point']}` |", markdown)
             for name, content in original.items():
                 self.assertEqual((work / name).read_bytes(), content)
 

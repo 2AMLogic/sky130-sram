@@ -20,7 +20,8 @@ its derived netlist. Characterization:
 ## Operation
 
 1. A delayed copy of `CLKI` makes a short pulse, after the registers and the
-   address predecode have had time to settle. If `CSB_Q` is low the pulse sets
+   address predecode have had time to settle and the prechargers have
+   absorbed the column-select transition. If `CSB_Q` is low the pulse sets
    an access latch. A deselected cycle produces no enable.
 2. The latch drives `EN` and releases `PRE_B`.
 3. A delay line of 8 stages is gated by the latch. Its second stage enables the
@@ -37,9 +38,12 @@ still finish inside one cycle; the bench grades that at 10 ns.
 
 ## Sizing
 
-Logic and buffers use L = 0.15 µm. The launch delay, the delay line and the
-trailing copies use L = 0.5 µm (NMOS 0.42 µm, PMOS 0.84 µm; delay-line NAND
-0.42/0.42 µm), except two L = 0.15 µm inverters in the launch delay. Final
+Logic and buffers use L = 0.15 µm. The launch delay, delay line and trailing
+copies use L = 0.5 µm with widths of 0.42 µm for NMOS and 0.84 µm for PMOS.
+The delay-line NAND uses 0.42 µm for both. Launch stages LD2 and LD3 use
+L = 0.15 µm except for the LD3 pull-up (`MPLD3`, L = 0.30 µm).
+Its slower rising edge lets the bitlines settle after `SEL` switches and
+before the latch releases precharge. Final
 buffers are 40 times a 0.65/1.0 µm inverter for `PRE_B` and `SAE`, 20 times
 for `WR` and 64 times for `SEL`, for the 64 bitline pairs or 32 data bits
 they drive.
@@ -65,11 +69,11 @@ The costs of the choice:
 
 - The delay line does not track bitline capacitance, cell current or cell
   mismatch. The margin between the differential and `SAE` has to cover them.
-- Its delay spreads widely with corner. In the
-  [45-point run with withdrawn grades](../../sim/control/records/20261230-023632-9bcd3ec.md) the
-  far-end pulse runs from 2.16 ns (`ff`, -40 °C, 1.95 V) to 5.9 ns (`ss`,
-  125 °C, 1.62 V). That fits a 10 ns clock with 0.24 ns to spare and does
-  **not** fit the 5.56 ns stretch period.
+- Delay varies with corner. At a 10 ns clock the far-end pulse ranges from
+  2.16 ns (`ff_-40c_1.95v`) to 5.99 ns (`ss_125c_1.62v`). The smallest
+  measured slack to the next clock ramp is 0.10 ns. The longest pulse
+  alone exceeds the 5.56 ns stretch period.
+  [45-point pre-layout characterization](../../sim/control/records/20261230-085957-7f4bde0.md)
 
 Revisit it if extracted bitlines, or mismatch analysis of the cell, show that
 the sense margin at the delay-line tap is not enough.

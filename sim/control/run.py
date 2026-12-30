@@ -131,7 +131,8 @@ def limits(graded):
     for label, key, pick, unit in (
             ("Shortest far-end word-line pulse (>= 2.0)", "min_wl_width_ns", min, "ns"),
             ("Longest clock-to-data sum (<= 5.0)", "clk_to_data_ns", max, "ns"),
-            ("Largest bitline deviation from VDD at release (<= 0.020)", "max_recovery_error_v", max, "V"),
+            ("Largest bitline deviation from VDD at release (<= 20)", "max_recovery_error_v", max, "mV"),
+            ("Largest bitline pair split at release (<= 10)", "max_pair_split_v", max, "mV"),
             ("Smallest sense differential at enable (>= 0.100)", "min_diff_v", min, "V"),
             ("Smallest precharge-off to word-line-on gap", "min_gap_release_ns", min, "ns"),
             ("Smallest word-line-off to precharge-on gap", "min_gap_assert_ns", min, "ns"),
@@ -164,7 +165,8 @@ def render(results, source, environment, supersedes=None):
         lines += ["", "## Limits over the graded points", "", "| Quantity | Worst | Point |",
                   "|---|---:|---|"]
         for label, key, unit, worst in measured_limits:
-            lines.append(f"| {label} | {worst['summary'][key]:.3f} {unit} | `{worst['point']}` |")
+            value = worst["summary"][key] * (1000 if unit == "mV" else 1)
+            lines.append(f"| {label} | {value:.3f} {unit} | `{worst['point']}` |")
     lines += ["", "## Clock-to-data estimate per corner", "",
               "Each row is the slowest read at that corner, in ns. The first four terms add to "
               "CLK-to-sense-enable. The last is the slowest sense-amplifier decision seen at the "
@@ -296,8 +298,6 @@ def main():
     cmd = ["klt", "sim", "request.json", "-o", "out", "--report-out", "transport.json"]
     if args.backend:
         cmd += ["--backend", args.backend]
-    if args.backend != "local":
-        cmd += ["--wait-for-capacity", "600"]
     subprocess.run(cmd, cwd=work, env={**os.environ, "PDK_ROOT": str(models.path.parent)})
     results = grade_run(work)
     (work / "results.json").write_text(json.dumps(results, indent=2) + "\n")
