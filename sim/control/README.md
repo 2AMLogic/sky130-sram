@@ -4,12 +4,17 @@ Grades the [control block](../../design/control/README.md) at the 45 PVT
 points of [`../pdk.json`](../pdk.json). It closes no spec row: there is no
 extraction, and only one column is complete.
 
-**Record:** [`20261230-023632-9bcd3ec`](records/20261230-023632-9bcd3ec.md). All 45 points pass and the planted
-fault is caught at its three points. The smallest margins are 0.040 ns between
-precharge off and word line on (`ff`, 25 °C, 1.95 V), 0.24 ns to the next clock
-edge (`ss`, 125 °C, 1.62 V) and a 2.164 ns word-line pulse (`ff`, −40 °C,
-1.95 V). The record names klt of the fleet runner; the submitting client was
-klt 0.10.16.dev569+ge2573700e937.
+**No passing record.** [`20261230-023632-9bcd3ec`](records/20261230-023632-9bcd3ec.md)
+reports PASS, but its grader was wrong in two ways, since corrected:
+
+- It passed bitlines lifted above VDD at precharge release. All six regular
+  corners whose waveforms it retains fail bitline recovery under the two-sided
+  20 mV band (up to 28.6 mV at `sf`, −40 °C, 1.95 V).
+- It took precharge-to-word-line gaps from samples, which overstated them.
+  Interpolated, the gap at `sf`, −40 °C, 1.95 V is 18.9 ps, not the 40 ps
+  minimum it reports.
+
+A superseding 45-point record has not been run. Until then the campaign is open.
 
 ## Circuit
 
@@ -37,8 +42,9 @@ cell value is an initial condition.
 |---|---|
 | Word-line pulse | ≥ 2.0 ns at 50 % at the far end, every read and write |
 | Precharge and word line | never `PRE_B` < 80 % VDD while word line 0 > 10 % VDD, over every sample |
+| Precharge gaps (reported) | between interpolated 80 % `PRE_B` and 10 % word-line crossings, at whichever end is first on and last off |
 | Precharge and write | never `PRE_B` < 80 % VDD while `WR` > 20 % VDD |
-| Bitline recovery | at release, all four lines within 20 mV of VDD and each pair within 10 mV |
+| Bitline recovery | at release, all four lines within 20 mV of VDD, above or below, and each pair within 10 mV |
 | Sense enable | signed differential at the amplifier ≥ 100 mV at 50 % `SAE` |
 | Enables | `EN`, `SAE` and `WR` pulse once in the cycles that need them and never otherwise |
 | Data | cell holds the written value; both amplifiers return the expected value |
