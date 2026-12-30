@@ -3,9 +3,13 @@
 import contextlib
 import importlib.util
 import io
+import json
 from pathlib import Path
 import sys
+import tarfile
+import tempfile
 import unittest
+from unittest import mock
 
 SIM = Path(__file__).resolve().parent
 sys.path.insert(0, str(SIM))
@@ -19,6 +23,8 @@ run = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(run)
 
 VDD = 1.8
+SIMULATION_SOURCE = {"git": {"commit": "1" * 40, "short": "1111111", "dirty": False},
+                     "pdk": "fixture PDK"}
 
 
 def ideal_waves(sae_delay=1.5, width=3.0, precharge_lag=0.5, deselected_access=False,
@@ -91,6 +97,26 @@ class GraderTest(unittest.TestCase):
         self.assertAlmostEqual(summary["min_gap_release_ns"], 0.326, places=4)
         self.assertAlmostEqual(summary["min_gap_assert_ns"], 0.424, places=4)
 
+    def test_reversed_gap_crossings_between_samples_are_reported(self):
+        times, waves = ideal_waves()
+        # In the first read, PRE_B crosses 80 % at 12.457 and 15.544 ns.
+        for i, t in enumerate(times):
+            ns = t / bench.NS
+            if 11 <= ns < 21:
+                waves["pre_b"][i] = VDD * max(0, min(1, (ns - 12.377) / 0.1, (15.624 - ns) / 0.1))
+        # The near word line crosses 10 % at 12.454 and 15.547 ns, in the
+        # same sample intervals. No sampled values violate non-overlap.
+        for i, fraction in ((1245, 0.06), (1246, 0.16), (1554, 0.17), (1555, 0.07)):
+            waves["near0"][i] = VDD * fraction
+
+        result = bench.grade(times, waves, VDD)
+        self.assertTrue(result["pass"], result["failures"])
+        for direction in ("release", "assert"):
+            key = f"gap_{direction}_ns"
+            with self.subTest(direction=direction):
+                self.assertAlmostEqual(result["cycles"][1][key], -0.003)
+                self.assertAlmostEqual(result["summary"][f"min_{key}"], -0.003)
+
     def test_missing_wordline_crossing_is_a_graded_failure(self):
         # Keep the 50 % pulse in cycle 1 but hold both ends above 10 %
         # across one boundary of the 11–21 ns grading window.
@@ -133,6 +159,86 @@ class PlantedFaultTest(unittest.TestCase):
     def test_undetected_fault_fails_the_campaign(self):
         results = [{"id": "early_sae_x", "kind": "early_sae", "point": "x", "pass": True, "failures": []}]
         self.assertTrue(run.verdict(results, require_matrix=False))
+
+
+class RecordTest(unittest.TestCase):
+    def test_partial_timings_do_not_exclude_a_corner_from_limits(self):
+        good = {"id": "good", "point": "good", "kind": "graded",
+                **bench.grade(*ideal_waves(bitline_offset=0.010), VDD)}
+        times, waves = ideal_waves(bitline_offset=0.035)
+        waves["sae"] = [0.0] * len(times)
+        bad = {"id": "bad", "point": "bad", "kind": "graded", **bench.grade(times, waves, VDD)}
+        self.assertNotIn("terms", bad["summary"])
+
+        for results in ([bad], [good, bad]):
+            with self.subTest(points=len(results)):
+                markdown = run.render(results, SIMULATION_SOURCE, {})
+                self.assertIn("| Largest bitline deviation from VDD at release (<= 0.020) | 0.035 V | `bad` |",
+                              markdown)
+
+    def test_stuck_column_output_renders_measured_reserve_timing_and_fail(self):
+        times, waves = ideal_waves()
+        waves["dout"] = [0.0] * len(times)
+        result = {"id": "stuck", "point": "stuck", "kind": "graded", **bench.grade(times, waves, VDD)}
+
+        markdown = run.render([result], SIMULATION_SOURCE, {})
+        self.assertRegex(markdown, r"\| `stuck` \| (?:\d+\.\d{3} \| ){7}unavailable \|")
+        self.assertIn("FAIL: dout_transition, read_data", markdown)
+
+    def test_regrade_record_uses_fresh_results_and_preserves_simulation_inputs(self):
+        results = [
+            {"id": f"graded_{p.corner_id}", "point": p.corner_id, "kind": "graded",
+             "pass": True, "summary": {"max_recovery_error_v": 0.010, "min_gap_release_ns": 0.330}}
+            for p in run.grid()
+        ]
+        gap_limit, recovery_limit = results[1:3]
+        gap_limit["summary"]["min_gap_release_ns"] = -0.003
+        recovery_limit["pass"] = False
+        recovery_limit["summary"]["max_recovery_error_v"] = 0.035
+        recovery_limit["failures"] = [{"check": "bitline_recovery"}]
+        results.extend({"id": f"early_sae_{point}", "point": point, "kind": "early_sae",
+                        "pass": False, "failures": [{"check": "sense_differential"}]}
+                       for point in run.FAULT_POINTS)
+        grader = {"commit": "2" * 40, "short": "2222222", "dirty": True}
+
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp) / "original"
+            experiment = Path(tmp) / "experiment"
+            work.mkdir()
+            original = {"results.json": b'[{"pass": true}]\n',
+                        "provenance.json": json.dumps(SIMULATION_SOURCE).encode(),
+                        "transport.json": b'{"environment": {"engine_version": "47"}}\n'}
+            for name, content in original.items():
+                (work / name).write_bytes(content)
+            wave_paths = [f"out/{r['id']}/waves.dat" for r in (gap_limit, recovery_limit)]
+            for path in wave_paths:
+                (work / path).parent.mkdir(parents=True)
+                (work / path).write_bytes(b"limiting waveform fixture\n")
+            args = ["run.py", "--regrade", str(work), "--record", "--supersedes", "the old record."]
+            with (mock.patch.object(sys, "argv", args), mock.patch.object(run, "EXPERIMENT", experiment),
+                  mock.patch.object(run, "grade_run", return_value=results) as grade_run,
+                  mock.patch.object(run.report, "git_provenance", return_value=grader),
+                  contextlib.redirect_stdout(io.StringIO())):
+                self.assertEqual(run.main(), 1)  # The full matrix was recorded with a failing corner.
+            grade_run.assert_called_once_with(work)
+
+            record, = (experiment / "records").glob("*.md")
+            record_json = record.with_suffix(".json").read_bytes()
+            self.assertEqual(json.loads(record_json), results)
+            with tarfile.open(experiment / "corners" / record.stem / "run.tar.xz") as archive:
+                self.assertEqual(archive.extractfile("results.json").read(), record_json)
+                self.assertEqual(json.load(archive.extractfile("provenance.json")),
+                                 {**SIMULATION_SOURCE, "grader_git": grader})
+                for path in wave_paths:
+                    self.assertEqual(archive.extractfile(path).read(), (work / path).read_bytes())
+            markdown = record.read_text()
+            self.assertIn("Supersedes the old record.", markdown)
+            self.assertIn(f"Simulation commit `{SIMULATION_SOURCE['git']['commit']}`", markdown)
+            self.assertIn(f"Grader commit `{grader['commit']}` (modified checkout)", markdown)
+            self.assertIn(f"| -0.003 ns | `{gap_limit['point']}` |", markdown)
+            self.assertIn(f"| 0.035 V | `{recovery_limit['point']}` |", markdown)
+            for name, content in original.items():
+                self.assertEqual((work / name).read_bytes(), content)
 
     def test_partial_matrix_is_not_recorded(self):
         results = [{"id": "graded_x", "kind": "graded", "point": "x", "pass": True, "failures": []}]

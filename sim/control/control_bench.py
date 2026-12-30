@@ -234,8 +234,10 @@ def grade(times, v, vdd):
             missing = "rising" if wl_first is None else "falling"
             fail("wordline_edges", cycle, f"missing 10 % {missing} crossing at both ends")
         else:
-            released = [t for t in edges("pre_b", 0.8, "rising", cycle) if t <= wl_first]
-            asserted = [t for t in edges("pre_b", 0.8, "falling", cycle) if t >= wl_last]
+            # Use the crossings in this access window even when their order
+            # yields a negative gap. Extra crossings can only reduce a gap.
+            released = edges("pre_b", 0.8, "rising", cycle)
+            asserted = edges("pre_b", 0.8, "falling", cycle)
             row["gap_release_ns"] = wl_first - released[-1] if released else None
             row["gap_assert_ns"] = asserted[0] - wl_last if asserted else None
             # The access is closed (word line, sense and write off, precharge back)

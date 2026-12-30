@@ -1,6 +1,7 @@
 """Simulate the self-timed control block over the PVT matrix through klt sim."""
 
 import argparse
+import io
 import json
 import os
 from pathlib import Path
@@ -158,11 +159,11 @@ def render(results, source, environment, supersedes=None):
     if supersedes:
         lines += [f"Supersedes {supersedes}", ""]
     lines += [f"- {p}" for p in problems]
-    complete = [r for r in graded if "terms" in r.get("summary", {})]
-    if complete:
+    measured_limits = list(limits(graded))
+    if measured_limits:
         lines += ["", "## Limits over the graded points", "", "| Quantity | Worst | Point |",
                   "|---|---:|---|"]
-        for label, key, unit, worst in limits(complete):
+        for label, key, unit, worst in measured_limits:
             lines.append(f"| {label} | {worst['summary'][key]:.3f} {unit} | `{worst['point']}` |")
     lines += ["", "## Clock-to-data estimate per corner", "",
               "Each row is the slowest read at that corner, in ns. The first four terms add to "
@@ -170,12 +171,16 @@ def render(results, source, environment, supersedes=None):
               "corner, including the 10 mV reserve-overdrive amplifier. Margin is 5.0 ns minus the sum.", "",
               "| Point | CLK to EN | EN to far WL | WL to 100 mV | 100 mV to SAE | SAE to DOUT | Sum | Margin "
               "| Column CLK to DOUT |", "|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
-    for r in complete:
-        s, t = r["summary"], r["summary"]["terms"]
+    for r in graded:
+        s = r.get("summary", {})
+        if "terms" not in s:
+            continue
+        t = s["terms"]
         values = [t[k] for k in ("clk_to_en_ns", "en_to_wl_ns", "wl_to_diff_ns", "diff_to_sae_ns",
                                  "sae_to_dout_ns")]
-        values += [s["clk_to_data_ns"], s["margin_ns"], s["column_clk_to_dout_ns"]]
-        lines.append(f"| `{r['point']}` | " + " | ".join(f"{x:.3f}" for x in values) + " |")
+        values += [s["clk_to_data_ns"], s["margin_ns"], s.get("column_clk_to_dout_ns")]
+        cells = [f"{x:.3f}" if x is not None else "unavailable" for x in values]
+        lines.append(f"| `{r['point']}` | " + " | ".join(cells) + " |")
     lines += ["", "## Pulse, overlap and sensing per corner", "",
               "Minima over every access at the corner. Times in ns.", "",
               "| Point | WL pulse | PRE off to WL on | WL off to PRE on | Slack to next edge "
@@ -196,9 +201,12 @@ def render(results, source, environment, supersedes=None):
         checks = ", ".join(sorted({f["check"] for f in r.get("failures", [])})) or r.get("error", "none")
         lines.append(f"| `{r['point']}` | {'-' if diff is None else f'{diff * 1000:.1f}'} | {checks} |")
     lines += ["", "## Provenance", "",
-              f"- Source commit `{source['git']['commit']}`"
-              + (" (modified checkout)" if source["git"]["dirty"] else ""),
-              f"- PDK: sky130A, {source['pdk']}",
+              f"- Simulation commit `{source['git']['commit']}`"
+              + (" (modified checkout)" if source["git"]["dirty"] else "")]
+    if grader := source.get("grader_git"):
+        lines.append(f"- Grader commit `{grader['commit']}`"
+                     + (" (modified checkout)" if grader["dirty"] else ""))
+    lines += [f"- PDK: sky130A, {source['pdk']}",
               f"- ngspice {environment.get('engine_version')}; klt {environment.get('klt_version')}",
               "- Batch jobs: " + (", ".join(f"`{j}`" for j in job_ids(environment)) or "none (local run)")]
     return "\n".join(lines) + "\n"
@@ -214,7 +222,11 @@ def write_record(work, results, supersedes=None):
         print("Not recorded: the run is not the full matrix with its planted faults")
         return
     source = json.loads((work / "provenance.json").read_text())
+    source["grader_git"] = report.git_provenance(ROOT)
     environment = json.loads((work / "transport.json").read_text()).get("environment", {})
+    results_json = (json.dumps(results, indent=1) + "\n").encode("utf-8")
+    provenance_json = (json.dumps(source, indent=2) + "\n").encode("utf-8")
+    markdown = render(results, source, environment, supersedes)
     record_id, bundle = report.reserve_record_id(ROOT, EXPERIMENT, git=source["git"])
     # Decks, netlists and measurements for every point. Waveforms only for the
     # limiting points and planted faults, to keep the bundle small; the rest regenerate from the decks.
@@ -222,18 +234,24 @@ def write_record(work, results, supersedes=None):
     binding.update(r["id"] for r in results if r["kind"] == "early_sae")
     with tarfile.open(bundle / "run.tar.xz", "x:xz") as tar:
         for path in sorted([*work.glob("*.spice"), *work.glob("*.json")]):
-            if path.name != "transport.json":  # names fleet infrastructure
+            if path.name not in {"transport.json", "results.json", "provenance.json"}:
                 tar.add(path, arcname=path.name)
+        # Record this grading while leaving the original run files intact.
+        for name, content in (("results.json", results_json), ("provenance.json", provenance_json)):
+            member = tarfile.TarInfo(name)
+            member.size = len(content)
+            tar.addfile(member, io.BytesIO(content))
         for path in sorted((work / "out").glob("*/*")):
             if path.name == "unit.json" or (path.name == "waves.dat" and path.parent.name in binding):
                 tar.add(path, arcname=str(path.relative_to(work)))
     records = EXPERIMENT / "records"
     records.mkdir(exist_ok=True)
     record = records / f"{record_id}.md"
+    with record.with_suffix(".json").open("xb") as dest:
+        dest.write(results_json)
     with record.open("x") as dest:
-        dest.write(render(results, source, environment, supersedes)
+        dest.write(markdown
                    + f"\n[Decks, netlists, measurements and binding-corner waveforms](../corners/{record_id}/run.tar.xz)\n")
-    (records / f"{record_id}.json").write_text(json.dumps(results, indent=1) + "\n")
     report.finalize_bundle(bundle)
     print(f"Recorded {record}")
 
