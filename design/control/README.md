@@ -69,11 +69,11 @@ The costs of the choice:
 
 - The delay line does not track bitline capacitance, cell current or cell
   mismatch. The margin between the differential and `SAE` has to cover them.
-- Its delay spreads widely with corner. In the
-  [45-point run with withdrawn grades](../../sim/control/records/20261230-023632-9bcd3ec.md) the
-  far-end pulse runs from 2.16 ns (`ff`, -40 °C, 1.95 V) to 5.9 ns (`ss`,
-  125 °C, 1.62 V). That fits a 10 ns clock with 0.24 ns to spare and does
-  **not** fit the 5.56 ns stretch period.
+- Delay varies with corner. At a 10 ns clock the far-end pulse ranges from
+  2.16 ns (`ff_-40c_1.95v`) to 5.99 ns (`ss_125c_1.62v`). The smallest
+  measured slack to the next clock ramp is 0.10 ns. The longest pulse
+  alone exceeds the 5.56 ns stretch period.
+  [45-point pre-layout characterization](../../sim/control/records/20261230-085957-7f4bde0.md)
 
 Revisit it if extracted bitlines, or mismatch analysis of the cell, show that
 the sense margin at the delay-line tap is not enough.
