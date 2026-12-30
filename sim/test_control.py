@@ -183,7 +183,7 @@ class RecordTest(unittest.TestCase):
         for results in ([bad], [good, bad]):
             with self.subTest(points=len(results)):
                 markdown = run.render(results, SIMULATION_SOURCE, {})
-                self.assertIn("| Largest bitline deviation from VDD at release (<= 0.020) | 0.035 V | `bad` |",
+                self.assertIn("| Largest bitline deviation from VDD at release (<= 20) | 35.000 mV | `bad` |",
                               markdown)
 
     def test_stuck_column_output_renders_measured_reserve_timing_and_fail(self):
@@ -246,7 +246,7 @@ class RecordTest(unittest.TestCase):
             self.assertIn(f"Simulation commit `{SIMULATION_SOURCE['git']['commit']}`", markdown)
             self.assertIn(f"Grader commit `{grader['commit']}` (modified checkout)", markdown)
             self.assertIn(f"| -0.003 ns | `{gap_limit['point']}` |", markdown)
-            self.assertIn(f"| 0.035 V | `{recovery_limit['point']}` |", markdown)
+            self.assertIn(f"| 35.000 mV | `{recovery_limit['point']}` |", markdown)
             for name, content in original.items():
                 self.assertEqual((work / name).read_bytes(), content)
 

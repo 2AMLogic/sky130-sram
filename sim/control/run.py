@@ -131,7 +131,7 @@ def limits(graded):
     for label, key, pick, unit in (
             ("Shortest far-end word-line pulse (>= 2.0)", "min_wl_width_ns", min, "ns"),
             ("Longest clock-to-data sum (<= 5.0)", "clk_to_data_ns", max, "ns"),
-            ("Largest bitline deviation from VDD at release (<= 0.020)", "max_recovery_error_v", max, "V"),
+            ("Largest bitline deviation from VDD at release (<= 20)", "max_recovery_error_v", max, "mV"),
             ("Largest bitline pair split at release (<= 10)", "max_pair_split_v", max, "mV"),
             ("Smallest sense differential at enable (>= 0.100)", "min_diff_v", min, "V"),
             ("Smallest precharge-off to word-line-on gap", "min_gap_release_ns", min, "ns"),
