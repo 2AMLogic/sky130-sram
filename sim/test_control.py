@@ -1,7 +1,9 @@
 """Hermetic checks of the control-block grader and planted fault (no SPICE)."""
 
-from pathlib import Path
+import contextlib
 import importlib.util
+import io
+from pathlib import Path
 import sys
 import unittest
 
@@ -76,6 +78,12 @@ class GraderTest(unittest.TestCase):
     def test_precharge_overlapping_wordline_fails(self):
         self.assertIn("precharge_wordline_overlap", checks(precharge_lag=-0.3))
 
+    def test_wordline_on_before_the_first_clock_is_graded(self):
+        times, waves = ideal_waves()
+        waves["near0"][0] = VDD
+        failures = bench.grade(times, waves, VDD)["failures"]
+        self.assertIn(("precharge_wordline_overlap", 0), [(f["check"], f["cycle"]) for f in failures])
+
     def test_late_precharge_fails_cycle_time(self):
         self.assertIn("cycle_time", checks(width=7.0, precharge_lag=1.7))
 
@@ -98,6 +106,12 @@ class PlantedFaultTest(unittest.TestCase):
     def test_undetected_fault_fails_the_campaign(self):
         results = [{"id": "early_sae_x", "kind": "early_sae", "point": "x", "pass": True, "failures": []}]
         self.assertTrue(run.verdict(results, require_matrix=False))
+
+    def test_partial_matrix_is_not_recorded(self):
+        results = [{"id": "graded_x", "kind": "graded", "point": "x", "pass": True, "failures": []}]
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            run.write_record(None, results)
+        self.assertIn("not the full matrix", out.getvalue())
 
 
 if __name__ == "__main__":

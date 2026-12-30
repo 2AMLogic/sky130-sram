@@ -183,9 +183,9 @@ def grade(times, v, vdd):
     wl_on = [max(a, b) > 0.1 * vdd for a, b in zip(v["near0"], v["far0"])]
     for check, other in (("precharge_wordline_overlap", wl_on),
                          ("precharge_write_overlap", [x > 0.2 * vdd for x in v["wr"]])):
-        hits = [t for t, p, o in zip(ns, pre_on, other) if p and o and t > CLK_RISE_NS]
+        hits = [t for t, p, o in zip(ns, pre_on, other) if p and o]
         if hits:
-            fail(check, int((hits[0] - CLK_RISE_NS) // 10), f"from {hits[0]:.3f} ns, {len(hits)} samples")
+            fail(check, max(0, int((hits[0] - CLK_RISE_NS) // 10)), f"from {hits[0]:.3f} ns, {len(hits)} samples")
     glitch = max(v["wlother"])
     if glitch >= 0.2 * vdd:
         fail("unselected_wordline", None, f"peak {glitch:.3f} V")
@@ -228,7 +228,7 @@ def grade(times, v, vdd):
         off_pre = [t for t, p in zip(ns, pre_on) if p and start <= t < start + 10]
         before = [t for t in off_pre if t < on[0]]
         after = [t for t in off_pre if t > on[-1]]
-        row["gap_release_ns"] = on[0] - (before[-1] if before else start)
+        row["gap_release_ns"] = on[0] - before[-1] if before else None
         row["gap_assert_ns"] = after[0] - on[-1] if after else None
         end = start + 10
         # The access is closed (word line, sense and write off, precharge back)
