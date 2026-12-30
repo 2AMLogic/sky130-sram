@@ -20,7 +20,8 @@ its derived netlist. Characterization:
 ## Operation
 
 1. A delayed copy of `CLKI` makes a short pulse, after the registers and the
-   address predecode have had time to settle. If `CSB_Q` is low the pulse sets
+   address predecode have had time to settle and the prechargers have
+   absorbed the column-select transition. If `CSB_Q` is low the pulse sets
    an access latch. A deselected cycle produces no enable.
 2. The latch drives `EN` and releases `PRE_B`.
 3. A delay line of 8 stages is gated by the latch. Its second stage enables the
@@ -37,9 +38,12 @@ still finish inside one cycle; the bench grades that at 10 ns.
 
 ## Sizing
 
-Logic and buffers use L = 0.15 µm. The launch delay, the delay line and the
-trailing copies use L = 0.5 µm (NMOS 0.42 µm, PMOS 0.84 µm; delay-line NAND
-0.42/0.42 µm), except two L = 0.15 µm inverters in the launch delay. Final
+Logic and buffers use L = 0.15 µm. The launch delay, delay line and trailing
+copies use L = 0.5 µm with widths of 0.42 µm for NMOS and 0.84 µm for PMOS.
+The delay-line NAND uses 0.42 µm for both. Launch stages LD2 and LD3 use
+L = 0.15 µm except for the LD3 pull-up (`MPLD3`, L = 0.30 µm).
+Its slower rising edge lets the bitlines settle after `SEL` switches and
+before the latch releases precharge. Final
 buffers are 40 times a 0.65/1.0 µm inverter for `PRE_B` and `SAE`, 20 times
 for `WR` and 64 times for `SEL`, for the 64 bitline pairs or 32 data bits
 they drive.
