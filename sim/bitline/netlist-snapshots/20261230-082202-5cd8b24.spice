@@ -1,0 +1,119 @@
+* Frozen netlist snapshot for record 20261230-082202-5cd8b24
+* sha256     : 6e8e92d2e2a3cdee291f66dc9c8f0e15be3c72845096534290322dffddfae8ea
+* This is a verbatim copy taken at record time. Do not edit.
+* From design/bitline/precharge.sch
+.subckt precharge PRE_B BL BLB VDD
+*.PININFO PRE_B:I BL:B BLB:B VDD:B
+XMBL BL PRE_B VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=1 nf=1 ad=0.29 as=0.29 pd=2.58 ps=2.58 nrd=0.29 nrs=0.29 sa=0 sb=0 sd=0
++ mult=1 m=1
+XMBLB BLB PRE_B VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=1 nf=1 ad=0.29 as=0.29 pd=2.58 ps=2.58 nrd=0.29 nrs=0.29 sa=0 sb=0 sd=0
++ mult=1 m=1
+XMeq BLB PRE_B BL VDD sky130_fd_pr__pfet_01v8 L=0.15 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619
++ nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+.ends
+
+* From design/bitline/column_mux.sch
+.subckt column_mux SEL BL0 BLB0 BL1 BLB1 IO IOB VDD VSS
+*.PININFO SEL:I BL0:B BLB0:B BL1:B BLB1:B IO:B IOB:B VDD:B VSS:B
+XMpSELB SELB SEL VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=1 nf=1 ad=0.29 as=0.29 pd=2.58 ps=2.58 nrd=0.29 nrs=0.29 sa=0 sb=0 sd=0
++ mult=1 m=1
+XMnSELB SELB SEL VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=0.65 nf=1 ad=0.1885 as=0.1885 pd=1.88 ps=1.88 nrd=0.446153846153846
++ nrs=0.446153846153846 sa=0 sb=0 sd=0 mult=1 m=1
+XMnBL0 BL0 SELB IO VSS sky130_fd_pr__nfet_01v8 L=0.30 W=2 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0 sd=0
++ mult=1 m=1
+XMpBL0 IO SEL BL0 VDD sky130_fd_pr__pfet_01v8 L=0.30 W=3 nf=1 ad=0.87 as=0.87 pd=6.58 ps=6.58 nrd=0.0966666666666667
++ nrs=0.0966666666666667 sa=0 sb=0 sd=0 mult=1 m=1
+XMnBLB0 BLB0 SELB IOB VSS sky130_fd_pr__nfet_01v8 L=0.30 W=2 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0
++ sd=0 mult=1 m=1
+XMpBLB0 IOB SEL BLB0 VDD sky130_fd_pr__pfet_01v8 L=0.30 W=3 nf=1 ad=0.87 as=0.87 pd=6.58 ps=6.58 nrd=0.0966666666666667
++ nrs=0.0966666666666667 sa=0 sb=0 sd=0 mult=1 m=1
+XMnBL1 BL1 SEL IO VSS sky130_fd_pr__nfet_01v8 L=0.30 W=2 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0 sd=0
++ mult=1 m=1
+XMpBL1 IO SELB BL1 VDD sky130_fd_pr__pfet_01v8 L=0.30 W=3 nf=1 ad=0.87 as=0.87 pd=6.58 ps=6.58 nrd=0.0966666666666667
++ nrs=0.0966666666666667 sa=0 sb=0 sd=0 mult=1 m=1
+XMnBLB1 BLB1 SEL IOB VSS sky130_fd_pr__nfet_01v8 L=0.30 W=2 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0
++ sd=0 mult=1 m=1
+XMpBLB1 IOB SELB BLB1 VDD sky130_fd_pr__pfet_01v8 L=0.30 W=3 nf=1 ad=0.87 as=0.87 pd=6.58 ps=6.58 nrd=0.0966666666666667
++ nrs=0.0966666666666667 sa=0 sb=0 sd=0 mult=1 m=1
+.ends
+
+* From design/bitline/write_driver.sch
+.subckt write_driver WR MASK DIN IO IOB VDD VSS
+*.PININFO WR:I MASK:I DIN:I IO:B IOB:B VDD:B VSS:B
+XMpINHIBIT0 INHIBIT WR VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=1.5 nf=1 ad=0.435 as=0.435 pd=3.58 ps=3.58 nrd=0.193333333333333
++ nrs=0.193333333333333 sa=0 sb=0 sd=0 mult=1 m=1
+XMpINHIBIT1 INHIBIT MASK VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=1.5 nf=1 ad=0.435 as=0.435 pd=3.58 ps=3.58 nrd=0.193333333333333
++ nrs=0.193333333333333 sa=0 sb=0 sd=0 mult=1 m=1
+XMnINHIBIT0 INHIBIT WR net1 VSS sky130_fd_pr__nfet_01v8 L=0.15 W=1 nf=1 ad=0.29 as=0.29 pd=2.58 ps=2.58 nrd=0.29 nrs=0.29 sa=0
++ sb=0 sd=0 mult=1 m=1
+XMnINHIBIT1 net1 MASK VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=1 nf=1 ad=0.29 as=0.29 pd=2.58 ps=2.58 nrd=0.29 nrs=0.29 sa=0 sb=0
++ sd=0 mult=1 m=1
+XMpDINB DINB DIN VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=1 nf=1 ad=0.29 as=0.29 pd=2.58 ps=2.58 nrd=0.29 nrs=0.29 sa=0 sb=0 sd=0
++ mult=1 m=1
+XMnDINB DINB DIN VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=0.65 nf=1 ad=0.1885 as=0.1885 pd=1.88 ps=1.88 nrd=0.446153846153846
++ nrs=0.446153846153846 sa=0 sb=0 sd=0 mult=1 m=1
+XMpLOW00 net2 INHIBIT VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=2 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0
++ sb=0 sd=0 mult=1 m=1
+XMpLOW01 LOW0 DIN net2 VDD sky130_fd_pr__pfet_01v8 L=0.15 W=2 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0
++ sd=0 mult=1 m=1
+XMnLOW00 LOW0 INHIBIT VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=0.65 nf=1 ad=0.1885 as=0.1885 pd=1.88 ps=1.88 nrd=0.446153846153846
++ nrs=0.446153846153846 sa=0 sb=0 sd=0 mult=1 m=1
+XMnLOW01 LOW0 DIN VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=0.65 nf=1 ad=0.1885 as=0.1885 pd=1.88 ps=1.88 nrd=0.446153846153846
++ nrs=0.446153846153846 sa=0 sb=0 sd=0 mult=1 m=1
+XMpLOW10 net3 INHIBIT VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=2 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0
++ sb=0 sd=0 mult=1 m=1
+XMpLOW11 LOW1 DINB net3 VDD sky130_fd_pr__pfet_01v8 L=0.15 W=2 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0
++ sd=0 mult=1 m=1
+XMnLOW10 LOW1 INHIBIT VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=0.65 nf=1 ad=0.1885 as=0.1885 pd=1.88 ps=1.88 nrd=0.446153846153846
++ nrs=0.446153846153846 sa=0 sb=0 sd=0 mult=1 m=1
+XMnLOW11 LOW1 DINB VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=0.65 nf=1 ad=0.1885 as=0.1885 pd=1.88 ps=1.88 nrd=0.446153846153846
++ nrs=0.446153846153846 sa=0 sb=0 sd=0 mult=1 m=1
+XMIO IO LOW0 VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619
++ nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=drive_units m=drive_units
+XMIOB IOB LOW1 VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619
++ nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=drive_units m=drive_units
+.param drive_units=8
+.ends
+
+* One bit, four array-side lumped loads and two common-bus loads.
+.subckt loaded_columns pre_b sel vdd bl0 blb0 bl1 blb1 io iob
+Xpre0 pre_b bl0 blb0 vdd precharge
+Xpre1 pre_b bl1 blb1 vdd precharge
+Xsel sel bl0 blb0 bl1 blb1 io iob vdd 0 column_mux
+Cbl0  bl0  0 65f
+Cblb0 blb0 0 65f
+Cbl1  bl1  0 65f
+Cblb1 blb1 0 65f
+Cio   io   0 5f
+Ciob  iob  0 5f
+.ends
+
+Vrail vdd 0 {vdd_val}
+* The control loop sets the two dimensionless DC codes before each transient.
+Vaddr col 0 0
+Vdata bit 0 0
+Eaddr sel 0 col 0 {vdd_val}
+Edata din 0 bit 0 {vdd_val}
+* Start of each 50 ps ramp, in ns: release 0.6, write 1.0 to 3.0, precharge 3.4 to 7.4.
+Vpre pre_b 0 PWL(0 0 0.6n 0 0.65n {vdd_val} 3.4n {vdd_val} 3.45n 0)
+Vwrite wr 0 PWL(0 0 1n 0 1.05n {vdd_val} 3n {vdd_val} 3.05n 0)
+* Each active write has a simultaneous idle twin with its own matching mask.
+Xw_cols pre_b sel vdd w_bl0 w_blb0 w_bl1 w_blb1 w_io w_iob loaded_columns
+Xw_drv wr vdd din w_io w_iob vdd 0 write_driver
+Xwi_cols pre_b sel vdd wi_bl0 wi_blb0 wi_bl1 wi_blb1 wi_io wi_iob loaded_columns
+Xwi_drv 0 vdd din wi_io wi_iob vdd 0 write_driver
+Xm_cols pre_b sel vdd m_bl0 m_blb0 m_bl1 m_blb1 m_io m_iob loaded_columns
+Xm_drv wr 0 din m_io m_iob vdd 0 write_driver
+Xmi_cols pre_b sel vdd mi_bl0 mi_blb0 mi_bl1 mi_blb1 mi_io mi_iob loaded_columns
+Xmi_drv 0 0 din mi_io mi_iob vdd 0 write_driver
+Xr_cols pre_b sel vdd r_bl0 r_blb0 r_bl1 r_blb1 r_io r_iob loaded_columns
+Xr_drv 0 vdd din r_io r_iob vdd 0 write_driver
+Xk_cols pre_b sel vdd k_bl0 k_blb0 k_bl1 k_blb1 k_io k_iob loaded_columns
+Xk_drv wr vdd din k_io k_iob vdd 0 write_driver drive_units=1
+
+* Emulate a cell removing 12 fC from exactly one line of the selected column.
+Vpacket packet 0 PWL(0 0 2.275n 0 2.325n 1 2.875n 1 2.925n 0)
+Br0  r_bl0  0 I=20u*v(packet)*(1-v(col))*(1-v(bit))
+Brb0 r_blb0 0 I=20u*v(packet)*(1-v(col))*v(bit)
+Br1  r_bl1  0 I=20u*v(packet)*v(col)*(1-v(bit))
+Brb1 r_blb1 0 I=20u*v(packet)*v(col)*v(bit)
