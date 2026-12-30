@@ -156,14 +156,16 @@ class CommittedGrid(unittest.TestCase):
 class RelaxedFallback(unittest.TestCase):
     ID = "tt_125c_1.80v"
 
-    def grade(self, first_log):
+    def grade(self, first_log, **primary_status):
         point = next(p for p in CommittedGrid().points()
                      if p.corner_id == self.ID)
         units = [{"id": i, "point": point, "gmin": bench.GMIN_GRID,
                   "faults": False, "whole": False}
                  for i in (self.ID, self.ID + run.RELAXED)]
         logs = {self.ID: first_log, self.ID + run.RELAXED: self.log()}
-        return run.grade(units, logs, {})
+        results = {self.ID: {"status": "pass", **primary_status},
+                   self.ID + run.RELAXED: {"status": "pass"}}
+        return run.grade(units, logs, results)
 
     def log(self, **wrong):
         values = synthetic()
@@ -180,6 +182,22 @@ class RelaxedFallback(unittest.TestCase):
         self.assertEqual(graded["summary"]["void"], [self.ID])
         self.assertTrue(any("sa_q0_dout" in p
                             for p in graded["points"][self.ID]["problems"]))
+
+    def test_does_not_replace_a_timeout_even_during_transient_op(self):
+        graded = self.grade("Note: Transient op started\nDONE\n",
+                            status="error", timed_out=True)
+        self.assertEqual(graded["summary"]["failures"], [f"void: {self.ID}"])
+        self.assertIn("simulator unit status error (timed out)",
+                      graded["points"][self.ID]["problems"])
+
+    def test_does_not_replace_incomplete_logs_or_generic_simulator_errors(self):
+        for log, status in (("Note: Transient op started\n", "pass"),
+                            ("DONE\n", "pass"),
+                            ("DONE\n", "error")):
+            with self.subTest(log=log, status=status):
+                graded = self.grade(log, status=status)
+                self.assertEqual(graded["summary"]["void"], [self.ID])
+                self.assertEqual(graded["summary"]["relaxed_points"], [])
 
 
 class Binding(unittest.TestCase):

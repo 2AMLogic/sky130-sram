@@ -309,13 +309,16 @@ def compose_deck(deck_id: str, sections, lib_ref: str, vdd: float, temp: float,
     return "\n".join(lines)
 
 
+def op_finished(text: str) -> bool:
+    return re.search(r"^DONE\s*$", text, re.MULTILINE) is not None
+
+
 def parse_log(text: str) -> dict[str, float]:
     """``i(source)`` / ``v(node)`` -> value; empty if the run did not finish.
 
     A "transient op" fallback reports the end of a source ramp, not a settled
     DC solution, so such a run is rejected."""
-    if "Transient op" in text or not re.search(r"^DONE\s*$", text,
-                                               re.MULTILINE):
+    if "Transient op" in text or not op_finished(text):
         return {}
     return {m.group(1).lower(): float(m.group(2)) for m in re.finditer(
         r"^([iv]\([^)\s]+\)) = ([-+\d.eE]+)\s*$", text, re.MULTILINE)}

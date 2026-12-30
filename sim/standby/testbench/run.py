@@ -19,6 +19,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import platform
 import shutil
 import subprocess
@@ -69,6 +70,19 @@ def require_committed_grid(points) -> None:
             f"--record needs the {len(required)} points of sim/pdk.json; "
             f"{len(required - ran)} are missing and {len(ran - required)} are "
             "not in it (check sim/pdk.local.json)")
+
+
+def check_netlists(pdk_info) -> bool:
+    with tempfile.TemporaryDirectory(prefix="standby-xschem-") as profile:
+        env = {**os.environ, "HOME": profile, "PDK_ROOT": str(pdk_info.path.parent)}
+        for schematic, netlist, extra in NETLIST_CHECKS:
+            cmd = ["klt", "netlist", schematic, "-o", netlist, "--check",
+                   "--pdk", pdk_info.variant, "--rcfile", "design/xschemrc", *extra]
+            if subprocess.run(cmd, cwd=ROOT, env=env,
+                              stdout=subprocess.DEVNULL).returncode:
+                print(f"{netlist} does not match its schematic", file=sys.stderr)
+                return False
+    return True
 
 
 def compose(points, pdk_info, build: Path, checks: bool) -> list[dict]:
@@ -123,7 +137,8 @@ def submit(units, pdk_info, build: Path, out: Path, backend: str) -> dict:
     if backend == "batch":
         cmd += ["--wait-for-capacity", "600"]
     print("+", " ".join(cmd), flush=True)
-    proc = subprocess.run(cmd, stdout=subprocess.DEVNULL)
+    env = {**os.environ, "PDK_ROOT": str(pdk_info.path.parent)}
+    proc = subprocess.run(cmd, env=env, stdout=subprocess.DEVNULL)
     report_path = out / "report.json"
     if not report_path.exists():
         raise SystemExit(f"klt sim exited {proc.returncode} without a report")
@@ -145,10 +160,11 @@ def unit_status(unit: dict) -> str:
     """The unit's simulator status. An error that is only the image-scoped PDK
     stamp refusing comparison is not a simulator error: the stamp itself is
     checked against the pin by :func:`worker_stamps`."""
+    if unit.get("timed_out"):
+        return "error (timed out)"
     codes = {d.get("code") for d in unit.get("diagnostics", [])
              if d.get("severity") == "error"}
-    if (codes == {"pdk_stamp_not_comparable"} and unit.get("exit_code") == 0
-            and not unit.get("timed_out")):
+    if codes == {"pdk_stamp_not_comparable"} and unit.get("exit_code") == 0:
         return "pass"
     return unit.get("status", "missing")
 
@@ -236,27 +252,25 @@ def log_text(out: Path, deck_id: str) -> str:
         if (out / deck_id / name).exists())
 
 
-NOT_FINISHED = "simulation did not finish"
-
-
-def unconverged(point: dict) -> bool:
-    """The solver gave no operating point. A point that solved and then failed
-    a level or current check is a finding, which no other solve may replace."""
-    return NOT_FINISHED in point["problems"] and not point["units"] and all(
-        p == NOT_FINISHED or p.startswith("simulator unit status ")
-        for p in point["problems"])
-
-
-def grade(units, logs: dict[str, str], statuses: dict[str, str]) -> dict:
-    """Everything the record states, from the raw logs alone."""
+def grade(units, logs: dict[str, str], results: dict[str, dict]) -> dict:
+    """Grade each bound deck using its log and simulator result."""
     points = {}
+    unconverged = set()
     for u in units:
+        uid = u["id"]
         p = u["point"]
         members = bench.decoder_check_units() if u.get("whole") else None
+        log = logs.get(uid, "")
+        status = unit_status(results.get(uid, {}))
         result, problems = bench.measure(
-            bench.parse_log(logs.get(u["id"], "")), p.vdd, u["faults"], members)
-        if statuses.get(u["id"], "pass") != "pass":
-            problems.insert(0, f"simulator unit status {statuses[u['id']]}")
+            bench.parse_log(log), p.vdd, u["faults"], members)
+        if status != "pass":
+            problems.insert(0, f"simulator unit status {status}")
+        elif bench.op_finished(log) and "Note: Transient op started" in log:
+            # ngspice resorted to source ramping. An incomplete log alone
+            # cannot establish why the DC result is missing.
+            problems = ["DC operating point did not converge (transient op)"]
+            unconverged.add(uid)
         entry = {"corner": p.corner.name, "temp_c": p.temp_c, "vdd": p.vdd,
                  "gmin": u["gmin"], "units": result, "problems": problems}
         if not problems and members:
@@ -265,20 +279,21 @@ def grade(units, logs: dict[str, str], statuses: dict[str, str]) -> dict:
             entry |= bench.totals(result)
             if u["faults"]:
                 entry["faults"] = bench.fault_totals(result)
-        points[u["id"]] = entry
+        points[uid] = entry
 
     # fold each relaxed solve into its point
     differences = []
     for pid in [k for k in points if k.endswith(RELAXED)]:
         relaxed = points.pop(pid)
-        first = points[pid.removesuffix(RELAXED)]
+        primary_id = pid.removesuffix(RELAXED)
+        first = points[primary_id]
         if "total_a" in first and "total_a" in relaxed:
             differences.append(
                 abs(relaxed["total_a"] - first["total_a"]) / first["total_a"])
         if "total_a" in first:
             first["solver"] = "tight"
-        elif "total_a" in relaxed and unconverged(first):
-            points[pid.removesuffix(RELAXED)] = relaxed | {"solver": "relaxed"}
+        elif "total_a" in relaxed and primary_id in unconverged:
+            points[primary_id] = relaxed | {"solver": "relaxed"}
 
     summary = {"void": sorted(k for k, v in points.items() if v["problems"]),
                "missing_blocks": bench.MISSING, "limit_a": bench.LIMIT_A,
@@ -342,12 +357,8 @@ def main(argv=None) -> int:
     if drifts:
         print(toolchain.format_drifts(drifts), file=sys.stderr)
         return 3
-    for schematic, netlist, extra in NETLIST_CHECKS:
-        cmd = ["klt", "netlist", schematic, "-o", netlist, "--check",
-               "--pdk", "sky130A", "--rcfile", "design/xschemrc", *extra]
-        if subprocess.run(cmd, cwd=ROOT, stdout=subprocess.DEVNULL).returncode:
-            print(f"{netlist} does not match its schematic", file=sys.stderr)
-            return 3
+    if not check_netlists(pdk_info):
+        return 3
 
     points = grid(pdk.load_config(SIM))
     if args.points:
@@ -392,9 +403,8 @@ def main(argv=None) -> int:
             print(f"worker PDK {stamps} is not {pdk_info.version}",
                   file=sys.stderr)
             return 3
-    statuses = {u["id"]: "missing" for u in units}
-    statuses |= {r["id"]: unit_status(r) for r in report.get("units", [])}
-    graded = grade(units, logs, statuses)
+    results = {r["id"]: r for r in report.get("units", [])}
+    graded = grade(units, logs, results)
     show(graded)
     # void points away from the graded one are recorded as void
     graded_voids = [k for k in graded["summary"]["void"]

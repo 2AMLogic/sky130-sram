@@ -120,6 +120,9 @@ python3 -m unittest discover -s sim/standby -t sim/standby                      
 ```
 
 The row-decoder netlist is checked against its schematic before anything runs.
+The preflight gives xschem a temporary writable profile. The local run was
+verified with klt `0.9.2.dev111+g978f7464fae1` and uses the PDK discovered by
+the harness when `PDK_ROOT` is unset.
 The bit cell is the netlist the [layout](../../layout/README.md) is verified
 against; its schematic is in the compiler repository.
 Records and their decks and logs are append-only.
