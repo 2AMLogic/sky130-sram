@@ -212,12 +212,13 @@ def grade(times, v, vdd):
         if len(release) != 1:
             fail("precharge_release", cycle, f"{len(release)} release edges")
         else:
-            lines = [at(n, release[0]) for n in ("bl0", "blb0", "bl1", "blb1")]
-            # A band about VDD: a line lifted above it has not met it either.
-            row["recovery_error_v"] = max(abs(vdd - x) for x in lines)
-            if row["recovery_error_v"] > 0.020 or max(abs(lines[0] - lines[1]), abs(lines[2] - lines[3])) > 0.010:
+            lines = {n: at(n, release[0]) for n in ("bl0", "blb0", "bl1", "blb1")}
+            row["bitlines_at_release_v"] = lines
+            row["recovery_error_v"] = max(abs(vdd - x) for x in lines.values())
+            row["pair_split_v"] = max(abs(lines["bl0"] - lines["blb0"]), abs(lines["bl1"] - lines["blb1"]))
+            if row["recovery_error_v"] > 0.020 or row["pair_split_v"] > 0.010:
                 fail("bitline_recovery", cycle, f"worst line {row['recovery_error_v'] * 1000:.1f} mV from VDD, "
-                     f"pair split {max(abs(lines[0] - lines[1]), abs(lines[2] - lines[3])) * 1000:.1f} mV")
+                     f"pair split {row['pair_split_v'] * 1000:.1f} mV")
         if "far0" not in pulses or "en" not in pulses:
             continue
         up, down = pulses["far0"]
@@ -287,14 +288,14 @@ def grade(times, v, vdd):
     access = [c for c in cycles if c["kind"] != "idle"]
     reads = [c for c in access if c["kind"] == "read"]
     summary = {"wlother_peak_v": glitch}
-    recovery = [r["recovery_error_v"] for r in access if "recovery_error_v" in r]
-    summary["max_recovery_error_v"] = max(recovery) if recovery else None
 
     def over(rows, key, pick):
         values = [r[key] for r in rows if r.get(key) is not None]
         return pick(values) if values else None
 
     summary.update(
+        max_recovery_error_v=over(access, "recovery_error_v", max),
+        max_pair_split_v=over(access, "pair_split_v", max),
         min_wl_width_ns=over(access, "wl_width_ns", min),
         min_gap_release_ns=over(access, "gap_release_ns", min),
         min_gap_assert_ns=over(access, "gap_assert_ns", min),
