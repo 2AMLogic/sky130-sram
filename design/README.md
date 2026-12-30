@@ -73,6 +73,12 @@ PDK=sky130A klt netlist design/sense_amp.sch -o design/netlist/sense_amp.spice -
     --rcfile design/xschemrc --relative-paths          # add --check to verify
 ```
 
+## Access control
+
+[Self-timed control](control/README.md) sequences word-line enable, precharge,
+sense enable, column select and write enable from the clock and the registered
+inputs.
+
 ## Candidate bitcell
 
 The [6T cell schematic](bitcell/bitcell.sch) and its [SPICE export](bitcell/bitcell.spice)
