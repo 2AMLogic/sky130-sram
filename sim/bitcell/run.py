@@ -77,18 +77,23 @@ def prepare(work, nominal):
     })
 
 
+def check_batch_pdk(remote, expected):
+    jobs = remote.get("shards") or remote.get("fleet") or [remote]
+    for job in jobs:
+        worker = (job.get("remote") or job).get("worker_environment") or {}
+        comparison = worker.get("pdk_stamp_comparison") or {}
+        stamp = worker.get("pdk") or {}
+        if comparison.get("status") != "match" or stamp.get("stamp_text") != expected:
+            raise ValueError(f"{job.get('job_id', 'batch job')}: missing or mismatched worker PDK")
+
+
 def collect(work):
     provenance = json.loads((work / "provenance.json").read_text())
     transport = json.loads((work / "transport.json").read_text())
     if "error" in transport:
         raise ValueError(transport["error"]["message"])
     if transport["backend"] == "batch":
-        remote = transport["environment"]["remote"]
-        for job in remote.get("fleet") or [remote]:
-            environment = job["worker_environment"]
-            if (environment["pdk_stamp_comparison"]["status"] != "match"
-                    or environment["pdk"]["stamp_text"] != provenance["pdk"]):
-                raise ValueError("batch worker used a different PDK")
+        check_batch_pdk(transport["environment"]["remote"], provenance["pdk"])
     units = {u["id"]: u for u in transport["units"]}
     request = json.loads((work / "request.json").read_text())
     expected = {f"{prefix}-{kind}" for _, _, prefix in cases(provenance["nominal_only"])

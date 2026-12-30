@@ -5,6 +5,7 @@ import tempfile
 import unittest
 
 from sim.bitcell.grade import grade_write
+from sim.bitcell.run import check_batch_pdk
 
 
 class WriteEvidenceTest(unittest.TestCase):
@@ -45,3 +46,25 @@ class WriteEvidenceTest(unittest.TestCase):
         self.rows[13][6] = 0.38
         with self.assertRaisesRegex(ValueError, "measured low differs"):
             self.grade()
+
+
+class BatchPdkTest(unittest.TestCase):
+    def test_every_shard_needs_a_matching_worker_stamp(self):
+        worker = {"pdk_stamp_comparison": {"status": "match"}, "pdk": {"stamp_text": "pinned"}}
+        first = {"job_id": "first", "remote": {"worker_environment": worker}}
+        second = {"job_id": "second", "remote": {"worker_environment": worker}}
+        report = {"shards": [first, second]}
+        check_batch_pdk(report, "pinned")
+        for bad in (None, {**worker, "pdk": {"stamp_text": "different"}},
+                    {**worker, "pdk_stamp_comparison": {"status": "unknown"}}):
+            with self.subTest(worker=bad):
+                second["remote"]["worker_environment"] = bad
+                with self.assertRaisesRegex(ValueError, "second"):
+                    check_batch_pdk(report, "pinned")
+
+    def test_single_job_and_fleet_list(self):
+        job = {"worker_environment": {"pdk_stamp_comparison": {"status": "match"},
+                                      "pdk": {"stamp_text": "pinned"}}}
+        for remote in (job, {"fleet": [job]}):
+            with self.subTest(remote=remote):
+                check_batch_pdk(remote, "pinned")
