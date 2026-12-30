@@ -10,6 +10,22 @@ Entries are grouped by date, newest first. Each entry references the merged PR o
 
 ## Entries
 
+### 2026-12-29
+
+- **PR #52**: sim(sense-amp): support all 21 offset points (campaign not yet run)
+- **PR #51**: feat(control): self-timed access control block and bench (partial: 45-corner record pending)
+- **PR #50**: Verify a tapped 6T bitcell and mirrored 4×4 SRAM array
+- **PR #43**: Sense amplifier: decision check with overdrive bounded at BL/BLB (two points)
+- **PR #39**: Read sense amplifier: schematic, offset bench and two-point mismatch record
+- **PR #37**: Design and characterize the one-bit SRAM bitline periphery
+- **PR #40**: Add the input register and clock buffer with 45-corner setup, hold and pulse-width evidence
+- **PR #38**: Design and characterize the 128-row decoder and word-line drivers
+- **Issue #47** (closed): Decide on a layout for the 6T cell and check a small tiled array with DRC and LVS
+- **Issue #31** (closed): Design the read sense amplifier and measure its offset at two corners
+- **Issue #32** (closed): Design the precharge, column mux and write driver for one bit
+- **Issue #34** (closed): Design the input register and measure setup and hold at all 45 corners
+- **Issue #33** (closed): Design the row decoder and word-line driver for 128 rows
+
 ### 2026-12-28
 
 - **PR #11**: docs(spec): add target spec and DR-0001 ratification record
