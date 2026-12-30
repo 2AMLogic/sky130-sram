@@ -21,13 +21,14 @@ _spec.loader.exec_module(run)
 VDD = 1.8
 
 
-def ideal_waves(sae_delay=1.5, width=3.0, precharge_lag=0.5, deselected_access=False):
+def ideal_waves(sae_delay=1.5, width=3.0, precharge_lag=0.5, deselected_access=False,
+                bitline_offset=0.0, near_skew=0.0):
     """Trapezoidal waveforms of a correct run, with knobs that break one property each."""
     step = 0.01
     times = [i * step for i in range(int(10 * len(bench.CYCLES) / step) + 1)]
     waves = {name: [0.0] * len(times) for name in bench.SIGNALS}
     for name in ("bl0", "blb0", "bl1", "blb1", "io", "iob"):
-        waves[name] = [VDD] * len(times)
+        waves[name] = [VDD + bitline_offset] * len(times)
 
     def ramp(t, rise, fall):
         return VDD * max(0.0, min(1.0, (t - rise) / 0.1 + 0.5, (fall - t) / 0.1 + 0.5))
@@ -42,7 +43,8 @@ def ideal_waves(sae_delay=1.5, width=3.0, precharge_lag=0.5, deselected_access=F
             waves["en"][i] = ramp(local, 1.0, 2.0)
         if kind != "idle":
             waves["en"][i] = ramp(local, 1.0, 1.0 + width)
-            waves["far0"][i] = waves["near0"][i] = ramp(local, 1.5, 1.5 + width)
+            waves["far0"][i] = ramp(local, 1.5, 1.5 + width)
+            waves["near0"][i] = ramp(local, 1.5 - near_skew, 1.5 + width + 1.5 * near_skew)
             waves["pre_b"][i] = ramp(local, 1.1, 1.5 + width + precharge_lag)
         if kind == "write":
             waves["wr"][i] = ramp(local, 1.2, 1.3 + width)
@@ -52,7 +54,7 @@ def ideal_waves(sae_delay=1.5, width=3.0, precharge_lag=0.5, deselected_access=F
             waves["sae"][i] = ramp(local, sae_delay + 0.5, 1.0 + width)
             line = "iob" if data else "io"
             drop = max(0.0, min(0.5, (local - 1.5) * 0.5)) if local < 1.5 + width else 0.0
-            waves[line][i] = VDD - drop
+            waves[line][i] = VDD + bitline_offset - drop
             if local > sae_delay + 0.9:
                 out = data
         waves["cq"][i], waves["dout"][i], waves["dref"][i] = cell * VDD, out * VDD, out * VDD
@@ -77,6 +79,17 @@ class GraderTest(unittest.TestCase):
 
     def test_precharge_overlapping_wordline_fails(self):
         self.assertIn("precharge_wordline_overlap", checks(precharge_lag=-0.3))
+
+    def test_bitlines_outside_the_recovery_band_fail_either_side(self):
+        self.assertEqual(checks(bitline_offset=0.019), set())
+        for offset in (0.025, -0.025):
+            self.assertIn("bitline_recovery", checks(bitline_offset=offset))
+
+    def test_gaps_are_interpolated_at_the_earlier_and_later_wordline_end(self):
+        # 100 ps ramps on a 10 ps grid; the near end leads by 4 ps and lags by 6 ps.
+        summary = bench.grade(*ideal_waves(near_skew=0.004), VDD)["summary"]
+        self.assertAlmostEqual(summary["min_gap_release_ns"], 0.326, places=4)
+        self.assertAlmostEqual(summary["min_gap_assert_ns"], 0.424, places=4)
 
     def test_wordline_on_before_the_first_clock_is_graded(self):
         times, waves = ideal_waves()

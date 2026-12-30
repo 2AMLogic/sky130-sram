@@ -130,6 +130,7 @@ def limits(graded):
     for label, key, pick, unit in (
             ("Shortest far-end word-line pulse (>= 2.0)", "min_wl_width_ns", min, "ns"),
             ("Longest clock-to-data sum (<= 5.0)", "clk_to_data_ns", max, "ns"),
+            ("Largest bitline deviation from VDD at release (<= 0.020)", "max_recovery_error_v", max, "V"),
             ("Smallest sense differential at enable (>= 0.100)", "min_diff_v", min, "V"),
             ("Smallest precharge-off to word-line-on gap", "min_gap_release_ns", min, "ns"),
             ("Smallest word-line-off to precharge-on gap", "min_gap_assert_ns", min, "ns"),
@@ -140,7 +141,13 @@ def limits(graded):
             yield label, key, unit, pick(rows, key=lambda r: r["summary"][key])
 
 
-def render(results, source, environment):
+def outcome(result):
+    if result["pass"]:
+        return "pass"
+    return "FAIL: " + ", ".join(sorted({f["check"] for f in result.get("failures", [])}))
+
+
+def render(results, source, environment, supersedes=None):
     graded = [r for r in results if r["kind"] == "graded"]
     faults = [r for r in results if r["kind"] == "early_sae"]
     problems = verdict(results)
@@ -148,6 +155,8 @@ def render(results, source, environment):
              f"**{'FAIL' if problems else 'PASS'}** on the [control bench](../README.md). "
              "Schematic netlists with assumed lumped wire loads and one column. "
              "This closes no spec row.", ""]
+    if supersedes:
+        lines += [f"Supersedes {supersedes}", ""]
     lines += [f"- {p}" for p in problems]
     complete = [r for r in graded if "terms" in r.get("summary", {})]
     if complete:
@@ -177,7 +186,7 @@ def render(results, source, environment):
                  ("min_wl_width_ns", "min_gap_release_ns", "min_gap_assert_ns", "min_cycle_slack_ns")]
         diff = f"{s['min_diff_v'] * 1000:.0f}" if s.get("min_diff_v") is not None else "-"
         lines.append(f"| `{r['point']}` | " + " | ".join(cells) +
-                     f" | {diff} | {'pass' if r['pass'] else 'FAIL'} |")
+                     f" | {diff} | {outcome(r)} |")
     lines += ["", "## Planted fault: sense enable moved early", "",
               "The sense-amplifier gate's delay-line input is rewired to the access latch. "
               "The same grader must reject the result.", "",
@@ -195,7 +204,7 @@ def render(results, source, environment):
     return "\n".join(lines) + "\n"
 
 
-def write_record(work, results):
+def write_record(work, results, supersedes=None):
     missing = [r["id"] for r in results if "error" in r]
     if missing:
         print(f"Not recorded: {len(missing)} of {len(results)} decks have no usable result")
@@ -222,7 +231,7 @@ def write_record(work, results):
     records.mkdir(exist_ok=True)
     record = records / f"{record_id}.md"
     with record.open("x") as dest:
-        dest.write(render(results, source, environment)
+        dest.write(render(results, source, environment, supersedes)
                    + f"\n[Decks, netlists, measurements and binding-corner waveforms](../corners/{record_id}/run.tar.xz)\n")
     (records / f"{record_id}.json").write_text(json.dumps(results, indent=1) + "\n")
     report.finalize_bundle(bundle)
@@ -236,6 +245,7 @@ def main():
     parser.add_argument("--regrade", type=Path, help="grade an existing run directory")
     parser.add_argument("--backend", help="override the klt sim backend")
     parser.add_argument("--record", action="store_true", help="append an evidence record (full matrix only)")
+    parser.add_argument("--supersedes", help="with --record, the earlier record this replaces and why")
     args = parser.parse_args()
     if args.record and args.corner:
         parser.error("--record needs the full matrix")
@@ -243,7 +253,7 @@ def main():
         results = grade_run(args.regrade)
         print(json.dumps(results, indent=2))
         if args.record:
-            write_record(args.regrade, results)
+            write_record(args.regrade, results, args.supersedes)
         return 1 if verdict(results) else 0
 
     models = pdk.find_pdk(SIM)
@@ -281,7 +291,7 @@ def main():
     problems = verdict(results, require_matrix=not args.corner)
     print("\n".join(problems))
     if args.record:
-        write_record(work, results)
+        write_record(work, results, args.supersedes)
     return 1 if problems else 0
 
 
