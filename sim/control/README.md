@@ -23,7 +23,11 @@ timing, 44 of 45 points then passed. At SF, 125 °C, 1.95 V the unselected
 pair still sat 8.9 mV above VDD at 1% of the rising `PRE_B` edge after a
 column change. It reached 20.8 mV at release. Lengthening the launch-stage
 pull-up `MPLD3` from 0.15 to 0.30 µm gave the bitlines more time to settle
-between column selection and release. [Switch-sizing trial](records/20261230-084003-5cd8b24.md) ·
+between column selection and release. At SS, 125 °C, 1.62 V, the minimum
+slack to the next clock ramp fell from 0.260 to 0.100 ns (1 % of the 10 ns
+cycle). At SS, −40 °C, 1.62 V, the worst clock-to-data sum rose from 4.164
+to 4.327 ns. [Switch-sizing trial](records/20261230-084003-5cd8b24.md) ·
+[Final timing limits](records/20261230-085957-7f4bde0.md#limits-over-the-graded-points) ·
 [Precharger settling after read and write](../bitline/README.md#recorded-measurements)
 
 Each value is the largest absolute deviation from VDD across all four lines
@@ -76,7 +80,7 @@ cell value is an initial condition.
 | Enables | `EN`, `SAE` and `WR` pulse once in the cycles that need them and never otherwise |
 | Data | cell holds the written value; both amplifiers return the expected value |
 | Unselected rows | rows 1 to 127 stay below 20 % VDD |
-| Cycle time | word line, `SAE` and `WR` off and precharge back before the next clock ramp |
+| Cycle time | word line, `SAE` and `WR` off and precharge back before the next clock ramp. At the limiting corner, slack starts at the first sample with precharge back and both word-line ends low (10 ps print step, 20 ps maximum step). |
 | Access time | the clock-to-data sum ≤ 5.0 ns |
 
 The clock-to-data sum is, for the slowest read: `CLK` to `EN`, `EN` to the far
@@ -90,17 +94,25 @@ differential failure.
 ## Reproduce
 
 The recorded toolchain used klt 0.10.9, xschem 3.4.7, ngspice 47 and the
-[pinned sky130A PDK](../toolchain.json). Run from the repository root.
-The [PVT configuration](../pdk.json) defines the 45 regular points.
+[pinned sky130A PDK](../toolchain.json). From the repository root, submit all
+45 [PVT points](../pdk.json) and the three planted faults to the batch fleet.
+The request allows up to 600 seconds to wait for fleet capacity.
 
 ```sh
-python3 sim/control/run.py --record --supersedes '<prior record and reason>'
-python3 sim/control/run.py --corner tt_25c_1.80v --fault --backend local   # one point
+python3 sim/control/run.py --record --supersedes '<prior record and reason>' --backend batch
 ```
 
-Set `KLT_SIM_BACKEND=local-parallel` for the eight-worker local run used here,
-or `KLT_SIM_BACKEND=batch` for the fleet. The runner checks the committed
-control netlist against the schematic. A record holds
+For a local probe on a shared dispatch worker, run one corner. This command
+runs the nominal deck and its fault variant.
+
+```sh
+python3 sim/control/run.py --corner tt_25c_1.80v --fault --backend local
+```
+
+On a dedicated host, the same single-corner probe can run its two decks
+together with `KLT_SIM_BACKEND=local-parallel` and the `--backend` flag omitted.
+
+The runner checks the committed control netlist against the schematic. A record holds
 the table, a JSON of every measurement, and a bundle with all decks and
 netlists and the limiting corners' waveforms. To supersede a record from a
 complete original run directory, use `--regrade RUN_DIR --record --supersedes`
