@@ -1,4 +1,13 @@
-[
+{
+ "status": "withdrawn",
+ "original_grader": "9bcd3ece31a1703e40942c98ae000f9a72c6f6aa",
+ "corrected_grader": "513eb3c1a87be6b5923107aa75da4c75b822bb12",
+ "withdrawal_reasons": [
+  "One-sided bitline recovery accepted overshoot beyond 20 mV at precharge release.",
+  "Sample times overstated both precharge gaps compared with interpolated crossings."
+ ],
+ "regrade": "All six retained regular corners fail bitline_recovery. The other 39 lack waveforms.",
+ "withdrawn_results": [
  {
   "id": "graded_tt_-40c_1.62v",
   "kind": "graded",
@@ -6390,3 +6399,4 @@
   "pass": true
  }
 ]
+}

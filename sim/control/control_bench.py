@@ -225,25 +225,28 @@ def grade(times, v, vdd):
                    wl_width_ns=down - up)
         if down - up < MIN_WIDTH_NS:
             fail("wordline_width", cycle, f"{down - up:.3f} ns")
-        start = 10 * cycle + CLK_RISE_NS
-        end = start + 10
+        end = t0 + 10
         # Gaps between interpolated threshold crossings, taking whichever
         # word-line end turns on first and off last.
-        wl_first = min(t for n in ("near0", "far0") for t in edges(n, 0.1, "rising", cycle))
-        wl_last = max(t for n in ("near0", "far0") for t in edges(n, 0.1, "falling", cycle))
-        released = [t for t in edges("pre_b", 0.8, "rising", cycle) if t <= wl_first]
-        asserted = [t for t in edges("pre_b", 0.8, "falling", cycle) if t >= wl_last]
-        row["gap_release_ns"] = wl_first - released[-1] if released else None
-        row["gap_assert_ns"] = asserted[0] - wl_last if asserted else None
-        after = [t for t, p, o in zip(ns, pre_on, wl_on) if p and not o and wl_last < t < end]
-        # The access is closed (word line, sense and write off, precharge back)
-        # before the next clock ramp can move the registered inputs.
-        if not after:
-            fail("cycle_time", cycle, "precharge did not return before the next clock edge")
+        wl_first = min((t for n in ("near0", "far0") for t in edges(n, 0.1, "rising", cycle)), default=None)
+        wl_last = max((t for n in ("near0", "far0") for t in edges(n, 0.1, "falling", cycle)), default=None)
+        if wl_first is None or wl_last is None:
+            missing = "rising" if wl_first is None else "falling"
+            fail("wordline_edges", cycle, f"missing 10 % {missing} crossing at both ends")
         else:
-            busy = [t for node, level in (("sae", 0.2), ("wr", 0.2)) for t, x in zip(ns, v[node])
-                    if x > level * vdd and start <= t < end]
-            row["cycle_slack_ns"] = end - max([after[0], *busy])
+            released = [t for t in edges("pre_b", 0.8, "rising", cycle) if t <= wl_first]
+            asserted = [t for t in edges("pre_b", 0.8, "falling", cycle) if t >= wl_last]
+            row["gap_release_ns"] = wl_first - released[-1] if released else None
+            row["gap_assert_ns"] = asserted[0] - wl_last if asserted else None
+            # The access is closed (word line, sense and write off, precharge back)
+            # before the next clock ramp can move the registered inputs.
+            after = [t for t, p, o in zip(ns, pre_on, wl_on) if p and not o and wl_last < t < end]
+            if not after:
+                fail("cycle_time", cycle, "precharge did not return before the next clock edge")
+            else:
+                busy = [t for node in ("sae", "wr") for t, x in zip(ns, v[node])
+                        if x > 0.2 * vdd and t0 <= t < end]
+                row["cycle_slack_ns"] = end - max([after[0], *busy])
         if kind == "write":
             row["cell_at_wl_fall_v"] = at("cq", down)
             good = (lambda x: x > 0.9 * vdd) if data else (lambda x: x < 0.1 * vdd)

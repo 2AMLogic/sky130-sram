@@ -4,15 +4,14 @@ Grades the [control block](../../design/control/README.md) at the 45 PVT
 points of [`../pdk.json`](../pdk.json). It closes no spec row: there is no
 extraction, and only one column is complete.
 
-**No passing record.** [`20261230-023632-9bcd3ec`](records/20261230-023632-9bcd3ec.md)
-reports PASS, but its grader was wrong in two ways, since corrected:
+**No passing record.** The grades in [`20261230-023632-9bcd3ec`](records/20261230-023632-9bcd3ec.md)
+are withdrawn. The corrected grader addresses two errors:
 
-- It passed bitlines lifted above VDD at precharge release. All six regular
+- The original grader passed bitlines lifted above VDD at precharge release. All six regular
   corners whose waveforms it retains fail bitline recovery under the two-sided
   20 mV band (up to 28.6 mV at `sf`, −40 °C, 1.95 V).
-- It took precharge-to-word-line gaps from samples, which overstated them.
-  Interpolated, the gap at `sf`, −40 °C, 1.95 V is 18.9 ps, not the 40 ps
-  minimum it reports.
+- Sample times overstated the precharge gaps. Interpolation gives 18.9 ps
+  from precharge off to word line on at `sf`, −40 °C, 1.95 V.
 
 A superseding 45-point record has not been run. Until then the campaign is open.
 
@@ -72,7 +71,9 @@ python3 sim/control/run.py --corner tt_25c_1.80v --fault --backend local   # one
 
 The runner checks the committed netlist against the schematic. A record holds
 the table, a JSON of every measurement, and a bundle with all decks and
-netlists and the binding corners' waveforms. Hermetic grader tests are in
+netlists and the binding corners' waveforms. The withdrawn record's JSON
+sets `status` to `withdrawn` and preserves the original array under
+`withdrawn_results` for audit. Hermetic grader tests are in
 [`../test_control.py`](../test_control.py).
 
 ## Not covered

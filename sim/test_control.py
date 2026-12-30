@@ -91,6 +91,20 @@ class GraderTest(unittest.TestCase):
         self.assertAlmostEqual(summary["min_gap_release_ns"], 0.326, places=4)
         self.assertAlmostEqual(summary["min_gap_assert_ns"], 0.424, places=4)
 
+    def test_missing_wordline_crossing_is_a_graded_failure(self):
+        # Keep the 50 % pulse in cycle 1 but hold both ends above 10 %
+        # across one boundary of the 11–21 ns grading window.
+        for start, end in ((10, 13), (15, 22)):
+            with self.subTest(start=start):
+                times, waves = ideal_waves()
+                for node in ("near0", "far0"):
+                    for i, t in enumerate(times):
+                        if start <= t / bench.NS <= end:
+                            waves[node][i] = 0.2 * VDD
+                result = bench.grade(times, waves, VDD)
+                self.assertIn(("wordline_edges", 1), [(f["check"], f["cycle"]) for f in result["failures"]])
+                self.assertIsNone(result["cycles"][1].get("cycle_slack_ns"))
+
     def test_wordline_on_before_the_first_clock_is_graded(self):
         times, waves = ideal_waves()
         waves["near0"][0] = VDD
