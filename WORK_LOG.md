@@ -10,6 +10,10 @@ Entries are grouped by date, newest first. Each entry references the merged PR o
 
 ## Entries
 
+### 2026-12-30
+
+- **PR #58**: sim(control): record the 45-corner self-timed control campaign
+
 ### 2026-12-29
 
 - **PR #52**: sim(sense-amp): support all 21 offset points (campaign not yet run)
