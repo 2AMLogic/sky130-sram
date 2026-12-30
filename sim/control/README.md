@@ -4,8 +4,12 @@ Grades the [control block](../../design/control/README.md) at the 45 PVT
 points of [`../pdk.json`](../pdk.json). It closes no spec row: there is no
 extraction, and only one column is complete.
 
-**No 45-corner record exists yet.** The batch fleet refused the grid for lack
-of vCPU budget on 2026-12-29. Only single points have been run locally.
+**Record:** [`20261230-023632-9bcd3ec`](records/20261230-023632-9bcd3ec.md). All 45 points pass and the planted
+fault is caught at its three points. The smallest margins are 0.040 ns between
+precharge off and word line on (`ff`, 25 °C, 1.95 V), 0.24 ns to the next clock
+edge (`ss`, 125 °C, 1.62 V) and a 2.164 ns word-line pulse (`ff`, −40 °C,
+1.95 V). The record names klt of the fleet runner; the submitting client was
+klt 0.10.16.dev569+ge2573700e937.
 
 ## Circuit
 
