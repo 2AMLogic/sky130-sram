@@ -631,7 +631,7 @@ class RunReplayTest(unittest.TestCase):
 
     def run_with_output(self, stdout, stderr="", returncode=0):
         proc = subprocess.CompletedProcess([], returncode, stdout, stderr)
-        with patch.object(replay.subprocess, "run", return_value=proc):
+        with patch.object(runner.subprocess, "run", return_value=proc):
             return replay.run_replay("* scratch deck\n", self.retained, CORNER_ID,
                                      self.workdir, required_measurements={"v_mid"})
 
@@ -667,7 +667,7 @@ class RunReplayTest(unittest.TestCase):
         timeout = subprocess.TimeoutExpired(
             [runner.NGSPICE], 2, output=self.retained.encode(), stderr=b"partial error"
         )
-        with patch.object(replay.subprocess, "run", side_effect=timeout):
+        with patch.object(runner.subprocess, "run", side_effect=timeout):
             result = replay.run_replay("* scratch deck\n", self.retained, CORNER_ID,
                                        self.workdir, timeout_s=2, required_measurements={"v_mid"})
         self.assertEqual(result.status, "failed")
@@ -675,6 +675,61 @@ class RunReplayTest(unittest.TestCase):
         self.assertEqual(result.retained, {"v_mid": 0.9})
         self.assertEqual(result.log.read_text(),
                          self.retained + "partial error\nTIMEOUT after 2s\n")
+
+
+class SharedLauncherTest(unittest.TestCase):
+    """A point run and a replay launch ngspice and write their logs alike."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        tmp = Path(self._tmp.name)
+        self.pdk = fixture_pdk(write_pdk_root(tmp / "pdk") / "fixtureA")
+        self.tb = write_experiment(tmp / "divider" / "testbench", netlist="design.ngspice")
+        self.workdir = tmp / "work"
+        self.log_dir = tmp / "logs"
+        self.replay_dir = tmp / "replay"
+
+    def run_both(self, **mock):
+        with patch.object(runner.subprocess, "run", **mock) as run:
+            point = runner.run_point(self.tb, self.pdk, nominal_point(), self.workdir,
+                                     timeout_s=2, log_dir=self.log_dir)
+            replayed = replay.run_replay("* scratch deck\n", "m_v_mid = 0.9\n", CORNER_ID,
+                                         self.replay_dir, timeout_s=2,
+                                         required_measurements={"v_mid"})
+        for call, cwd in zip(run.call_args_list, (self.workdir, self.replay_dir), strict=True):
+            self.assertEqual(call.args[0], [runner.NGSPICE, "-b", str(cwd / f"{CORNER_ID}.spice")])
+            self.assertEqual(call.kwargs, {"capture_output": True, "text": True,
+                                           "timeout": 2, "cwd": cwd, "check": False})
+        return point, replayed
+
+    def test_a_completed_process_logs_stdout_then_stderr(self):
+        proc = subprocess.CompletedProcess([], 0, "m_v_mid = 0.9\n", "note\n")
+        point, replayed = self.run_both(return_value=proc)
+        self.assertEqual((point.status, replayed.status), ("ok", "ok"))
+        for log in (point.log_path, replayed.log):
+            self.assertEqual(log.read_text(), "m_v_mid = 0.9\n\nnote\n")
+
+    def test_a_timeout_logs_the_partial_streams_in_each_log_directory(self):
+        timeout = subprocess.TimeoutExpired(
+            [runner.NGSPICE], 2, output=b"m_v_mid = 0.9\n", stderr="partial error"
+        )
+        point, replayed = self.run_both(side_effect=timeout)
+        self.assertEqual((point.status, replayed.status), ("error", "failed"))
+        self.assertEqual(point.log_path, self.log_dir / f"{CORNER_ID}.log")
+        self.assertFalse((self.workdir / f"{CORNER_ID}.log").exists())
+        for result, log in ((point, point.log_path), (replayed, replayed.log)):
+            self.assertEqual(result.message, "ngspice timed out after 2s")
+            self.assertEqual(log.read_text(),
+                             "m_v_mid = 0.9\npartial error\nTIMEOUT after 2s\n")
+
+    def test_a_missing_executable_raises_from_both(self):
+        with patch.object(runner.subprocess, "run", side_effect=FileNotFoundError("ngspice")):
+            with self.assertRaises(runner.NgspiceMissing):
+                runner.run_point(self.tb, self.pdk, nominal_point(), self.workdir)
+            with self.assertRaises(runner.NgspiceMissing):
+                replay.run_replay("* scratch deck\n", "", CORNER_ID, self.replay_dir,
+                                  required_measurements=set())
 
 
 class ReplayCliTest(MovedBundle):
@@ -735,7 +790,7 @@ class ReplayCliTest(MovedBundle):
     def test_cli_returns_nonzero_when_the_measurements_differ(self):
         proc = subprocess.CompletedProcess([], 0, "m_v_mid = 0.5\n", "")
         before = replay.snapshot(self.bundle, self.record_path)
-        with patch.object(replay.subprocess, "run", return_value=proc):
+        with patch.object(runner.subprocess, "run", return_value=proc):
             code, out, err = self.replay()
         self.assertEqual(code, 1)
         self.assertIn("v_mid: retained 0.9, replayed 0.5  [MISMATCH]", out)
@@ -746,7 +801,7 @@ class ReplayCliTest(MovedBundle):
     def test_two_empty_measurement_sets_do_not_match_the_frozen_manifest(self):
         self.deck.with_suffix(".log").write_text("")
         proc = subprocess.CompletedProcess([], 0, "", "")
-        with patch.object(replay.subprocess, "run", return_value=proc):
+        with patch.object(runner.subprocess, "run", return_value=proc):
             code, _, err = self.replay()
         self.assertEqual(code, 1)
         self.assertIn("missing required measurement(s) in both logs: v_mid", err)

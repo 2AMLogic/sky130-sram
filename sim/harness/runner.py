@@ -301,6 +301,46 @@ def _timeout_stream(data) -> str:
     return str(data)
 
 
+def _run_ngspice(
+    deck_path: Path, log_path: Path, cwd: Path, timeout_s: int
+) -> tuple[str, int] | None:
+    """Run ``ngspice -b`` on an already-written deck and write its raw log.
+
+    The one launcher and log format shared by :func:`run_point` and
+    :func:`replay.run_replay`, whose logs are compared with each other.
+    Returns ``(output, returncode)``, where ``output`` is the logged stdout,
+    a separator newline and stderr; or ``None`` on timeout, after logging the
+    partial streams and a ``TIMEOUT`` marker. A missing executable raises
+    :class:`NgspiceMissing`.
+    """
+    try:
+        proc = subprocess.run(
+            [NGSPICE, "-b", str(deck_path)],
+            capture_output=True,
+            text=True,
+            timeout=timeout_s,
+            cwd=cwd,
+            check=False,
+        )
+    except FileNotFoundError as exc:
+        raise NgspiceMissing(str(exc)) from exc
+    except subprocess.TimeoutExpired as exc:
+        # Keep whatever the simulator emitted before it was killed; the
+        # exception's streams may be bytes (even with text=True), str or None.
+        partial = "".join(
+            chunk if chunk.endswith("\n") else chunk + "\n"
+            for chunk in (
+                _timeout_stream(exc.stdout), _timeout_stream(exc.stderr)
+            )
+            if chunk
+        )
+        log_path.write_text(partial + f"TIMEOUT after {timeout_s}s\n")
+        return None
+    output = proc.stdout + "\n" + proc.stderr
+    log_path.write_text(output)
+    return output, proc.returncode
+
+
 def run_point(
     tb: Testbench,
     pdk: Pdk,
@@ -353,31 +393,9 @@ def run_point(
     }
 
     started = time.monotonic()
-    try:
-        proc = subprocess.run(
-            [NGSPICE, "-b", str(deck_path)],
-            capture_output=True,
-            text=True,
-            timeout=timeout_s,
-            cwd=workdir,
-            check=False,
-        )
-        output = proc.stdout + "\n" + proc.stderr
-        returncode = proc.returncode
-    except FileNotFoundError as exc:
-        raise NgspiceMissing(str(exc)) from exc
-    except subprocess.TimeoutExpired as exc:
-        elapsed = time.monotonic() - started
-        # Keep whatever the simulator emitted before it was killed; the
-        # exception's streams may be bytes (even with text=True), str or None.
-        partial = "".join(
-            chunk if chunk.endswith("\n") else chunk + "\n"
-            for chunk in (
-                _timeout_stream(exc.stdout), _timeout_stream(exc.stderr)
-            )
-            if chunk
-        )
-        log_path.write_text(partial + f"TIMEOUT after {timeout_s}s\n")
+    completed = _run_ngspice(deck_path, log_path, workdir, timeout_s)
+    elapsed = time.monotonic() - started
+    if completed is None:
         return PointResult(
             point=point,
             status="error",
@@ -385,8 +403,7 @@ def run_point(
             **refs,
             message=f"ngspice timed out after {timeout_s}s",
         )
-    elapsed = time.monotonic() - started
-    log_path.write_text(output)
+    output, returncode = completed
 
     measurements = parse_measurements(output)
     missing = [name for name in tb.measure if name not in measurements]
