@@ -59,16 +59,12 @@ def build(out: Path) -> None:
     plan = run.plan("slow", DRAWS)
     decks = []
     for name, sizes in VARIANTS.items():
+        variant_netlist = resize(netlist, sizes)
         for i in range(DRAWS):
-            unit = f"{name}-{i:03d}"
-            (out / "decks" / f"{unit}.spice").write_text(bench.compose(
-                resize(netlist, sizes), model_lib=run.MODEL_LIB, section=section,
-                temp_c=temp_c, vdd=vdd, seed=plan.seed(i)))
-            decks.append({"id": unit, "deck": f"decks/{unit}.spice", "timeout_s": 600})
-    (out / "request.json").write_text(json.dumps({
-        "backend": "batch", "models": {"pdk": "sky130A"}, "decks": decks,
-        "options": {"max_workers": 8},
-        "batch": {"job_timeout_s": 3500, "poll_timeout_s": 4200}}, indent=1) + "\n")
+            text = bench.compose(variant_netlist, model_lib=run.MODEL_LIB, section=section,
+                                 temp_c=temp_c, vdd=vdd, seed=plan.seed(i))
+            run.write_deck(out, decks, f"{name}-{i:03d}", text)
+    run.write_request(out, decks)
 
 
 def report(directory: Path) -> None:
