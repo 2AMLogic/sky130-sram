@@ -1,0 +1,32 @@
+Candidate 6T cell hold SNM, nominal DC characterization
+.lib "sky130A/libs.tech/ngspice/sky130.lib.spice" tt
+.include bitcell.spice
+.include row_decoder.spice
+.temp 25
+.param rail=1.8
+.options scale=1u reltol=1e-6 vntol=1e-9 abstol=1e-14
+Vdd vdd 0 {rail}
+Vsweep sweep 0 0
+* BL and BLB are held at VDD. The row inverter's high input disables WL.
+* Cell ports: BL BLB WL Q QB VDD VSS. Force Q on one copy, QB on the other.
+Xdriver vdd wl vdd 0 wl_drive
+XforceQ  vdd vdd wl sweep qb vdd 0 bitcell
+XforceQB vdd vdd wl q sweep  vdd 0 bitcell
+* Repeat both directions with a 10-ohm Q-to-VSS fault on each control cell.
+* Unity gain copies the imposed voltage while isolating the fault current.
+Ecopy short_sweep 0 sweep 0 1
+XshortDriver vdd short_wl vdd 0 wl_drive
+XshortForceQ  vdd vdd short_wl short_sweep short_qb vdd 0 bitcell
+XshortForceQB vdd vdd short_wl short_q short_sweep  vdd 0 bitcell
+Rshort1 short_sweep 0 10
+Rshort2 short_q 0 10
+.dc Vsweep 0 {rail} {rail/900}
+.control
+set wr_singlescale
+set wr_vecnames
+set numdgt=12
+run
+wrdata curves.dat v(qb) v(q) v(short_qb) v(short_q) v(wl) v(short_wl)
+quit
+.endc
+.end

@@ -1,0 +1,63 @@
+{
+  "scope": "Candidate-cell characterization, schematic-level deterministic nominal hold SNM",
+  "git": {
+    "commit": "4a4ef0819e659aab0f60ee0e6d9f2a8901420631",
+    "short": "4a4ef08",
+    "branch": "feature/issue-24",
+    "dirty": false
+  },
+  "inputs_sha256": {
+    "design/bitcell/bitcell.sch": "4d10314db18df990390449489abf50bfd34c8b478bc7a028377f6a3a86f9da3d",
+    "design/bitcell/bitcell.spice": "f8a877aad96057880683691d0b90de96c2d098ebf0d0d36fe07bf210f52f8d64",
+    "design/row_decoder/row_decoder.spice": "97035200b794e951c33e400d16e73cfecad7b1c5e053c0273ce801b710cfacc9",
+    "design/xschemrc": "3996a05defb06c2c2b1a876cdf8f6abaffd5f4d737f66cf1ab8344b151f351d5",
+    "sim/hold_snm/run.py": "c4df24f4cad83399c744764af01011626759547d53049c2ad72dfd12a2c4bb45",
+    "sim/pdk.json": "469073925d92dd9314c2f38f718f6979bcbfe4638bbc55807af7b6ab1e1059d6",
+    "sim/toolchain.json": "6c2a83282348183c58314ebe2d0acb0bad91c871c7d10077b067bc9f14a2366e",
+    "sim/harness/sram_graders.py": "0a1be3524e2ed85b40cfd20fdd36e68fcfdaf3f6761f8e2f564239a6348135fe"
+  },
+  "tools": {
+    "pdk": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+    "variant": "sky130A",
+    "ngspice": "ngspice-47 : Circuit level simulation program",
+    "xschem": "3.4.7",
+    "klt": "0.9.2.dev111+g978f7464fae1",
+    "klt_install": "klayout-tools @ git+https://github.com/2AMLogic/klayout-tools@978f7464fae1eb23946929da55afd088736602ae",
+    "python": "3.12.3"
+  },
+  "point": {
+    "corner": "tt",
+    "corner_sections": [
+      "tt"
+    ],
+    "temp_c": 25.0,
+    "vdd": 1.8,
+    "corner_id": "tt_25c_1.80v"
+  },
+  "sweep_step_v": 0.002,
+  "curves_sha256": "6d3added8a30dc41962c0e5394d24fd64ae72676f6008299638bc85a9a58e24a",
+  "results": {
+    "candidate": {
+      "passed": true,
+      "margin_v": 0.7081206472343675,
+      "lobe_low_v": 0.7081206472343675,
+      "lobe_high_v": 0.7081206472343675,
+      "fixed_points_v": [
+        0.0,
+        0.7908397956712567,
+        1.7999999723159996
+      ],
+      "reason": ""
+    },
+    "short_q_control": {
+      "passed": false,
+      "margin_v": null,
+      "lobe_low_v": null,
+      "lobe_high_v": null,
+      "fixed_points_v": [
+        0.0
+      ],
+      "reason": "the paired curves have 1 fixed point, not the 3 of a bistable cell: there is no butterfly lobe to measure"
+    }
+  }
+}

@@ -1,5 +1,13 @@
 # Design
 
+## Candidate 6T bitcell
+
+The candidate uses standard 1.8 V sky130 devices with pull-down, access and
+pull-up widths of 0.84, 0.42 and 0.42 µm at L = 0.15 µm. Q and QB are exposed
+for storage-node measurements. The hold bench regenerates the SPICE export
+and checks it before simulation. [Schematic](bitcell/bitcell.sch) ·
+[SPICE export](bitcell/bitcell.spice) · [Nominal hold SNM](../sim/hold_snm/README.md)
+
 ## Row decoder
 
 The [row decoder](row_decoder/row_decoder.sch) drives 128 active-high word
