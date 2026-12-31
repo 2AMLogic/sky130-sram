@@ -89,10 +89,9 @@ PVT_KEYS = ("nominal_supply_v", "supply_tolerance", "temperatures_c")
 
 
 def off_default_config() -> dict:
-    """The committed config with every PVT axis moved off the generic
-    ``corners.DEFAULT_*`` literal, so a fallback to the literal is tellable
-    from a read of the config. The rails are exact to two decimals (1.14 /
-    1.20 / 1.26 V) so the conformance report names them unambiguously."""
+    """Use distinct supply and temperature axes to exercise config loading.
+    The 1.14 / 1.20 / 1.26 V rails are exact to two decimal places in the
+    conformance report."""
     config = {
         **committed_config(),
         "nominal_supply_v": 1.2,
@@ -309,8 +308,7 @@ class ConfiguredAxesTest(TestCase):
 
 
 class ConfiguredManifestPvtTest(TestCase):
-    """An omitted PVT key follows the block's ``sim/pdk.json``, never the
-    generic literal, and the mandated matrix is judged against that config."""
+    """The block config supplies omitted manifest axes and defines the mandated matrix."""
 
     def setUp(self):
         super().setUp()
@@ -417,12 +415,12 @@ class ConfiguredManifestPvtTest(TestCase):
         self.assertEqual(conformance["missing"], [])
         self.assertEqual(conformance["coverage"]["complete"], True)
 
-        generic = build_grid(
+        off_config = build_grid(
             resolve_corners(["tt", "ff", "ss"]),
-            corners.DEFAULT_TEMPERATURES_C,
-            corners.supply_points(),
+            (-40.0, 27.0, 125.0),
+            corners.supply_points(1.8, 0.10),
         )
-        conformance = report.matrix_conformance(tb, generic)
+        conformance = report.matrix_conformance(tb, off_config)
         self.assertFalse(conformance["full"])
         self.assertIn("temperature: missing 0 C, 30 C, 90 C", conformance["missing"])
         self.assertIn("supply: missing 1.14 V, 1.20 V, 1.26 V", conformance["missing"])

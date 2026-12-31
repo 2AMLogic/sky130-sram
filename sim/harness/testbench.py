@@ -115,9 +115,6 @@ from pathlib import Path
 from . import evidence as evidence_mod
 from .corners import (
     DEFAULT_CORNER_SET,
-    DEFAULT_NOMINAL_SUPPLY_V,
-    DEFAULT_SUPPLY_TOLERANCE,
-    DEFAULT_TEMPERATURES_C,
     PvtAxes,
     SupplyTolerance,
     parse_supply_tolerance,
@@ -468,9 +465,9 @@ class Testbench:
     description: str = ""
     claim: str = ""
     netlist_provenance: str = "schematic"
-    nominal_supply_v: float = DEFAULT_NOMINAL_SUPPLY_V
-    supply_tolerance: SupplyTolerance = DEFAULT_SUPPLY_TOLERANCE
-    temperatures_c: tuple[float, ...] = DEFAULT_TEMPERATURES_C
+    nominal_supply_v: float = field(kw_only=True)
+    supply_tolerance: SupplyTolerance = field(kw_only=True)
+    temperatures_c: tuple[float, ...] = field(kw_only=True)
     corners: tuple[str, ...] = (DEFAULT_CORNER_SET,)
     analyses: tuple[str, ...] = ("op",)
     measure: dict[str, str] = field(default_factory=dict)

@@ -51,9 +51,8 @@ This core deliberately does not know:
   section the resolved model library does not define, so a wrong name is
   an error before any simulator runs. This block's own registrations — the
   five sky130 sections and the `tt_mm` mismatch section — are at the bottom
-  of `corners.py` (`register_sky130()`), and its supply and temperature
-  bounds are read from `sim/pdk.json` (`corners.pvt_axes()`), not from the
-  generic `DEFAULT_*` constants.
+  of `corners.py` (`register_sky130()`). `corners.pvt_axes()` reads the
+  block's supply and temperature bounds from `sim/pdk.json`.
 - **Block-specific corners.** A capacitor-dominated block (e.g. a SAR ADC's
   CDAC) or a resistor/BJT-dominated one (e.g. a bandgap) needs corners this
   core does not define. Call `corners.register_corner()` /
