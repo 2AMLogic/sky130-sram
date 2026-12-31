@@ -288,6 +288,12 @@ class ConfiguredAxesTest(TestCase):
         self.assertFalse(matrix["full"])
         self.assertIn("process: missing fs, sf", matrix["missing"])
 
+    def test_a_shortened_process_list_shortens_the_configured_grid(self):
+        full = corners.configured_grid(committed_config())
+        short = corners.configured_grid({**committed_config(), "process_corners": ["ss", "tt"]})
+        self.assertEqual((len(full), len(short)), (45, 18))
+        self.assertEqual(list(dict.fromkeys(p.corner.name for p in short)), ["ss", "tt"])
+
     def test_process_corners_must_be_names(self):
         for value in ("tt", [1], [""], ["tt", "tt"]):
             with self.subTest(value=value):

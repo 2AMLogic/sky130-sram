@@ -10,7 +10,7 @@ import sys
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
-from harness.corners import build_grid, pvt_axes, resolve_corners, supply_points
+from harness.corners import configured_grid
 from harness.pdk import read_config
 from harness.replay import ReplayError, locate, read_record, verify_frozen
 from harness.runner import parse_measurements
@@ -53,9 +53,7 @@ def read_cases(record_path):
     bench = json.loads(manifest.read_bytes())
     fields = [name.removeprefix("s0d0_") for name in bench["measure"] if name.startswith("s0d0_")]
 
-    axes = pvt_axes(read_config(HERE.parent / "pdk.json"))
-    grid = build_grid(resolve_corners(axes.process_corners), axes.temperatures_c,
-                      supply_points(axes.nominal_supply_v, axes.supply_tolerance))
+    grid = configured_grid(read_config(HERE.parent / "pdk.json"))
     by_id = {point.corner_id: point for point in record.points}
     if len(by_id) != len(record.points) or by_id.keys() != {p.corner_id for p in grid}:
         raise ValueError("missing, duplicate or unexpected PVT points in the record")

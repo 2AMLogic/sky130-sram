@@ -43,15 +43,6 @@ def sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def grid(config: dict):
-    axes = corners.pvt_axes(config)
-    lo, hi = axes.supply_tolerance
-    vdds = corners.supply_points(axes.nominal_supply_v, (lo, hi))
-    names = [c.name for c in corners.SKY130_CORNERS]
-    return corners.build_grid(corners.resolve_corners(names),
-                              list(axes.temperatures_c), vdds)
-
-
 def compose(points, pdk_info, build: Path, explicit: bool) -> list[dict]:
     lib_rel = Path(pdk_info.model_lib).relative_to(Path(pdk_info.path))
     lib_ref = f"$PDK_ROOT/{pdk_info.variant}/{lib_rel.as_posix()}"
@@ -140,7 +131,6 @@ def main() -> int:
     ap.add_argument("--jobs-of", type=int, default=15, help="decks per batch job")
     args = ap.parse_args()
 
-    config = pdk.load_config(SIM)
     pdk_info = pdk.find_pdk(SIM)
     drifts = toolchain.check(pdk_info.version, runner.ngspice_version(),
                              platform.python_version(), toolchain.load_pins(SIM))
@@ -156,7 +146,8 @@ def main() -> int:
         print("committed netlist does not match the schematics", file=sys.stderr)
         return 3
 
-    points = grid(config)
+    # The PVT axes are spec values: the committed config only, no local override.
+    points = corners.configured_grid(pdk.read_config(SIM / "pdk.json"))
     full = len(points)
     if args.points:
         wanted = args.points.split(",")

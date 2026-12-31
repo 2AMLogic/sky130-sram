@@ -31,10 +31,7 @@ FAULT_POINTS = ("tt_25c_1.80v", "ss_125c_1.62v", "ff_-40c_1.95v")
 
 
 def grid():
-    config = pdk.read_config(SIM / "pdk.json")
-    axes = corners.pvt_axes(config)
-    return corners.build_grid(corners.resolve_corners(axes.process_corners), axes.temperatures_c,
-                              corners.supply_points(axes.nominal_supply_v, axes.supply_tolerance))
+    return corners.configured_grid(pdk.read_config(SIM / "pdk.json"))
 
 
 def plant_fault(netlist):
