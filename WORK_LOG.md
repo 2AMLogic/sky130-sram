@@ -10,9 +10,31 @@ Entries are grouped by date, newest first. Each entry references the merged PR o
 
 ## Entries
 
+### 2026-12-31
+
+- **PR #69**: Remove the identity mapping and second copy in evidence.from_manifest
+- **PR #70**: Share one configured PVT grid builder across the four block benches
+- **PR #64**: Remove duplicate PVT defaults from the simulation harness
+- **PR #66**: Measure nominal hold SNM on the candidate sky130 6T bitcell
+- **PR #65**: Use one ngspice batch launcher and log writer for simulation and replay
+- **PR #68**: Use one field map for PVT sensitivity groups and their diagnostic labels
+- **PR #67**: Share the sense-amplifier batch writer
+- **PR #63**: refactor: share the ngspice wrdata reader across SRAM benches
+- **Issue #41** (closed): Remove the identity mapping and second copy in evidence.from_manifest
+- **Issue #57** (closed): Share one configured PVT grid builder across the four block benches
+- **Issue #27** (closed): Remove the generic DEFAULT_* PVT literals from sim/harness: sim/pdk.json already owns those bounds
+- **Issue #24** (closed): Measure hold noise margin on a netlisted sky130 6T bitcell
+- **Issue #59** (closed): Use one ngspice batch launcher and log writer for simulation and replay
+- **Issue #44** (closed): Use one field map for PVT sensitivity groups and their diagnostic labels
+- **Issue #55** (closed): Share the sense-amplifier batch writer across campaign and sizing builds
+- **Issue #54** (closed): Share one ngspice waveform reader across the control and row-decoder benches
+- **Issue #36** (closed): Remove layout/toolchain.json: an unread second klayout-tools pin beside signoff/klt-version
+
 ### 2026-12-30
 
+- **PR #62**: Fix precharge release and verify all 45 self-timed control corners
 - **PR #58**: sim(control): record the 45-corner self-timed control campaign
+- **Issue #45** (closed): Verify the self-timed SRAM control block at all 45 PVT corners
 
 ### 2026-12-29
 
