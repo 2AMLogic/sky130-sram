@@ -96,6 +96,24 @@ def verify_probe(path: Path, points: list[str] | None = None) -> None:
             raise ValueError(f"{path}: {section}: no vth0 mismatch on {silent}")
 
 
+def write_deck(out: Path, decks: list[dict], unit: str, text: str) -> None:
+    """Write one deck and append its entry in batch order."""
+    path = f"decks/{unit}.spice"
+    (out / path).write_text(text)
+    decks.append({"id": unit, "deck": path, "timeout_s": 600})
+
+
+def write_request(out: Path, decks: list[dict]) -> None:
+    request = {
+        "backend": "batch",
+        "models": {"pdk": "sky130A"},
+        "decks": decks,
+        "options": {"max_workers": 8},
+        "batch": {"job_timeout_s": 3500, "poll_timeout_s": 4200},
+    }
+    (out / "request.json").write_text(json.dumps(request, indent=1) + "\n")
+
+
 def build(out: Path, trials: list[str], with_probe: bool, points: list[str],
           probe_results: Path | None = None) -> int:
     if not points:
@@ -115,35 +133,24 @@ def build(out: Path, trials: list[str], with_probe: bool, points: list[str],
     netlist = bench.NETLIST.read_text()
     decks = []
 
-    def add(unit: str, text: str) -> None:
-        (out / "decks" / f"{unit}.spice").write_text(text)
-        decks.append({"id": unit, "deck": f"decks/{unit}.spice", "timeout_s": 600})
-
     for spec in trials:
         name, widths, n = parse_trial(spec)
         for point in points:
             section, temp_c, vdd = POINTS[point]
             p = plan(point, n)
             for i in range(n):
-                add(f"{point}-{name}-{i:03d}",
-                    bench.compose(netlist, model_lib=MODEL_LIB, section=section,
-                                  temp_c=temp_c, vdd=vdd, seed=p.seed(i), widths=widths))
+                text = bench.compose(netlist, model_lib=MODEL_LIB, section=section,
+                                     temp_c=temp_c, vdd=vdd, seed=p.seed(i), widths=widths)
+                write_deck(out, decks, f"{point}-{name}-{i:03d}", text)
     if with_probe:
         for section in sections(points):
             off = section.removesuffix("_mm")
-            add(f"probe-{off}", bench.seal(probe.compose(
-                model_lib=MODEL_LIB, section=off, seed=PROBE_SEEDS[0])))
+            text = probe.compose(model_lib=MODEL_LIB, section=off, seed=PROBE_SEEDS[0])
+            write_deck(out, decks, f"probe-{off}", bench.seal(text))
             for seed in PROBE_SEEDS:
-                add(f"probe-{section}-{seed}",
-                    bench.seal(probe.compose(model_lib=MODEL_LIB, section=section, seed=seed)))
-    request = {
-        "backend": "batch",
-        "models": {"pdk": "sky130A"},
-        "decks": decks,
-        "options": {"max_workers": 8},
-        "batch": {"job_timeout_s": 3500, "poll_timeout_s": 4200},
-    }
-    (out / "request.json").write_text(json.dumps(request, indent=1) + "\n")
+                text = probe.compose(model_lib=MODEL_LIB, section=section, seed=seed)
+                write_deck(out, decks, f"probe-{section}-{seed}", bench.seal(text))
+    write_request(out, decks)
     print(f"{len(decks)} decks -> {out / 'request.json'}")
     return 0
 
