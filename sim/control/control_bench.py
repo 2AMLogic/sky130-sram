@@ -1,9 +1,10 @@
 """Compose the control-block decks and grade their ngspice samples."""
 
-from itertools import pairwise
 import math
+from itertools import pairwise
 
 from harness.sram_graders import crossings
+from harness.wrdata import read_traces
 
 NS = 1e-9
 ROWS = 128
@@ -143,18 +144,11 @@ def deck(point, models, control="control.spice", title="control"):
 
 
 def read_waves(path):
-    with path.open() as src:
-        header = src.readline().split()[1:]
-        if header != [f"v({s})" for s in SIGNALS]:
-            raise ValueError(f"{path}: unexpected waveform columns")
-        rows = [tuple(map(float, line.split())) for line in src]
-    if not rows or any(len(r) != len(SIGNALS) + 1 or not all(map(math.isfinite, r)) for r in rows):
-        raise ValueError(f"{path}: empty, ragged or nonfinite waveform")
-    times, *columns = zip(*rows, strict=True)
+    times, columns = read_traces(path, SIGNALS)
     if (times[0] != 0 or not math.isclose(times[-1], 10 * len(CYCLES) * NS, rel_tol=1e-9)
             or any(b <= a for a, b in pairwise(times))):
         raise ValueError(f"{path}: incomplete or unordered transient")
-    return times, dict(zip(SIGNALS, columns, strict=True))
+    return times, columns
 
 
 def grade(times, v, vdd):
