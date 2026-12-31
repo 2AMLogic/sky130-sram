@@ -104,13 +104,10 @@ class BaseExtensions:
         return lines
 
 
-#: Manifest (``tb.json``) key -> :class:`BaseExtensions` attribute.
-MANIFEST_KEYS: dict[str, str] = {
-    "record_kind": "record_kind",
-    "data_provenance": "data_provenance",
-    "extra": "extra",
-    "notes": "notes",
-}
+#: Keys accepted from a ``tb.json`` ``evidence`` block, each naming a
+#: :class:`BaseExtensions` attribute. Listed explicitly so that a new dataclass
+#: field does not become a manifest input without a deliberate decision.
+MANIFEST_KEYS: tuple[str, ...] = ("record_kind", "data_provenance", "extra", "notes")
 
 
 def from_manifest(block: dict) -> BaseExtensions:
@@ -132,11 +129,10 @@ def from_manifest(block: dict) -> BaseExtensions:
             f"unknown key(s) in the manifest's 'evidence' block: {', '.join(unknown)}; "
             f"known: {', '.join(sorted(MANIFEST_KEYS))}"
         )
-    kwargs = {MANIFEST_KEYS[key]: value for key, value in block.items()}
-    if "notes" in kwargs and isinstance(kwargs["notes"], str):
-        kwargs["notes"] = [kwargs["notes"]]
-    _check_types(kwargs)
-    return BaseExtensions(**kwargs)
+    if "notes" in block and isinstance(block["notes"], str):
+        block["notes"] = [block["notes"]]
+    _check_types(block)
+    return BaseExtensions(**block)
 
 
 def _check_types(kwargs: dict) -> None:
