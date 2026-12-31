@@ -65,22 +65,8 @@ MIN_PROCESS_CORNERS = 3
 #: total is always reported separately.
 COVERAGE_SAMPLE_LIMIT = 5
 
-_AXIS_GROUP_KEY = {
-    "process": lambda p: (p["temp_c"], p["vdd"]),
-    "temperature": lambda p: (p["corner"], p["vdd"]),
-    "supply": lambda p: (p["corner"], p["temp_c"]),
-}
-#: Names of the fixed axes (in key order) for each swept axis's slices.
-_AXIS_FIXED = {
-    "process": ("temp_c", "vdd"),
-    "temperature": ("corner", "vdd"),
-    "supply": ("corner", "temp_c"),
-}
-_AXIS_LEVEL = {
-    "process": lambda p: p["corner"],
-    "temperature": lambda p: p["temp_c"],
-    "supply": lambda p: p["vdd"],
-}
+#: Swept axis -> raw ``PvtPoint.as_dict()`` field, in slice-key order.
+_AXIS_FIELD = {"process": "corner", "temperature": "temp_c", "supply": "vdd"}
 
 
 def _git(*args: str, cwd: Path) -> str:
@@ -248,10 +234,13 @@ def axis_sensitivity(results: list[PointResult], measure_names: list[str]) -> di
         per_axis: dict[str, dict] = {}
         rows = [(p, m[name]) for p, m in points if name in m]
         for axis in AXES:
-            levels = {_AXIS_LEVEL[axis](p) for p, _ in rows}
+            swept = _AXIS_FIELD[axis]
+            fixed = tuple(field for field in _AXIS_FIELD.values() if field != swept)
+            levels = {p[swept] for p, _ in rows}
             groups: dict[tuple, list[float]] = defaultdict(list)
             for point, value in rows:
-                groups[_AXIS_GROUP_KEY[axis](point)].append(value)
+                key = tuple(point[field] for field in fixed)
+                groups[key].append(value)
             spreads: list[float] = []
             undefined: list[dict] = []
             for key, values in groups.items():
@@ -264,7 +253,7 @@ def axis_sensitivity(results: list[PointResult], measure_names: list[str]) -> di
                     # per-axis checks can fail on it by name.
                     undefined.append(
                         {
-                            "fixed": dict(zip(_AXIS_FIXED[axis], key)),
+                            "fixed": dict(zip(fixed, key)),
                             "reason": "zero mean -- relative spread undefined",
                             "values": list(values),
                         }
