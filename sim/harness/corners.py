@@ -53,13 +53,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 
-# Default PVT axes. A block's own CLAUDE.md / spec should state its PVT
-# requirement explicitly; these are reasonable open-PDK defaults to start
-# from, not a substitute for that statement.
-DEFAULT_TEMPERATURES_C: tuple[float, ...] = (-40.0, 25.0, 125.0)
-DEFAULT_NOMINAL_SUPPLY_V: float = 1.8
 SupplyTolerance = float | tuple[float, float]
-DEFAULT_SUPPLY_TOLERANCE: SupplyTolerance = (0.10, 0.15 / DEFAULT_NOMINAL_SUPPLY_V)
 
 #: Device families in the order their ``.lib`` sections are included in the
 #: generated deck (see runner.compose_deck). The generic core sweeps only
@@ -284,10 +278,7 @@ def sabotage(corner_list: list[Corner]) -> list[Corner]:
     ]
 
 
-def supply_points(
-    nominal_v: float = DEFAULT_NOMINAL_SUPPLY_V,
-    tolerance: SupplyTolerance = DEFAULT_SUPPLY_TOLERANCE,
-) -> list[float]:
+def supply_points(nominal_v: float, tolerance: SupplyTolerance) -> list[float]:
     """Nominal and any nonzero tolerance rails, low to high."""
     low, high = tolerance if isinstance(tolerance, tuple) else (tolerance, tolerance)
     points = [round(nominal_v, 6)]
@@ -347,10 +338,8 @@ def pvt_axes(config: Mapping[str, object], source: str = "sim/pdk.json") -> PvtA
     (a non-empty array of numbers). An optional ``process_corners`` array names
     the process sections the matrix must include.
 
-    Every key is required: a block's supply and temperature bounds are its
-    specification, so they are read from the config rather than defaulted to
-    the generic :data:`DEFAULT_*` constants. A missing or malformed key is a
-    :class:`PvtConfigError` naming it and ``source``.
+    The config must specify all three supply and temperature keys. A missing
+    or malformed axis raises :class:`PvtConfigError` naming it and ``source``.
     """
     axes: dict[str, object] = {}
     for key in ("nominal_supply_v", "supply_tolerance", "temperatures_c"):
