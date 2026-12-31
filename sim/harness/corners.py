@@ -464,6 +464,16 @@ def build_grid(
     ]
 
 
+def configured_grid(config: Mapping[str, object], source: str = "sim/pdk.json") -> list[PvtPoint]:
+    """The full PVT grid a block config states (:func:`pvt_axes`), in its order."""
+    axes = pvt_axes(config, source)
+    return build_grid(
+        resolve_corners(axes.process_corners),
+        axes.temperatures_c,
+        supply_points(axes.nominal_supply_v, axes.supply_tolerance),
+    )
+
+
 # ---------------------------------------------------------------------------
 # This block's corners: sky130_fd_pr on sky130A.
 # ---------------------------------------------------------------------------

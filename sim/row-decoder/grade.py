@@ -15,9 +15,7 @@ MIN_WIDTH_NS = 2.0
 
 
 def timing_grid(config):
-    axes = corners.pvt_axes(pdk.read_config(config))
-    return corners.build_grid(corners.resolve_corners(axes.process_corners), axes.temperatures_c,
-                              corners.supply_points(axes.nominal_supply_v, axes.supply_tolerance))
+    return corners.configured_grid(pdk.read_config(config), str(config))
 
 
 def read_traces(path, signals):
