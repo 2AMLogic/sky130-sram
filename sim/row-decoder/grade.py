@@ -1,13 +1,14 @@
 """Grade ngspice samples from the row decoder and render the evidence record."""
 
+import json
+import math
 from bisect import bisect_left, bisect_right
 from collections import Counter
 from itertools import groupby, pairwise
-import json
-import math
 
 from harness import corners, pdk
 from harness.sram_graders import crossings
+from harness.wrdata import read_traces
 
 NS = 1e-9
 ROWS = 128
@@ -18,18 +19,6 @@ def timing_grid(config):
     axes = corners.pvt_axes(pdk.read_config(config))
     return corners.build_grid(corners.resolve_corners(axes.process_corners), axes.temperatures_c,
                               corners.supply_points(axes.nominal_supply_v, axes.supply_tolerance))
-
-
-def read_traces(path, signals):
-    with path.open() as src:
-        header = src.readline().split()[1:]  # independent variable, then saved vectors
-        if header != [f"v({s})" for s in signals]:
-            raise ValueError(f"{path}: unexpected waveform columns")
-        rows = [tuple(map(float, line.split())) for line in src]
-    if not rows or any(len(row) != len(signals) + 1 or not all(map(math.isfinite, row)) for row in rows):
-        raise ValueError(f"{path}: empty, ragged or nonfinite waveform")
-    axis, *columns = zip(*rows, strict=True)
-    return axis, dict(zip(signals, columns, strict=True))
 
 
 def grade_logic(case, path):
