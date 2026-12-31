@@ -33,7 +33,6 @@ import hashlib
 import json
 import math
 import re
-import subprocess
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -52,10 +51,8 @@ from .runner import (
     ACCEPTED_EXIT_CODES,
     DEFAULT_TIMEOUT_S,
     MODELS_HEADER,
-    NGSPICE,
     TESTBENCH_HEADER,
-    NgspiceMissing,
-    _timeout_stream,
+    _run_ngspice,
     absolute_path,
     parse_measurements,
 )
@@ -505,34 +502,14 @@ def run_replay(
     retained = parse_measurements(retained_log)
     refs = {"deck": deck, "log": log}
     started = time.monotonic()
-    try:
-        proc = subprocess.run(
-            [NGSPICE, "-b", str(deck)],
-            capture_output=True,
-            text=True,
-            timeout=timeout_s,
-            cwd=workdir,
-            check=False,
-        )
-        output = proc.stdout + "\n" + proc.stderr
-        returncode = proc.returncode
-    except FileNotFoundError as exc:
-        raise NgspiceMissing(str(exc)) from exc
-    except subprocess.TimeoutExpired as exc:
-        partial = "".join(
-            chunk if chunk.endswith("\n") else chunk + "\n"
-            for chunk in (
-                _timeout_stream(exc.stdout), _timeout_stream(exc.stderr)
-            )
-            if chunk
-        )
-        log.write_text(partial + f"TIMEOUT after {timeout_s}s\n")
+    completed = _run_ngspice(deck, log, workdir, timeout_s)
+    elapsed = time.monotonic() - started
+    if completed is None:
         return ReplayResult(
-            "failed", retained=retained, seconds=time.monotonic() - started,
+            "failed", retained=retained, seconds=elapsed,
             message=f"ngspice timed out after {timeout_s}s", **refs,
         )
-    elapsed = time.monotonic() - started
-    log.write_text(output)
+    output, returncode = completed
 
     measurements = parse_measurements(output)
     first_error = next(
