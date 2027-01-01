@@ -39,7 +39,8 @@ extracted geometry with the row and column connections in the reference.
 Area is the full top-cell bounding box divided by stored bits. It includes
 both tap types, row and column spacing, port landings and supply routing.
 The 21.97 µm²/bit ceiling applies to the finished macro, including its
-periphery. Full-array layout and macro area signoff are follow-ups.
+periphery. The full array is measured [below](#128--64-array). Macro area
+signoff is a follow-up.
 [Measured areas](bitcell/records/2026-12-29/area.json) · [Target spec](../spec/target-spec.md)
 
 ## Physical verification
@@ -72,6 +73,99 @@ same decks and reference.
 
 [DRC control in the array report](bitcell/records/2026-12-29/tapped_4x4.curated.json.gz) · [Open word-line LVS](bitcell/records/2026-12-29/open_wl.lvs.json.gz)
 
+## 128 × 64 array
+
+The full bank is one mirrored 2 × 2 unit stepped 32 × 64 times. Successive
+rows reflect about X and successive columns about Y, on the tile's pitch. The
+unit owns everything periodic and draws it across its west and south seams,
+so the stream holds three cells and 8,192 leaf placements.
+[Array layout](bitcell/array_128x64.gds) · [Layout generator](bitcell/generate.py)
+
+| Nets | Wiring in the array | Named access |
+|---|---|---|
+| `WL0`–`WL127` | Cell poly joined across each column pair on a contacted pad in its seam, strapped there to a 0.40 µm M3 row | West end of each M3 row, x = −0.885 µm |
+| `BL0`–`BL63`, `BLB0`–`BLB63` | One continuous M1 track per port and column | M1 stub to y = −0.385 µm on the south edge |
+| `VDD` | Two M2 straps per column | M3 bus along the north edge |
+| `VSS` | Two M1 tracks per column and one M3 rail per row | West end of the row 0 rail |
+
+A word line crosses the array only on M3, and no gate is more than one cell
+pitch of poly from its strap. Word-line and bitline RC are not extracted or
+simulated here. The tile's single substrate tap and M2 word-line pins are
+replaced, so the tile and the array are separate layouts with separate
+records.
+
+Poly stops at each unit edge and the VDD bus is on M3 for a verification
+reason as well. Poly, li, M1 and M2 together then never connect more than one
+column pair. The native `sky130A.lydrc` rule `vpp.5` merges those four layers
+into one region, and the pinned klt checks and extracts the array flat, so a
+merge that spans the array dominates their run time.
+
+### Taps and latch-up distance
+
+Every cell keeps its contacted n+ well tap, so each of the 64 column wells
+holds 128 taps wired to VDD. The south seam of each unit holds one contacted
+p+ substrate tap beside each VSS track. That gives 8,192 substrate taps on a
+4.10 µm row pitch, with centres alternately 3.68 and 1.70 µm apart along a
+row. `klt tap-distance` bounds the Euclidean distance from every diffusion
+point of the flattened array, edges and corners included, to the licon cut of
+a tap wired to the named supply. The limit is the < 15 µm of LU.2 and LU.3 in
+the pinned sky130A Magic rules. The three DRC decks do not check it.
+
+| Rule | Subject | Taps counted | Worst distance (µm) |
+|---|---|---|---:|
+| LU.2 | N diffusion outside the wells | 8,192 p+ taps wired to VSS | 3.654 |
+| LU.3 | P diffusion, well by well | 128 n+ taps wired to VDD in each of 64 wells | 2.045 |
+
+[LU.2 report](bitcell/records/2027-01-01/array_128x64.lu2.json.gz) · [LU.3 report](bitcell/records/2027-01-01/array_128x64.lu3.json.gz) · [Tap connectivity](bitcell/tap_nets.json)
+
+### Array verification
+
+The array has zero violations on the curated deck and both native
+cross-checks, with the tile's deck settings, category assertions and
+narrow-M1 control. The 326 unmodeled native IDs are the same as the tile's.
+[DRC reports](bitcell/records/2027-01-01/) · [Native rule list](bitcell/records/2027-01-01/native-only.txt)
+
+**Before macro signoff**, resolve the separate
+[Magic full-DRC finding](https://github.com/2AMLogic/sky130-sram/pull/80#issuecomment-8286443045).
+Two poly contacts in every upstream leaf sit 215 nm from P diffusion.
+The pinned sky130A Magic rule `licon.9 + psdm.5a` requires 235 nm.
+This diagnostic is outside the three decks above.
+
+LVS matched all 49,152 devices, 16,642 nets and 258 anchored pins against a
+generated reference with one leaf per row and column. All 49,152 bodies
+graded `verified`. A 0.14 µm M1 bridge from `BL32` to its neighbouring VSS
+track in a copy of the layout is rejected with the same reference and
+settings: 16,641 extracted nets and 257 pins against 16,642 and
+258, with all devices present.
+[Array LVS](bitcell/records/2027-01-01/array_128x64.lvs.json.gz) · [Planted short](bitcell/records/2027-01-01/short_bl.lvs.json.gz) · [Reference](bitcell/array_128x64.spice)
+
+The cell is symmetric, so LVS also matches a column whose `BL` and `BLB`
+names are swapped. A separate check reads the leaf's own port labels: each of
+the 128 named column tracks carries its own port from all 128 rows.
+[Port check](bitcell/records/2027-01-01/array_128x64.ports.json)
+
+`klt erc` ran its findings rules with a stackup from li1 to met5 and the
+sky130 deck's substrate isolation. VDD and VSS, labelled in every leaf, each
+form one island. The supply-short checks ran for the metal stack and for the
+path through the substrate, and found no short. All 64 wells are tied to VDD
+and the substrate around them to VSS, through drawn licon cuts. The runner
+requires 64 distinct well bodies and one substrate body in the report, each
+tied only to its own supply under the staged specification. No check was
+skipped or inapplicable and there are no findings. Antenna ratios are not
+graded on the array.
+[ERC report](bitcell/records/2027-01-01/array_128x64.erc.json.gz) · [Supply specification](bitcell/supply_erc.json)
+
+### Array-only footprint
+
+| Verified GDS | Bounding box (µm) | Area (µm²) | µm²/bit |
+|---|---:|---:|---:|
+| [128 × 64 array](bitcell/array_128x64.gds) | 345.005 × 263.055 | 90,755.290275 | 11.078527 |
+
+These are array-only measurements over 8,192 bits. They include both tap
+types, the word-line straps, supply rails and port landings, and no
+periphery. The 21.97 µm²/bit ceiling applies to the finished macro.
+[Verification record](bitcell/records/2027-01-01/record.json)
+
 ## Reproduce
 
 From the repository root, use the standalone KLayout 0.30.14 application
@@ -95,3 +189,24 @@ category lists and compressed klt JSON reports. The following command shows the 
 ```sh
 gzip -dc layout/bitcell/records/2026-12-29/tapped_4x4.lvs.json.gz | jq '.counts, .body_verification'
 ```
+
+The 128 × 64 array has its own run in the same environment.
+
+```sh
+out="$(mktemp -d)"
+python -m layout.bitcell.verify "$out" --array --jobs 2
+jq '.sha256, .lvs, .planted_short_bl, .latchup' "$out/record.json"
+(cd "$out" && jq -r '.sha256 | to_entries[] | "\(.value)  \(.key)"' record.json | sha256sum -c -)
+```
+
+The runner copies the pinned leaf GDS and SPICE include into `$out/upstream`,
+regenerates the array GDS and reference in `$out`, checks them against the
+checkout and copies both JSON specs. The port check, three DRC decks, both
+LVS runs, supply ERC, tap-distance checks and area measurement all use these
+staged files. Allow about 40 minutes with `--jobs 2`, mostly for LVS.
+
+`record.json` contains the tool, PDK and deck identities, results and input
+hashes captured before the checks. Those hashes describe the run directory
+even if the checkout changes. The runner compares the hashes reported by
+the tools with the captured values and rechecks the files before writing
+the record. The last command verifies the six recorded inputs in place.
