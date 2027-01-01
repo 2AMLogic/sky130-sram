@@ -1,5 +1,6 @@
 """Tests for views/check_pinlist.py, the pin-list validator across the
-spec/README, the behavioural Verilog model, the LEF and the Liberty views.
+spec/README, the behavioural Verilog model, the macro SPICE netlist, the LEF
+and the Liberty views.
 
 Every fixture here is synthetic: each writer renders the same pin list in one
 view's syntax, so a consistent set round-trips to zero errors, and a planted
@@ -143,6 +144,39 @@ def liberty(pins: list[cp.Pin], bits_as_pins: bool = False) -> str:
     return "\n".join(out + ["  }", "}", ""])
 
 
+def spice(pins: list[cp.Pin], pininfo: bool = True) -> str:
+    """The macro netlist's top, as design/macro/generate.py lays it out."""
+    letters = {"input": "I", "output": "O", "inout": "B"}
+    names, info = [], []
+    for p in pins:
+        bits = (
+            [p.name]
+            if p.lo is None
+            else [f"{p.name}[{b}]" for b in range(p.hi, p.lo - 1, -1)]
+        )
+        names += bits
+        info += [f"{bit}:{letters[p.direction]}" for bit in bits]
+    half = len(names) // 2
+    out = [
+        "* a macro netlist",
+        ".subckt sram_256x32 " + " ".join(names[:half]),
+        "+ " + " ".join(names[half:]),
+    ]
+    if pininfo:
+        out += ["*.PININFO " + " ".join(info[:half]), "*.PININFO " + " ".join(info[half:])]
+    out += [
+        "Xclkbuf CLK clki VDD VSS clock_buffer",
+        "Xcol_0 bl_0 blb_0 wl_1",
+        "+ wl_0 VDD VSS bitcell_column",
+        ".ends",
+        "",
+        ".subckt clock_buffer CLK CLKI VPWR VGND",
+        "*.PININFO CLK:I CLKI:O VPWR:B VGND:B",
+        ".ends",
+    ]
+    return "\n".join(out) + "\n"
+
+
 MARKDOWN_PREAMBLE = (
     "# Spec\n\n"
     "| Parameter | Target |\n|---|---|\n| Organization | 256 words x 32 bits |\n\n"
@@ -191,6 +225,13 @@ def consistent() -> list[cp.Source]:
         cp.Source(
             "liberty", "liberty:views/sram_256x32__tt_025C_1v80.lib", liberty(PINS)
         ),
+    ]
+
+
+def with_netlist(pins: list[cp.Pin]) -> list[cp.Source]:
+    """The consistent views plus a macro netlist exposing ``pins``."""
+    return consistent() + [
+        cp.Source("spice", "spice:design/macro/sram_256x32.spice", spice(pins))
     ]
 
 
@@ -319,6 +360,56 @@ class LefParserTests(unittest.TestCase):
     def test_unclosed_pin_refused(self):
         with self.assertRaisesRegex(cp.PinError, "unclosed"):
             cp.lef_pins(lef(PINS).replace("  END VSS\n", ""))
+
+
+class SpiceParserTests(unittest.TestCase):
+    def test_round_trip(self):
+        self.assertEqual(cp.spice_pins(spice(PINS)), PINS)
+
+    def test_the_interface_is_81_scalar_ports(self):
+        self.assertEqual(sum(pin.width for pin in cp.spice_pins(spice(PINS))), 81)
+
+    def test_only_the_macro_top_is_read(self):
+        # the instance cards, their continuation lines and the other
+        # subcircuit's ports and PININFO are not the macro's pins
+        names = [pin.name for pin in cp.spice_pins(spice(PINS))]
+        self.assertNotIn("CLKI", names)
+        self.assertNotIn("wl_0", names)
+
+    def test_a_dropped_bus_bit_refused(self):
+        text = spice(PINS).replace(" DIN[5] ", " ").replace(" DIN[5]:I ", " ")
+        with self.assertRaisesRegex(cp.PinError, "DIN.*contiguous"):
+            cp.spice_pins(text)
+
+    def test_a_port_without_a_direction_refused(self):
+        text = spice(PINS).replace(" WEB:I ", " ")
+        with self.assertRaisesRegex(cp.PinError, "no \\*.PININFO direction for WEB"):
+            cp.spice_pins(text)
+
+    def test_pininfo_naming_no_port_refused(self):
+        text = spice(PINS).replace(".subckt sram_256x32 CLK CSB WEB ", ".subckt sram_256x32 CLK CSB ")
+        with self.assertRaisesRegex(cp.PinError, "PININFO names WEB"):
+            cp.spice_pins(text)
+
+    def test_a_continued_pininfo_card_becomes_ports_as_a_simulator_reads_it(self):
+        text = spice(PINS).replace("\n*.PININFO DIN", "\n+ DIN", 1)
+        if text == spice(PINS):  # the second card starts elsewhere; continue it anyway
+            first, second = [l for l in spice(PINS).splitlines() if l.startswith("*.PININFO")]
+            text = spice(PINS).replace(second, "+" + second[len("*.PININFO"):])
+        with self.assertRaises(cp.PinError):
+            cp.spice_pins(text)
+
+    def test_subckt_missing_refused(self):
+        with self.assertRaisesRegex(cp.PinError, "no .subckt sram_256x32"):
+            cp.spice_pins(spice(PINS).replace(".subckt sram_256x32 ", ".subckt other "))
+
+    def test_subckt_defined_twice_refused(self):
+        with self.assertRaisesRegex(cp.PinError, "defined twice"):
+            cp.spice_pins(spice(PINS) + spice(PINS))
+
+    def test_unknown_direction_letter_refused(self):
+        with self.assertRaisesRegex(cp.PinError, "PININFO entry 'CLK:X'"):
+            cp.spice_pins(spice(PINS).replace(" CLK:I ", " CLK:X "))
 
 
 class LibertyParserTests(unittest.TestCase):
@@ -453,6 +544,21 @@ class ValidateTests(unittest.TestCase):
         ):
             self.assertIn(needle, error)
 
+    def test_a_spice_top_with_other_pins_fails(self):
+        wrong = [cp.Pin("WRONG_INPUT", "input"), cp.Pin("VDD", "inout"), cp.Pin("VSS", "inout")]
+        self.assertEqual(cp.validate(with_netlist(PINS)).errors, [])
+        error = one_error(with_netlist(wrong))
+        self.assertIn("spice:design/macro/sram_256x32.spice: missing CLK, CSB, WEB", error)
+        self.assertIn("extra WRONG_INPUT", error)
+
+    def test_a_spice_top_missing_the_top_bus_bit_fails(self):
+        error = one_error(with_netlist(resized(PINS, "DOUT", 0, 30)))
+        self.assertIn("DOUT[30:0] (31 bits)", error)
+
+    def test_a_spice_top_missing_a_supply_fails(self):
+        error = one_error(with_netlist(without(PINS, "VSS")))
+        self.assertIn("missing VSS", error)
+
     def test_bus_width_difference_fails(self):
         sources = swapped(
             consistent(), "liberty", text=liberty(resized(PINS, "WMASK", 0, 7))
@@ -548,7 +654,8 @@ class ValidateTests(unittest.TestCase):
 
     def test_unknown_kind_is_refused(self):
         with self.assertRaisesRegex(ValueError, "kind"):
-            cp.validate(swapped(consistent(), "lef", kind="spice"))
+            # "spice" was the example here until the macro netlist became a source
+            cp.validate(swapped(consistent(), "lef", kind="gds"))
 
 
 class FakeRun:
@@ -684,6 +791,45 @@ class CliTests(unittest.TestCase):
         with contextlib.redirect_stdout(out):
             code = cp.main(["--root", str(root)])
         return code, out.getvalue()
+
+    def test_the_committed_macro_netlist_is_compared(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = cp.main([])
+        self.assertEqual(code, 0, out.getvalue())
+        self.assertIn(
+            "<-> spice:design/macro/sram_256x32.spice: pins agree", out.getvalue()
+        )
+
+    def copy_netlist(self, root: Path, edit) -> None:
+        source = Path(HERE).parent / cp.NETLIST
+        (root / cp.NETLIST).parent.mkdir(parents=True)
+        (root / cp.NETLIST).write_text(edit(source.read_text()))
+
+    def test_a_renamed_netlist_port_fails_the_cli(self):
+        _, root = self.copy_views()
+        self.copy_netlist(
+            root, lambda text: text.replace(" WEB ", " WEN ", 1).replace(" WEB:I ", " WEN:I ", 1)
+        )
+        code, out = self.run_cli(root)
+        self.assertEqual(code, 1, out)
+        self.assertIn("FAIL spice:design/macro/sram_256x32.spice: missing WEB", out)
+        self.assertIn("extra WEN", out)
+
+    def test_a_dropped_netlist_bus_bit_fails_the_cli(self):
+        _, root = self.copy_views()
+        self.copy_netlist(
+            root, lambda text: text.replace(" ADDR[7] ", " ", 1).replace(" ADDR[7]:I ", " ", 1)
+        )
+        code, out = self.run_cli(root)
+        self.assertEqual(code, 1, out)
+        self.assertIn("ADDR[6:0] (7 bits)", out)
+
+    def test_a_missing_netlist_is_an_explicit_skip(self):
+        _, root = self.copy_views()
+        code, out = self.run_cli(root)
+        self.assertEqual(code, 0, out)
+        self.assertIn("SKIP spice:design/macro/sram_256x32.spice:", out)
 
     def test_a_planted_model_defect_fails_the_cli(self):
         _, root = self.copy_views()
