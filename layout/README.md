@@ -148,7 +148,9 @@ the 128 named column tracks carries its own port from all 128 rows.
 sky130 deck's substrate isolation. VDD and VSS, labelled in every leaf, each
 form one island. The supply-short checks ran for the metal stack and for the
 path through the substrate, and found no short. All 64 wells are tied to VDD
-and the substrate around them to VSS, through drawn licon cuts. No check was
+and the substrate around them to VSS, through drawn licon cuts. The runner
+requires 64 distinct well bodies and one substrate body in the report, each
+tied only to its own supply under the staged specification. No check was
 skipped or inapplicable and there are no findings. Antenna ratios are not
 graded on the array.
 [ERC report](bitcell/records/2027-01-01/array_128x64.erc.json.gz) · [Supply specification](bitcell/supply_erc.json)

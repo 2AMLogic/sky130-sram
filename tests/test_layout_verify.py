@@ -29,6 +29,7 @@ class ArrayInputsTest(unittest.TestCase):
         self.spec = self.checkout / "supply_erc.json"
         self.record = self.out / "record.json"
         self.inputs = []
+        self.edit_erc = Mock()
         pdk = SimpleNamespace(variant="sky130A", path=root / "pdk")
         self.enterContext(patch.multiple(
             verify, HERE=self.checkout, SOURCE=self.checkout / "upstream",
@@ -69,6 +70,8 @@ class ArrayInputsTest(unittest.TestCase):
         with gzip.open(RECORDS / f"{layout.stem}.{kind}.json.gz") as stream:
             data = json.load(stream)
         data.pop("net_correspondence", None)  # Large and unused by the verifier.
+        if action == "erc":
+            self.edit_erc(data["provenance"])
         if layout.stem == "short_bl":
             # The stand-in control above has a different layout digest.
             status = 3
@@ -105,6 +108,43 @@ class ArrayInputsTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "ERC report does not match"):
             verify.verify_array(self.out, jobs=2)
         self.assertFalse(self.record.exists())
+
+    def test_well_tie_named_substrate_cannot_publish(self):
+        spec = json.loads(self.spec.read_text())
+        spec["ties"][1] = {**spec["ties"][0], "name": "substrate"}
+        self.spec.write_text(json.dumps(spec))
+
+        def check_wells_twice(provenance):
+            """klt runs both named checks on this spec and reports only wells."""
+            provenance["spec"]["content_hash"] = "sha256:" + verify.sha256(self.spec)
+            provenance["substrate_bodies"] = [
+                {**body, "ties": ["nwell", "substrate"]}
+                for body in provenance["substrate_bodies"] if body["kind"] == "well"]
+
+        self.edit_erc = check_wells_twice
+        with self.assertRaisesRegex(ValueError, "supply ERC found a defect or skipped a check"):
+            verify.verify_array(self.out, jobs=1)
+        self.assertFalse(self.record.exists())
+
+    def test_every_body_needs_its_own_supply_tie(self):
+        self.out.mkdir()
+        staged = self.out / self.spec.name
+        shutil.copyfile(self.spec, staged)
+        hashes = {self.gds: verify.sha256(BITCELL / self.gds.name), staged: verify.sha256(staged)}
+        verify.supply_erc(hashes, self.gds)
+
+        faults = {
+            "untied substrate": lambda bodies: bodies[0].update(ties=[]),
+            "substrate on the well tie": lambda bodies: bodies[0].update(ties=["nwell"]),
+            "untied well": lambda bodies: bodies[1].update(ties=[]),
+            "well on the substrate tie": lambda bodies: bodies[1].update(ties=["substrate"]),
+            "one well listed twice": lambda bodies: bodies[1].update(id=bodies[2]["id"]),
+            "missing well": lambda bodies: bodies.pop(),
+        }
+        for name, fault in faults.items():
+            self.edit_erc = lambda provenance, fault=fault: fault(provenance["substrate_bodies"])
+            with self.subTest(name), self.assertRaisesRegex(ValueError, "supply ERC found a defect"):
+                verify.supply_erc(hashes, self.gds)
 
     def test_lvs_must_match_the_spice_include(self):
         self.out.mkdir()

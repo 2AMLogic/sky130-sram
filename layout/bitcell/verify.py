@@ -213,11 +213,17 @@ def supply_erc(hashes, gds):
                 'erc.net_connectivity:["VDD"]', 'erc.net_connectivity:["VSS"]',
                 "erc.supply_short", "erc.supply_short.substrate"}
     islands = {net["name"]: (net["matched_islands"], net["expected_islands"]) for net in erc["nets"]}
-    wells = [body for body in erc["provenance"]["substrate_bodies"] if body["kind"] == "well"]
+    # A check named "substrate" can still describe a well. Grade the bodies klt found, by assigned net.
+    assigned = {tie["name"]: tie["net"] for tie in json.loads(spec.read_text())["ties"]}
+    bodies = {(body["kind"], body["id"]): {assigned[name] for name in body["ties"]}
+              for body in erc["provenance"]["substrate_bodies"]}
+    wells = [nets for (kind, _), nets in bodies.items() if kind == "well"]
+    substrate = [nets for (kind, _), nets in bodies.items() if kind == "substrate"]
     if (erc["erc_status"] != "clean" or erc["erc_finding_count"] != 0
             or cover["skipped"] or cover["inapplicable"]
             or not cover["missing_tie_checked"] or not required <= set(cover["checked"])
-            or islands != {"VDD": (1, 1), "VSS": (1, 1)} or len(wells) != COLS):
+            or islands != {"VDD": (1, 1), "VSS": (1, 1)}
+            or wells != [{"VDD"}] * COLS or substrate != [{"VSS"}]):
         raise ValueError(f"{gds.stem}: supply ERC found a defect or skipped a check. See {gds.stem}.erc.json.gz")
     return erc
 
