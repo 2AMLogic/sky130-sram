@@ -21,7 +21,7 @@ EXPERIMENT = Path(__file__).resolve().parent
 SIM = EXPERIMENT.parent
 ROOT = SIM.parent
 MACRO = ROOT / "design/macro"
-sys.path[:0] = [str(SIM), str(MACRO)]
+sys.path[:0] = [str(SIM), str(MACRO), str(EXPERIMENT)]
 
 from harness import corners, pdk, report, runner, toolchain
 import generate
@@ -73,12 +73,22 @@ def prepare(work, models, kinds):
 def grade_run(work):
     results = []
     for case in json.loads((work / "cases.json").read_text()):
+        out = work / "out" / case["id"]
         try:
-            times, waves = bench.read_waves(work / "out" / case["id"] / "waves.dat")
+            times, waves = bench.read_waves(out / "waves.dat")
+            case = {**case, "waves_sha256": sha256(out / "waves.dat"), "duration_s": duration(out)}
             results.append({**case, **bench.grade(times, waves, case["vdd"])})
         except (ValueError, OSError) as exc:
             results.append({**case, "error": str(exc), "pass": False})
     return results
+
+
+def duration(out):
+    """Seconds the deck ran, from klt's unit record when there is one."""
+    try:
+        return json.loads((out / "unit.json").read_text())["result"]["duration_s"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
 
 
 def verdict(results, require_both=True):
@@ -108,6 +118,12 @@ def job_ids(node):
         for item in node:
             found.update(job_ids(item))
     return sorted(found)
+
+
+def init_lines(init):
+    """The ngspice init lines klt reports, as a list or under `lines`."""
+    lines = init.get("lines") if isinstance(init, dict) else init
+    return [str(line) for line in lines] if isinstance(lines, list) else []
 
 
 def render(results, source, environment):
@@ -174,16 +190,31 @@ def render(results, source, environment):
     for r in results:
         lines += [f"| {r['kind']} | deck `{r['id']}.spice` | `{r['deck_sha256']}` |",
                   f"| {r['kind']} | netlist `{r['netlist']}` | `{r['netlist_sha256']}` |"]
+        if r.get("waves_sha256"):
+            lines.append(f"| {r['kind']} | waveforms `out/{r['id']}/waves.dat` | `{r['waves_sha256']}` |")
+    remote = environment.get("remote") or {}
+    worker_pdk = ((remote.get("worker_environment") or {}).get("pdk") or {}).get("stamp_text")
+    took = ", ".join(f"{r['kind']} {r['duration_s']:.0f} s" for r in results if r.get("duration_s"))
     lines += [
         "", "The smoke netlist is `design/macro/sram_256x32.spice` byte for byte. Its header "
         "lists the SHA-256 of each block export it was derived from.", "",
         f"- Simulation commit `{source['git']['commit']}`"
         + (" (modified checkout)" if source["git"]["dirty"] else ""),
-        f"- PDK: sky130A, {source['pdk']}",
-        f"- ngspice {environment.get('engine_version')}; klt {environment.get('klt_version')}; "
-        f"Python {source['python']}",
-        "- Batch jobs: " + (", ".join(f"`{j}`" for j in job_ids(environment)) or "none (local run)"),
     ]
+    if grader := source.get("grader_git"):
+        lines.append(f"- Grader commit `{grader['commit']}`" + (" (modified checkout)" if grader["dirty"] else ""))
+    lines += [
+        f"- PDK: sky130A, {source['pdk']}" + (f"; on the worker, {worker_pdk}" if worker_pdk else ""),
+        f"- ngspice {environment.get('engine_version')}, {environment.get('threads_per_worker') or 'default'} "
+        f"thread(s) per deck, init `{'; '.join(init_lines(environment.get('ngspice_init')))}`",
+        f"- klt {environment.get('klt_version')} ran the decks"
+        + (f"; klt {remote['client_klt_version']} submitted them" if remote.get("client_klt_version") else "")
+        + f"; Python {source['python']} built and graded them",
+        "- Batch jobs: " + (", ".join(f"`{j}`" for j in job_ids(environment)) or "none (local run)")
+        + (f" on {remote['instance_type']}" if remote.get("instance_type") else ""),
+    ]
+    if took:
+        lines.append(f"- Deck run time: {took}")
     return "\n".join(lines) + "\n"
 
 
@@ -192,16 +223,19 @@ def write_record(work, results):
         print("Not recorded: the run is not a passing smoke with its detected fault")
         return
     source = json.loads((work / "provenance.json").read_text())
+    source["grader_git"] = report.git_provenance(ROOT)
     environment = json.loads((work / "transport.json").read_text()).get("environment", {})
+    provenance_json = (json.dumps(source, indent=2) + "\n").encode("utf-8")
     results_json = (json.dumps(results, indent=1) + "\n").encode("utf-8")
     record_id, bundle = report.reserve_record_id(ROOT, EXPERIMENT, git=source["git"])
     with tarfile.open(bundle / "run.tar.xz", "x:xz") as tar:
-        for path in sorted([*work.glob("*.spice"), work / "request.json", work / "cases.json",
-                            work / "provenance.json"]):
+        for path in sorted([*work.glob("*.spice"), work / "request.json", work / "cases.json"]):
             tar.add(path, arcname=path.name)
-        member = tarfile.TarInfo("results.json")
-        member.size = len(results_json)
-        tar.addfile(member, io.BytesIO(results_json))
+        # This grading, leaving the run directory's own files as they were.
+        for name, content in (("results.json", results_json), ("provenance.json", provenance_json)):
+            member = tarfile.TarInfo(name)
+            member.size = len(content)
+            tar.addfile(member, io.BytesIO(content))
         for path in sorted((work / "out").glob("*/*")):
             if path.name in ("unit.json", "waves.dat"):
                 tar.add(path, arcname=str(path.relative_to(work)))

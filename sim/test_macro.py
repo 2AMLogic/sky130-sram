@@ -256,8 +256,20 @@ class VerdictTests(unittest.TestCase):
         for kind, words in (("smoke", GOOD), (bench.MASK_SWAP, SWAPPED)):
             results.append({**case(kind, words), "point": bench.POINT, "deck_sha256": "d" * 64,
                             "netlist": run.NETLISTS[kind], "netlist_sha256": "e" * 64})
-        source = {"git": {"commit": "1" * 40, "dirty": False}, "pdk": "fixture PDK", "python": "3.12"}
-        text = run.render(results, source, {"engine_version": "47", "klt_version": "0.0"})
+        results[0].update(waves_sha256="f" * 64, duration_s=962.2)
+        source = {"git": {"commit": "1" * 40, "dirty": False}, "pdk": "fixture PDK", "python": "3.12",
+                  "grader_git": {"commit": "2" * 40, "dirty": False}}
+        environment = {"engine_version": "47", "klt_version": "0.0", "threads_per_worker": 1,
+                       "ngspice_init": {"source": "request", "lines": ["option klu", "option noinit"]},
+                       "remote": {"job_id": "klt-sim-fixture", "instance_type": "fixture.large",
+                                  "client_klt_version": "9.9",
+                                  "worker_environment": {"pdk": {"stamp_text": "worker PDK"}}}}
+        self.assertIn("none (local run)", run.render(results, source, {"engine_version": "47"}))
+        text = run.render(results, source, environment)
+        for wanted in ("f" * 64, "2" * 40, "worker PDK", "`klt-sim-fixture` on fixture.large",
+                       "klt 9.9 submitted them", "smoke 962 s", "1 thread(s) per deck",
+                       "init `option klu; option noinit`"):
+            self.assertIn(wanted, text)
         for wanted in ("**PASS**", "sampled 5 ns after the 50 % point", "0.9 VDD", "0.1 VDD",
                        "`DEADBEEF`", "`CA34BA78`", "`CA3456BE`", "fault detected", "d" * 64, "e" * 64,
                        "`21524110`", "`35014541`", "graded at 0.9 ns", "one ideal switch per storage node",
