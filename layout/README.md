@@ -125,6 +125,12 @@ cross-checks, with the tile's deck settings, category assertions and
 narrow-M1 control. The 326 unmodeled native IDs are the same as the tile's.
 [DRC reports](bitcell/records/2027-01-01/) · [Native rule list](bitcell/records/2027-01-01/native-only.txt)
 
+**Before macro signoff**, resolve the separate
+[Magic full-DRC finding](https://github.com/2AMLogic/sky130-sram/pull/80#issuecomment-8286443045).
+Two poly contacts in every upstream leaf sit 215 nm from P diffusion.
+The pinned sky130A Magic rule `licon.9 + psdm.5a` requires 235 nm.
+This diagnostic is outside the three decks above.
+
 LVS matched all 49,152 devices, 16,642 nets and 258 anchored pins against a
 generated reference with one leaf per row and column. All 49,152 bodies
 graded `verified`. A 0.14 µm M1 bridge from `BL32` to its neighbouring VSS
@@ -185,14 +191,20 @@ gzip -dc layout/bitcell/records/2026-12-29/tapped_4x4.lvs.json.gz | jq '.counts,
 The 128 × 64 array has its own run in the same environment.
 
 ```sh
-python -m layout.bitcell.verify "$(mktemp -d)" --array --jobs 2
-sha256sum layout/bitcell/array_128x64.gds layout/bitcell/array_128x64.spice
-jq '.sha256, .lvs, .planted_short_bl, .latchup' layout/bitcell/records/2027-01-01/record.json
+out="$(mktemp -d)"
+python -m layout.bitcell.verify "$out" --array --jobs 2
+jq '.sha256, .lvs, .planted_short_bl, .latchup' "$out/record.json"
+(cd "$out" && jq -r '.sha256 | to_entries[] | "\(.value)  \(.key)"' record.json | sha256sum -c -)
 ```
 
-It regenerates the array GDS and its reference, compares their bytes with the
-committed files, then runs the port check, the three DRC decks, LVS on the
-array and on the planted short, supply ERC, both tap-distance rules and the
-bounding-box measurement. `record.json` in the output directory gathers the
-tool, PDK and deck identities, input hashes and results. Allow about 40
-minutes with `--jobs 2`. The two LVS runs take most of it.
+The runner copies the pinned leaf GDS and SPICE include into `$out/upstream`,
+regenerates the array GDS and reference in `$out`, checks them against the
+checkout and copies both JSON specs. The port check, three DRC decks, both
+LVS runs, supply ERC, tap-distance checks and area measurement all use these
+staged files. Allow about 40 minutes with `--jobs 2`, mostly for LVS.
+
+`record.json` contains the tool, PDK and deck identities, results and input
+hashes captured before the checks. Those hashes describe the run directory
+even if the checkout changes. The runner compares the hashes reported by
+the tools with the captured values and rechecks the files before writing
+the record. The last command verifies the six recorded inputs in place.

@@ -7,13 +7,24 @@ import subprocess
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from shutil import copyfile
 
-import klayout.db as db
+from klayout import db
 
-from layout.bitcell.generate import (ARRAY, COLS, HERE, LAYERS, ROWS, SOURCE, Y_PITCH, check_sources,
-                                     generate, generate_array, write_reference)
+from layout.bitcell.generate import (
+    ARRAY,
+    COLS,
+    HERE,
+    LAYERS,
+    ROWS,
+    SOURCE,
+    Y_PITCH,
+    check_sources,
+    generate,
+    generate_array,
+    write_reference,
+)
 from layout.toolchain_pin import check, sha256
-
 
 MACRO_BUDGET_UM2_PER_BIT = 21.97  # spec/target-spec.md, Area row
 # Net, pin and error-category signature of each planted connectivity fault.
@@ -27,13 +38,19 @@ LATCHUP = {
 }
 
 
-def report(out, name, args, expected_exit=0):
+def report(hashes, gds, kind, args, expected_exit=0):
+    out = gds.parent
+    name = f"{gds.stem}.{kind}"
     dest = out / f"{name}.json.gz"
-    result = subprocess.run(["klt", *args, "--format", "json"], cwd=HERE, stdout=subprocess.PIPE)
+    result = subprocess.run(["klt", *args, "--format", "json"], cwd=out, stdout=subprocess.PIPE, check=False)
     dest.write_bytes(gzip.compress(result.stdout, mtime=0))
     if result.returncode != expected_exit:
         raise RuntimeError(f"{name}: klt returned {result.returncode}, expected {expected_exit}. See {dest}")
-    return json.loads(result.stdout)
+    data = json.loads(result.stdout)
+    digest = data["input_hash"] if kind in LATCHUP else data["provenance"]["input"]["content_hash"]
+    if digest != "sha256:" + hashes[gds]:
+        raise ValueError(f"{name}: report does not match {gds.name}")
+    return data
 
 
 def native_decks(pdk, out):
@@ -62,20 +79,44 @@ def native_decks(pdk, out):
 def setup(out):
     """Check the pins, then build the three decks and the 4 x 4 width control."""
     pdk, pins = check()
-    check_sources()
     out.mkdir(parents=True, exist_ok=True)
     if any(out.iterdir()):
         raise ValueError(f"Choose an empty output directory: {out}")
+    # Preserve the SPICE .include and check the copies used by the generators and LVS.
+    source = out / "upstream"
+    source.mkdir()
+    for name in ("bitcell_6t.gds", "bitcell_6t.spice"):
+        copyfile(SOURCE / name, source / name)
+    check_sources(source)
     narrow = out / "narrow_m1.gds"
-    generate(narrow, 4, fault="narrow_m1")
+    generate(narrow, 4, fault="narrow_m1", source=source)
     decks = {"curated": ["--deck", "sky130", "--expect-deck-hash", "sha256:" + pins["curated_deck_sha256"]],
              **dict(native_decks(pdk, out))}
     return pdk, decks, narrow
 
 
-def drc(out, pdk, gds, deck, flags, narrow):
+def stage_inputs(out, generated, copies, controls):
+    """Bind the jobs and the record to the same bytes before running any checks."""
+    for path in copies:
+        copyfile(HERE / path.name, path)
+    tracked = [*generated, *copies, out / "upstream/bitcell_6t.gds", out / "upstream/bitcell_6t.spice"]
+    hashes = {path: sha256(path) for path in [*tracked, *controls]}
+    for path in generated:
+        if hashes[path] != sha256(HERE / path.name):
+            raise ValueError(f"{path.name} has drifted from the generator. Review {path}.")
+    return hashes, {str(path.relative_to(out)): hashes[path] for path in tracked}
+
+
+def check_unchanged(hashes):
+    # Some inputs (e.g. the tap net spec) have no content hash in the tool report.
+    for path, digest in hashes.items():
+        if sha256(path) != digest:
+            raise ValueError(f"Verification input changed during the run: {path}")
+
+
+def drc(hashes, pdk, gds, deck, flags, narrow):
     rule = "met1.width.1" if deck == "curated" else "m1.1"
-    result = report(out, f"{gds.stem}.{deck}", [
+    result = report(hashes, gds, deck, [
         "drc", gds.name, *flags, "--negative-control", narrow,
         "--negative-control-categories", rule, "--pdk", pdk.variant,
         "--pdk-root", pdk.path.parent, "--portable-paths",
@@ -97,7 +138,7 @@ def native_only(out, reports):
     (out / "native-only.txt").write_text("\n".join(sorted(native & unmodeled)) + "\n")
 
 
-def compare(out, gds, top, reference, rows, cols, fault=None):
+def compare(hashes, gds, top, reference, rows, cols, fault=None):
     request = {
         "layout": {"file": str(gds), "top": top, "deck": "sky130", "label_scope": "top"},
         "reference": {"netlist": str(reference), "top": top,
@@ -107,11 +148,17 @@ def compare(out, gds, top, reference, rows, cols, fault=None):
         "portable_paths": True,
     }
     name = f"{gds.stem}.lvs"
-    path = out / f"{name}.request.json"
+    path = gds.parent / f"{name}.request.json"
     path.write_text(json.dumps(request, indent=2) + "\n")
     # A full-array mismatch list is too large to retain. Its counts are kept.
     omit = ["--omit-mismatches"] if top == ARRAY else []
-    lvs = report(out, name, ["lvs", path, *omit], expected_exit=3 if fault else 0)
+    lvs = report(hashes, gds, "lvs", ["lvs", path, *omit], expected_exit=3 if fault else 0)
+    env = lvs["environment"]
+    closure = [item["sha256"] for item in env["reference_netlist_closure"]]
+    include = reference.parent / "upstream/bitcell_6t.spice"
+    if (env["layout_sha256"] != hashes[gds] or env["reference_sha256"] != hashes[reference]
+            or sorted(closure) != sorted([hashes[reference], hashes[include]])):
+        raise ValueError(f"{name}: report does not match the layout, reference or include")
     counts = lvs["counts"]
     bits = rows * cols
     if fault:
@@ -133,13 +180,13 @@ def compare(out, gds, top, reference, rows, cols, fault=None):
             or lvs["body_verification"]["status"] != "verified"
             or lvs["body_verification"]["inspected_count"] != 6 * bits
             or lvs["top_level_pin_anchoring"]["anchored_pin_count"] != pins
-            or any(counts[k] != dict(layout=v, reference=v, matched=v) for k, v in totals.items())):
+            or any(counts[k] != {"layout": v, "reference": v, "matched": v} for k, v in totals.items())):
         raise ValueError(f"{top}: incomplete device, net, pin or body match. See {name}.json.gz")
     return lvs
 
 
-def measure(out, gds, top, bits):
-    stats = report(out, f"{top}.stats", ["stats", gds.name, "--top", top])
+def measure(hashes, gds, top, bits):
+    stats = report(hashes, gds, "stats", ["stats", gds.name, "--top", top])
     bbox = stats["bbox_um"]
     footprint = round(bbox["width"] * bbox["height"], 9)
     per_bit = round(footprint / bits, 9)
@@ -148,15 +195,19 @@ def measure(out, gds, top, bits):
         "bits": bits, "bbox_um": bbox, "bbox_area_um2": footprint, "um2_per_bit": per_bit,
         "macro_budget_um2_per_bit": MACRO_BUDGET_UM2_PER_BIT,
         "headroom_um2_per_bit": round(MACRO_BUDGET_UM2_PER_BIT - per_bit, 9),
-        "layout_sha256": sha256(gds),
+        "layout_sha256": hashes[gds],
     }
 
 
-def supply_erc(out, gds):
+def supply_erc(hashes, gds):
     """Grade supply continuity and well ties. Antenna ratios are left to the macro."""
     # The deck names the isolation layer, so a short through the substrate is decidable.
-    erc = report(out, f"{gds.stem}.erc", ["erc", gds.name, "supply_erc.json", "--top", gds.stem,
-                                          "--deck", "sky130", "--findings-only", "--compact"], expected_exit=4)
+    spec = gds.parent / "supply_erc.json"
+    erc = report(hashes, gds, "erc", [
+        "erc", gds.name, spec.name, "--top", gds.stem, "--deck", "sky130", "--findings-only", "--compact",
+    ], expected_exit=4)
+    if erc["provenance"]["spec"]["content_hash"] != "sha256:" + hashes[spec]:
+        raise ValueError(f"{gds.stem}: ERC report does not match supply_erc.json")
     cover = erc["erc_coverage"]
     required = {'erc.missing_tie:["nwell"]', 'erc.missing_tie:["substrate"]',
                 'erc.net_connectivity:["VDD"]', 'erc.net_connectivity:["VSS"]',
@@ -171,11 +222,13 @@ def supply_erc(out, gds):
     return erc
 
 
-def tap_distance(out, gds, rule, islands, taps_per_island):
+def tap_distance(hashes, gds, rule, islands, taps_per_island):
     subject, taps, island, net = LATCHUP[rule]
     args = ["tap-distance", gds.name, "--subject", subject, "--taps", taps, "--tap-net", net,
             "--net-spec", "tap_nets.json", "--max-distance-um", str(LATCHUP_UM), "--top", gds.stem]
-    result = report(out, f"{gds.stem}.{rule}", args + (["--island", island] if island else []))
+    result = report(hashes, gds, rule, args + (["--island", island] if island else []))
+    if result["net_spec"] != "tap_nets.json":
+        raise ValueError(f"{gds.stem}: {rule} report does not name tap_nets.json")
     if (result["status"] != "pass" or result["violation_count"] != 0
             or [item["tap_count"] for item in result["islands"]] != [taps_per_island] * islands):
         raise ValueError(f"{gds.stem}: {rule} tap coverage is incomplete. See {gds.stem}.{rule}.json.gz")
@@ -216,21 +269,21 @@ def bitline_ports(out, gds):
 def verify(out):
     pdk, decks, narrow = setup(out)
     opened = out / "open_wl.gds"
-    generate(opened, 4, fault="open_wl")
+    generate(opened, 4, fault="open_wl", source=out / "upstream")
+    reference = out / "reference.spice"
+    layouts = {side: out / f"tapped_{side}x{side}.gds" for side in (1, 4)}
+    for side, gds in layouts.items():
+        generate(gds, side, source=out / "upstream")
+    hashes, _ = stage_inputs(out, layouts.values(), [reference], [opened, narrow])
     area = {}
     reports = []
-    for side in (1, 4):
-        top = f"tapped_{side}x{side}"
-        gds = HERE / f"{top}.gds"
-        fresh = out / gds.name
-        generate(fresh, side)
-        if fresh.read_bytes() != gds.read_bytes():
-            raise ValueError(f"{gds.name} has drifted from the generator. Review {fresh}.")
-        reports += [(deck, drc(out, pdk, gds, deck, flags, narrow)) for deck, flags in decks.items()]
-        compare(out, gds, top, HERE / "reference.spice", side, side)
-        area[top] = measure(out, gds, top, side * side)
+    for side, gds in layouts.items():
+        reports += [(deck, drc(hashes, pdk, gds, deck, flags, narrow)) for deck, flags in decks.items()]
+        compare(hashes, gds, gds.stem, reference, side, side)
+        area[gds.stem] = measure(hashes, gds, gds.stem, side * side)
 
-    compare(out, opened, "tapped_4x4", HERE / "reference.spice", 4, 4, fault="open_wl")
+    compare(hashes, opened, "tapped_4x4", reference, 4, 4, fault="open_wl")
+    check_unchanged(hashes)
     (out / "area.json").write_text(json.dumps(area, indent=2) + "\n")
     native_only(out, reports)
     print(f"Both layouts and both negative controls passed. Reports in {out}")
@@ -239,35 +292,34 @@ def verify(out):
 def verify_array(out, jobs):
     """Check the committed 128 x 64 array. Every klt run is independent of the others."""
     pdk, decks, narrow = setup(out)
-    gds, reference = HERE / f"{ARRAY}.gds", HERE / f"{ARRAY}.spice"
-    for committed, rebuild in ((gds, generate_array), (reference, write_reference)):
-        fresh = out / committed.name
-        rebuild(fresh)
-        if fresh.read_bytes() != committed.read_bytes():
-            raise ValueError(f"{committed.name} has drifted from the generator. Review {fresh}.")
+    gds, reference = out / f"{ARRAY}.gds", out / f"{ARRAY}.spice"
+    source = out / "upstream"
+    generate_array(gds, source=source)
+    write_reference(reference)
     shorted = out / "short_bl.gds"
-    generate_array(shorted, fault="short_bl")
+    generate_array(shorted, fault="short_bl", source=source)
+    specs = [out / "supply_erc.json", out / "tap_nets.json"]
+    hashes, tracked = stage_inputs(out, [gds, reference], specs, [shorted, narrow])
     bitline_ports(out, gds)
 
     with ThreadPoolExecutor(jobs) as pool:
-        checks = {deck: pool.submit(drc, out, pdk, gds, deck, flags, narrow) for deck, flags in decks.items()}
-        checks["lvs"] = pool.submit(compare, out, gds, ARRAY, reference, ROWS, COLS)
-        checks["fault"] = pool.submit(compare, out, shorted, ARRAY, reference, ROWS, COLS, fault="short_bl")
-        checks["erc"] = pool.submit(supply_erc, out, gds)
+        checks = {deck: pool.submit(drc, hashes, pdk, gds, deck, flags, narrow) for deck, flags in decks.items()}
+        checks["lvs"] = pool.submit(compare, hashes, gds, ARRAY, reference, ROWS, COLS)
+        checks["fault"] = pool.submit(compare, hashes, shorted, ARRAY, reference, ROWS, COLS, fault="short_bl")
+        checks["erc"] = pool.submit(supply_erc, hashes, gds)
         # One substrate tap per VSS track and row pair; one well tap per cell.
-        checks["lu2"] = pool.submit(tap_distance, out, gds, "lu2", 1, ROWS * COLS)
-        checks["lu3"] = pool.submit(tap_distance, out, gds, "lu3", COLS, ROWS)
-        checks["area"] = pool.submit(measure, out, gds, ARRAY, ROWS * COLS)
+        checks["lu2"] = pool.submit(tap_distance, hashes, gds, "lu2", 1, ROWS * COLS)
+        checks["lu3"] = pool.submit(tap_distance, hashes, gds, "lu3", COLS, ROWS)
+        checks["area"] = pool.submit(measure, hashes, gds, ARRAY, ROWS * COLS)
         done = {name: check.result() for name, check in checks.items()}
 
     native_only(out, [(deck, done[deck]) for deck in decks])
+    check_unchanged(hashes)
     native = done["mr"]
-    tracked = [gds, reference, HERE / "supply_erc.json", HERE / "tap_nets.json",
-               SOURCE / "bitcell_6t.gds", SOURCE / "bitcell_6t.spice"]
     record = {
         "layout": gds.name,
         "scope": "array only: no periphery. The area budget applies to the finished macro.",
-        "sha256": {str(path.relative_to(HERE)): sha256(path) for path in tracked},
+        "sha256": tracked,
         "tools": {
             "klt_git_commit": native["provenance"]["klt_git_commit"],
             "klayout_version": native["provenance"]["klayout_version"],
@@ -280,7 +332,7 @@ def verify_array(out, jobs):
         "lvs": {"status": done["lvs"]["status"], "counts": done["lvs"]["counts"],
                 "bodies_verified": done["lvs"]["body_verification"]["inspected_count"],
                 "anchored_pins": done["lvs"]["top_level_pin_anchoring"]["anchored_pin_count"]},
-        "planted_short_bl": {"layout_sha256": sha256(shorted), "status": done["fault"]["status"],
+        "planted_short_bl": {"layout_sha256": hashes[shorted], "status": done["fault"]["status"],
                              "counts": done["fault"]["counts"],
                              "category_error_counts": done["fault"]["category_error_counts"]},
         "supply_erc": {"erc_status": done["erc"]["erc_status"],

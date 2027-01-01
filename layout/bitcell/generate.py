@@ -5,7 +5,7 @@ Coordinates are integer nanometres on the leaf's 1 nm database grid.
 
 from pathlib import Path
 
-import klayout.db as db
+from klayout import db
 
 from layout.toolchain_pin import sha256
 
@@ -26,12 +26,12 @@ LAYERS = {
 ORIENT = ((db.Trans.R0, db.Trans.M90), (db.Trans.M0, db.Trans.R180))
 
 
-def check_sources():
+def check_sources(source=SOURCE):
     for name, digest in [
         ("bitcell_6t.gds", "1890ea99a7c2e4cade2e00223dd6aa36ca0590492335093707c9f68ed3fea309"),
         ("bitcell_6t.spice", "a283a8edd5f9ed027c79a285e638f648e02bae7b9520777f62102992d7dfee80"),
     ]:
-        if sha256(SOURCE / name) != digest:
+        if sha256(source / name) != digest:
             raise ValueError(f"pinned sibling input changed: {name}")
 
 
@@ -76,9 +76,9 @@ def wl_y(row):
     return row * Y_PITCH + (LEAF_HEIGHT - 1105 if row % 2 else 1105)
 
 
-def open_leaf():
+def open_leaf(source):
     ly = db.Layout()
-    ly.read(str(SOURCE / "bitcell_6t.gds"))
+    ly.read(str(source / "bitcell_6t.gds"))
     return ly, ly.top_cell()
 
 
@@ -88,9 +88,9 @@ def write(ly, path):
     ly.write(str(path), opts)
 
 
-def generate(path, side, *, fault=None):
+def generate(path, side, *, fault=None, source=SOURCE):
     """Place a square of leaf instances, route its ports and close its edges."""
-    ly, leaf = open_leaf()
+    ly, leaf = open_leaf(source)
     top = Pen(ly, f"tapped_{side}x{side}")
     xmax = (side - 1) * X_PITCH + LEAF_WIDTH
     ymax = (side - 1) * Y_PITCH + LEAF_HEIGHT
@@ -148,13 +148,13 @@ def generate(path, side, *, fault=None):
     write(ly, path)
 
 
-def generate_array(path, *, fault=None):
+def generate_array(path, *, fault=None, source=SOURCE):
     """Step one mirrored 2 x 2 unit 32 x 64 times and label the edge ports.
 
     The unit owns everything periodic, drawn across its west and south
     seams: word-line straps, supply rails, wells and substrate taps.
     """
-    ly, leaf = open_leaf()
+    ly, leaf = open_leaf(source)
     unit = Pen(ly, "array_2x2")
     period_x, period_y = 2 * X_PITCH, 2 * Y_PITCH
     gap_x, gap_y = X_PITCH - LEAF_WIDTH, Y_PITCH - LEAF_HEIGHT
