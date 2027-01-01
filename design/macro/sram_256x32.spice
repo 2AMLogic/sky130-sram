@@ -1,0 +1,1739 @@
+* sram_256x32: 256 x 32 single-port SRAM macro, 128 rows x 64 columns, 2:1 column mux.
+* Derived by design/macro/generate.py from the block exports copied below. Do not edit.
+* f8a877aad96057880683691d0b90de96c2d098ebf0d0d36fe07bf210f52f8d64  design/bitcell/bitcell.spice
+* 97035200b794e951c33e400d16e73cfecad7b1c5e053c0273ce801b710cfacc9  design/row_decoder/row_decoder.spice
+* 6481653494bb2f7224cc63f39daa3aabdc7e9fa5fc7481a08d0579457e938ee2  design/netlist/input_path.spice
+* b131b9a745d51deec0aeb2b9ef04d9b2b2afc8d91db177c89322ebadadae19a0  design/control/control.spice
+* 5be290b68460b5371f1f63ad00b2403b30597c50ad7e00eca11c11c1a9f3dc82  design/bitline/precharge.spice
+* 00cff15350ce8bc85fb7130f16ba40aa6197cd8e7d0beb17499e734a8eb09d05  design/bitline/column_mux.spice
+* 99b6ebb9a85923ffa4f0a400a9803c59bb66087d675f991719389064a572f1f7  design/bitline/write_driver.spice
+* 83a972e2d513ac889f91756abd3a6a578a8d0e35e719f150ca6de6fc58a8f772  design/netlist/sense_amp.spice
+
+.subckt sram_256x32 CLK CSB WEB WMASK[3] WMASK[2] WMASK[1] WMASK[0] ADDR[7] ADDR[6] ADDR[5] ADDR[4]
++ ADDR[3] ADDR[2] ADDR[1] ADDR[0] DIN[31] DIN[30] DIN[29] DIN[28] DIN[27] DIN[26] DIN[25] DIN[24]
++ DIN[23] DIN[22] DIN[21] DIN[20] DIN[19] DIN[18] DIN[17] DIN[16] DIN[15] DIN[14] DIN[13] DIN[12]
++ DIN[11] DIN[10] DIN[9] DIN[8] DIN[7] DIN[6] DIN[5] DIN[4] DIN[3] DIN[2] DIN[1] DIN[0] DOUT[31]
++ DOUT[30] DOUT[29] DOUT[28] DOUT[27] DOUT[26] DOUT[25] DOUT[24] DOUT[23] DOUT[22] DOUT[21] DOUT[20]
++ DOUT[19] DOUT[18] DOUT[17] DOUT[16] DOUT[15] DOUT[14] DOUT[13] DOUT[12] DOUT[11] DOUT[10] DOUT[9]
++ DOUT[8] DOUT[7] DOUT[6] DOUT[5] DOUT[4] DOUT[3] DOUT[2] DOUT[1] DOUT[0] VDD VSS
+*.PININFO CLK:I CSB:I WEB:I WMASK[3]:I WMASK[2]:I WMASK[1]:I WMASK[0]:I ADDR[7]:I ADDR[6]:I
+*.PININFO ADDR[5]:I ADDR[4]:I ADDR[3]:I ADDR[2]:I ADDR[1]:I ADDR[0]:I DIN[31]:I DIN[30]:I DIN[29]:I
+*.PININFO DIN[28]:I DIN[27]:I DIN[26]:I DIN[25]:I DIN[24]:I DIN[23]:I DIN[22]:I DIN[21]:I DIN[20]:I
+*.PININFO DIN[19]:I DIN[18]:I DIN[17]:I DIN[16]:I DIN[15]:I DIN[14]:I DIN[13]:I DIN[12]:I DIN[11]:I
+*.PININFO DIN[10]:I DIN[9]:I DIN[8]:I DIN[7]:I DIN[6]:I DIN[5]:I DIN[4]:I DIN[3]:I DIN[2]:I DIN[1]:I
+*.PININFO DIN[0]:I DOUT[31]:O DOUT[30]:O DOUT[29]:O DOUT[28]:O DOUT[27]:O DOUT[26]:O DOUT[25]:O
+*.PININFO DOUT[24]:O DOUT[23]:O DOUT[22]:O DOUT[21]:O DOUT[20]:O DOUT[19]:O DOUT[18]:O DOUT[17]:O
+*.PININFO DOUT[16]:O DOUT[15]:O DOUT[14]:O DOUT[13]:O DOUT[12]:O DOUT[11]:O DOUT[10]:O DOUT[9]:O
+*.PININFO DOUT[8]:O DOUT[7]:O DOUT[6]:O DOUT[5]:O DOUT[4]:O DOUT[3]:O DOUT[2]:O DOUT[1]:O DOUT[0]:O
+*.PININFO VDD:B VSS:B
+* One clock buffer and 46 input registers.
+Xclkbuf CLK clki VDD VSS clock_buffer
+Xreg_csb_q CSB clki csb_q VDD VSS input_register
+Xreg_web_q WEB clki web_q VDD VSS input_register
+Xreg_addr_q_7 ADDR[7] clki addr_q_7 VDD VSS input_register
+Xreg_addr_q_6 ADDR[6] clki addr_q_6 VDD VSS input_register
+Xreg_addr_q_5 ADDR[5] clki addr_q_5 VDD VSS input_register
+Xreg_addr_q_4 ADDR[4] clki addr_q_4 VDD VSS input_register
+Xreg_addr_q_3 ADDR[3] clki addr_q_3 VDD VSS input_register
+Xreg_addr_q_2 ADDR[2] clki addr_q_2 VDD VSS input_register
+Xreg_addr_q_1 ADDR[1] clki addr_q_1 VDD VSS input_register
+Xreg_addr_q_0 ADDR[0] clki addr_q_0 VDD VSS input_register
+Xreg_wmask_q_3 WMASK[3] clki wmask_q_3 VDD VSS input_register
+Xreg_wmask_q_2 WMASK[2] clki wmask_q_2 VDD VSS input_register
+Xreg_wmask_q_1 WMASK[1] clki wmask_q_1 VDD VSS input_register
+Xreg_wmask_q_0 WMASK[0] clki wmask_q_0 VDD VSS input_register
+Xreg_din_q_31 DIN[31] clki din_q_31 VDD VSS input_register
+Xreg_din_q_30 DIN[30] clki din_q_30 VDD VSS input_register
+Xreg_din_q_29 DIN[29] clki din_q_29 VDD VSS input_register
+Xreg_din_q_28 DIN[28] clki din_q_28 VDD VSS input_register
+Xreg_din_q_27 DIN[27] clki din_q_27 VDD VSS input_register
+Xreg_din_q_26 DIN[26] clki din_q_26 VDD VSS input_register
+Xreg_din_q_25 DIN[25] clki din_q_25 VDD VSS input_register
+Xreg_din_q_24 DIN[24] clki din_q_24 VDD VSS input_register
+Xreg_din_q_23 DIN[23] clki din_q_23 VDD VSS input_register
+Xreg_din_q_22 DIN[22] clki din_q_22 VDD VSS input_register
+Xreg_din_q_21 DIN[21] clki din_q_21 VDD VSS input_register
+Xreg_din_q_20 DIN[20] clki din_q_20 VDD VSS input_register
+Xreg_din_q_19 DIN[19] clki din_q_19 VDD VSS input_register
+Xreg_din_q_18 DIN[18] clki din_q_18 VDD VSS input_register
+Xreg_din_q_17 DIN[17] clki din_q_17 VDD VSS input_register
+Xreg_din_q_16 DIN[16] clki din_q_16 VDD VSS input_register
+Xreg_din_q_15 DIN[15] clki din_q_15 VDD VSS input_register
+Xreg_din_q_14 DIN[14] clki din_q_14 VDD VSS input_register
+Xreg_din_q_13 DIN[13] clki din_q_13 VDD VSS input_register
+Xreg_din_q_12 DIN[12] clki din_q_12 VDD VSS input_register
+Xreg_din_q_11 DIN[11] clki din_q_11 VDD VSS input_register
+Xreg_din_q_10 DIN[10] clki din_q_10 VDD VSS input_register
+Xreg_din_q_9 DIN[9] clki din_q_9 VDD VSS input_register
+Xreg_din_q_8 DIN[8] clki din_q_8 VDD VSS input_register
+Xreg_din_q_7 DIN[7] clki din_q_7 VDD VSS input_register
+Xreg_din_q_6 DIN[6] clki din_q_6 VDD VSS input_register
+Xreg_din_q_5 DIN[5] clki din_q_5 VDD VSS input_register
+Xreg_din_q_4 DIN[4] clki din_q_4 VDD VSS input_register
+Xreg_din_q_3 DIN[3] clki din_q_3 VDD VSS input_register
+Xreg_din_q_2 DIN[2] clki din_q_2 VDD VSS input_register
+Xreg_din_q_1 DIN[1] clki din_q_1 VDD VSS input_register
+Xreg_din_q_0 DIN[0] clki din_q_0 VDD VSS input_register
+* Self-timed control and the row decoder with its word-line drivers.
+Xcontrol clki csb_q web_q addr_q_7 en pre_b sae wr sel VDD VSS control
+Xdecoder addr_q_6 addr_q_5 addr_q_4 addr_q_3 addr_q_2 addr_q_1 addr_q_0 en wl_127 wl_126 wl_125
++ wl_124 wl_123 wl_122 wl_121 wl_120 wl_119 wl_118 wl_117 wl_116 wl_115 wl_114 wl_113 wl_112 wl_111
++ wl_110 wl_109 wl_108 wl_107 wl_106 wl_105 wl_104 wl_103 wl_102 wl_101 wl_100 wl_99 wl_98 wl_97
++ wl_96 wl_95 wl_94 wl_93 wl_92 wl_91 wl_90 wl_89 wl_88 wl_87 wl_86 wl_85 wl_84 wl_83 wl_82 wl_81
++ wl_80 wl_79 wl_78 wl_77 wl_76 wl_75 wl_74 wl_73 wl_72 wl_71 wl_70 wl_69 wl_68 wl_67 wl_66 wl_65
++ wl_64 wl_63 wl_62 wl_61 wl_60 wl_59 wl_58 wl_57 wl_56 wl_55 wl_54 wl_53 wl_52 wl_51 wl_50 wl_49
++ wl_48 wl_47 wl_46 wl_45 wl_44 wl_43 wl_42 wl_41 wl_40 wl_39 wl_38 wl_37 wl_36 wl_35 wl_34 wl_33
++ wl_32 wl_31 wl_30 wl_29 wl_28 wl_27 wl_26 wl_25 wl_24 wl_23 wl_22 wl_21 wl_20 wl_19 wl_18 wl_17
++ wl_16 wl_15 wl_14 wl_13 wl_12 wl_11 wl_10 wl_9 wl_8 wl_7 wl_6 wl_5 wl_4 wl_3 wl_2 wl_1 wl_0 VDD
++ VSS row_decoder
+* 64 bitline pairs, each with a precharger and 128 cells.
+Xpre_63 pre_b bl_63 blb_63 VDD precharge
+Xcol_63 bl_63 blb_63 wl_127 wl_126 wl_125 wl_124 wl_123 wl_122 wl_121 wl_120 wl_119 wl_118 wl_117
++ wl_116 wl_115 wl_114 wl_113 wl_112 wl_111 wl_110 wl_109 wl_108 wl_107 wl_106 wl_105 wl_104 wl_103
++ wl_102 wl_101 wl_100 wl_99 wl_98 wl_97 wl_96 wl_95 wl_94 wl_93 wl_92 wl_91 wl_90 wl_89 wl_88 wl_87
++ wl_86 wl_85 wl_84 wl_83 wl_82 wl_81 wl_80 wl_79 wl_78 wl_77 wl_76 wl_75 wl_74 wl_73 wl_72 wl_71
++ wl_70 wl_69 wl_68 wl_67 wl_66 wl_65 wl_64 wl_63 wl_62 wl_61 wl_60 wl_59 wl_58 wl_57 wl_56 wl_55
++ wl_54 wl_53 wl_52 wl_51 wl_50 wl_49 wl_48 wl_47 wl_46 wl_45 wl_44 wl_43 wl_42 wl_41 wl_40 wl_39
++ wl_38 wl_37 wl_36 wl_35 wl_34 wl_33 wl_32 wl_31 wl_30 wl_29 wl_28 wl_27 wl_26 wl_25 wl_24 wl_23
++ wl_22 wl_21 wl_20 wl_19 wl_18 wl_17 wl_16 wl_15 wl_14 wl_13 wl_12 wl_11 wl_10 wl_9 wl_8 wl_7 wl_6
++ wl_5 wl_4 wl_3 wl_2 wl_1 wl_0 VDD VSS bitcell_column
+Xpre_62 pre_b bl_62 blb_62 VDD precharge
+Xcol_62 bl_62 blb_62 wl_127 wl_126 wl_125 wl_124 wl_123 wl_122 wl_121 wl_120 wl_119 wl_118 wl_117
++ wl_116 wl_115 wl_114 wl_113 wl_112 wl_111 wl_110 wl_109 wl_108 wl_107 wl_106 wl_105 wl_104 wl_103
++ wl_102 wl_101 wl_100 wl_99 wl_98 wl_97 wl_96 wl_95 wl_94 wl_93 wl_92 wl_91 wl_90 wl_89 wl_88 wl_87
++ wl_86 wl_85 wl_84 wl_83 wl_82 wl_81 wl_80 wl_79 wl_78 wl_77 wl_76 wl_75 wl_74 wl_73 wl_72 wl_71
++ wl_70 wl_69 wl_68 wl_67 wl_66 wl_65 wl_64 wl_63 wl_62 wl_61 wl_60 wl_59 wl_58 wl_57 wl_56 wl_55
++ wl_54 wl_53 wl_52 wl_51 wl_50 wl_49 wl_48 wl_47 wl_46 wl_45 wl_44 wl_43 wl_42 wl_41 wl_40 wl_39
++ wl_38 wl_37 wl_36 wl_35 wl_34 wl_33 wl_32 wl_31 wl_30 wl_29 wl_28 wl_27 wl_26 wl_25 wl_24 wl_23
++ wl_22 wl_21 wl_20 wl_19 wl_18 wl_17 wl_16 wl_15 wl_14 wl_13 wl_12 wl_11 wl_10 wl_9 wl_8 wl_7 wl_6
++ wl_5 wl_4 wl_3 wl_2 wl_1 wl_0 VDD VSS bitcell_column
+Xpre_61 pre_b bl_61 blb_61 VDD precharge
+Xcol_61 bl_61 blb_61 wl_127 wl_126 wl_125 wl_124 wl_123 wl_122 wl_121 wl_120 wl_119 wl_118 wl_117
++ wl_116 wl_115 wl_114 wl_113 wl_112 wl_111 wl_110 wl_109 wl_108 wl_107 wl_106 wl_105 wl_104 wl_103
++ wl_102 wl_101 wl_100 wl_99 wl_98 wl_97 wl_96 wl_95 wl_94 wl_93 wl_92 wl_91 wl_90 wl_89 wl_88 wl_87
++ wl_86 wl_85 wl_84 wl_83 wl_82 wl_81 wl_80 wl_79 wl_78 wl_77 wl_76 wl_75 wl_74 wl_73 wl_72 wl_71
++ wl_70 wl_69 wl_68 wl_67 wl_66 wl_65 wl_64 wl_63 wl_62 wl_61 wl_60 wl_59 wl_58 wl_57 wl_56 wl_55
++ wl_54 wl_53 wl_52 wl_51 wl_50 wl_49 wl_48 wl_47 wl_46 wl_45 wl_44 wl_43 wl_42 wl_41 wl_40 wl_39
++ wl_38 wl_37 wl_36 wl_35 wl_34 wl_33 wl_32 wl_31 wl_30 wl_29 wl_28 wl_27 wl_26 wl_25 wl_24 wl_23
++ wl_22 wl_21 wl_20 wl_19 wl_18 wl_17 wl_16 wl_15 wl_14 wl_13 wl_12 wl_11 wl_10 wl_9 wl_8 wl_7 wl_6
++ wl_5 wl_4 wl_3 wl_2 wl_1 wl_0 VDD VSS bitcell_column
+Xpre_60 pre_b bl_60 blb_60 VDD precharge
+Xcol_60 bl_60 blb_60 wl_127 wl_126 wl_125 wl_124 wl_123 wl_122 wl_121 wl_120 wl_119 wl_118 wl_117
++ wl_116 wl_115 wl_114 wl_113 wl_112 wl_111 wl_110 wl_109 wl_108 wl_107 wl_106 wl_105 wl_104 wl_103
++ wl_102 wl_101 wl_100 wl_99 wl_98 wl_97 wl_96 wl_95 wl_94 wl_93 wl_92 wl_91 wl_90 wl_89 wl_88 wl_87
++ wl_86 wl_85 wl_84 wl_83 wl_82 wl_81 wl_80 wl_79 wl_78 wl_77 wl_76 wl_75 wl_74 wl_73 wl_72 wl_71
++ wl_70 wl_69 wl_68 wl_67 wl_66 wl_65 wl_64 wl_63 wl_62 wl_61 wl_60 wl_59 wl_58 wl_57 wl_56 wl_55
++ wl_54 wl_53 wl_52 wl_51 wl_50 wl_49 wl_48 wl_47 wl_46 wl_45 wl_44 wl_43 wl_42 wl_41 wl_40 wl_39
++ wl_38 wl_37 wl_36 wl_35 wl_34 wl_33 wl_32 wl_31 wl_30 wl_29 wl_28 wl_27 wl_26 wl_25 wl_24 wl_23
++ wl_22 wl_21 wl_20 wl_19 wl_18 wl_17 wl_16 wl_15 wl_14 wl_13 wl_12 wl_11 wl_10 wl_9 wl_8 wl_7 wl_6
++ wl_5 wl_4 wl_3 wl_2 wl_1 wl_0 VDD VSS bitcell_column
+Xpre_59 pre_b bl_59 blb_59 VDD precharge
+Xcol_59 bl_59 blb_59 wl_127 wl_126 wl_125 wl_124 wl_123 wl_122 wl_121 wl_120 wl_119 wl_118 wl_117
++ wl_116 wl_115 wl_114 wl_113 wl_112 wl_111 wl_110 wl_109 wl_108 wl_107 wl_106 wl_105 wl_104 wl_103
++ wl_102 wl_101 wl_100 wl_99 wl_98 wl_97 wl_96 wl_95 wl_94 wl_93 wl_92 wl_91 wl_90 wl_89 wl_88 wl_87
++ wl_86 wl_85 wl_84 wl_83 wl_82 wl_81 wl_80 wl_79 wl_78 wl_77 wl_76 wl_75 wl_74 wl_73 wl_72 wl_71
++ wl_70 wl_69 wl_68 wl_67 wl_66 wl_65 wl_64 wl_63 wl_62 wl_61 wl_60 wl_59 wl_58 wl_57 wl_56 wl_55
++ wl_54 wl_53 wl_52 wl_51 wl_50 wl_49 wl_48 wl_47 wl_46 wl_45 wl_44 wl_43 wl_42 wl_41 wl_40 wl_39
++ wl_38 wl_37 wl_36 wl_35 wl_34 wl_33 wl_32 wl_31 wl_30 wl_29 wl_28 wl_27 wl_26 wl_25 wl_24 wl_23
++ wl_22 wl_21 wl_20 wl_19 wl_18 wl_17 wl_16 wl_15 wl_14 wl_13 wl_12 wl_11 wl_10 wl_9 wl_8 wl_7 wl_6
++ wl_5 wl_4 wl_3 wl_2 wl_1 wl_0 VDD VSS bitcell_column
+Xpre_58 pre_b bl_58 blb_58 VDD precharge
+Xcol_58 bl_58 blb_58 wl_127 wl_126 wl_125 wl_124 wl_123 wl_122 wl_121 wl_120 wl_119 wl_118 wl_117
++ wl_116 wl_115 wl_114 wl_113 wl_112 wl_111 wl_110 wl_109 wl_108 wl_107 wl_106 wl_105 wl_104 wl_103
++ wl_102 wl_101 wl_100 wl_99 wl_98 wl_97 wl_96 wl_95 wl_94 wl_93 wl_92 wl_91 wl_90 wl_89 wl_88 wl_87
++ wl_86 wl_85 wl_84 wl_83 wl_82 wl_81 wl_80 wl_79 wl_78 wl_77 wl_76 wl_75 wl_74 wl_73 wl_72 wl_71
++ wl_70 wl_69 wl_68 wl_67 wl_66 wl_65 wl_64 wl_63 wl_62 wl_61 wl_60 wl_59 wl_58 wl_57 wl_56 wl_55
++ wl_54 wl_53 wl_52 wl_51 wl_50 wl_49 wl_48 wl_47 wl_46 wl_45 wl_44 wl_43 wl_42 wl_41 wl_40 wl_39
++ wl_38 wl_37 wl_36 wl_35 wl_34 wl_33 wl_32 wl_31 wl_30 wl_29 wl_28 wl_27 wl_26 wl_25 wl_24 wl_23
++ wl_22 wl_21 wl_20 wl_19 wl_18 wl_17 wl_16 wl_15 wl_14 wl_13 wl_12 wl_11 wl_10 wl_9 wl_8 wl_7 wl_6
++ wl_5 wl_4 wl_3 wl_2 wl_1 wl_0 VDD VSS bitcell_column
+Xpre_57 pre_b bl_57 blb_57 VDD precharge
+Xcol_57 bl_57 blb_57 wl_127 wl_126 wl_125 wl_124 wl_123 wl_122 wl_121 wl_120 wl_119 wl_118 wl_117
++ wl_116 wl_115 wl_114 wl_113 wl_112 wl_111 wl_110 wl_109 wl_108 wl_107 wl_106 wl_105 wl_104 wl_103
++ wl_102 wl_101 wl_100 wl_99 wl_98 wl_97 wl_96 wl_95 wl_94 wl_93 wl_92 wl_91 wl_90 wl_89 wl_88 wl_87
++ wl_86 wl_85 wl_84 wl_83 wl_82 wl_81 wl_80 wl_79 wl_78 wl_77 wl_76 wl_75 wl_74 wl_73 wl_72 wl_71
++ wl_70 wl_69 wl_68 wl_67 wl_66 wl_65 wl_64 wl_63 wl_62 wl_61 wl_60 wl_59 wl_58 wl_57 wl_56 wl_55
++ wl_54 wl_53 wl_52 wl_51 wl_50 wl_49 wl_48 wl_47 wl_46 wl_45 wl_44 wl_43 wl_42 wl_41 wl_40 wl_39
++ wl_38 wl_37 wl_36 wl_35 wl_34 wl_33 wl_32 wl_31 wl_30 wl_29 wl_28 wl_27 wl_26 wl_25 wl_24 wl_23
++ wl_22 wl_21 wl_20 wl_19 wl_18 wl_17 wl_16 wl_15 wl_14 wl_13 wl_12 wl_11 wl_10 wl_9 wl_8 wl_7 wl_6
++ wl_5 wl_4 wl_3 wl_2 wl_1 wl_0 VDD VSS bitcell_column
+Xpre_56 pre_b bl_56 blb_56 VDD precharge
+Xcol_56 bl_56 blb_56 wl_127 wl_126 wl_125 wl_124 wl_123 wl_122 wl_121 wl_120 wl_119 wl_118 wl_117
++ wl_116 wl_115 wl_114 wl_113 wl_112 wl_111 wl_110 wl_109 wl_108 wl_107 wl_106 wl_105 wl_104 wl_103
++ wl_102 wl_101 wl_100 wl_99 wl_98 wl_97 wl_96 wl_95 wl_94 wl_93 wl_92 wl_91 wl_90 wl_89 wl_88 wl_87
++ wl_86 wl_85 wl_84 wl_83 wl_82 wl_81 wl_80 wl_79 wl_78 wl_77 wl_76 wl_75 wl_74 wl_73 wl_72 wl_71
++ wl_70 wl_69 wl_68 wl_67 wl_66 wl_65 wl_64 wl_63 wl_62 wl_61 wl_60 wl_59 wl_58 wl_57 wl_56 wl_55
++ wl_54 wl_53 wl_52 wl_51 wl_50 wl_49 wl_48 wl_47 wl_46 wl_45 wl_44 wl_43 wl_42 wl_41 wl_40 wl_39
++ wl_38 wl_37 wl_36 wl_35 wl_34 wl_33 wl_32 wl_31 wl_30 wl_29 wl_28 wl_27 wl_26 wl_25 wl_24 wl_23
++ wl_22 wl_21 wl_20 wl_19 wl_18 wl_17 wl_16 wl_15 wl_14 wl_13 wl_12 wl_11 wl_10 wl_9 wl_8 wl_7 wl_6
++ wl_5 wl_4 wl_3 wl_2 wl_1 wl_0 VDD VSS bitcell_column
+Xpre_55 pre_b bl_55 blb_55 VDD precharge
+Xcol_55 bl_55 blb_55 wl_127 wl_126 wl_125 wl_124 wl_123 wl_122 wl_121 wl_120 wl_119 wl_118 wl_117
++ wl_116 wl_115 wl_114 wl_113 wl_112 wl_111 wl_110 wl_109 wl_108 wl_107 wl_106 wl_105 wl_104 wl_103
++ wl_102 wl_101 wl_100 wl_99 wl_98 wl_97 wl_96 wl_95 wl_94 wl_93 wl_92 wl_91 wl_90 wl_89 wl_88 wl_87
++ wl_86 wl_85 wl_84 wl_83 wl_82 wl_81 wl_80 wl_79 wl_78 wl_77 wl_76 wl_75 wl_74 wl_73 wl_72 wl_71
++ wl_70 wl_69 wl_68 wl_67 wl_66 wl_65 wl_64 wl_63 wl_62 wl_61 wl_60 wl_59 wl_58 wl_57 wl_56 wl_55
++ wl_54 wl_53 wl_52 wl_51 wl_50 wl_49 wl_48 wl_47 wl_46 wl_45 wl_44 wl_43 wl_42 wl_41 wl_40 wl_39
++ wl_38 wl_37 wl_36 wl_35 wl_34 wl_33 wl_32 wl_31 wl_30 wl_29 wl_28 wl_27 wl_26 wl_25 wl_24 wl_23
++ wl_22 wl_21 wl_20 wl_19 wl_18 wl_17 wl_16 wl_15 wl_14 wl_13 wl_12 wl_11 wl_10 wl_9 wl_8 wl_7 wl_6
++ wl_5 wl_4 wl_3 wl_2 wl_1 wl_0 VDD VSS bitcell_column
+Xpre_54 pre_b bl_54 blb_54 VDD precharge
+Xcol_54 bl_54 blb_54 wl_127 wl_126 wl_125 wl_124 wl_123 wl_122 wl_121 wl_120 wl_119 wl_118 wl_117
++ wl_116 wl_115 wl_114 wl_113 wl_112 wl_111 wl_110 wl_109 wl_108 wl_107 wl_106 wl_105 wl_104 wl_103
++ wl_102 wl_101 wl_100 wl_99 wl_98 wl_97 wl_96 wl_95 wl_94 wl_93 wl_92 wl_91 wl_90 wl_89 wl_88 wl_87
++ wl_86 wl_85 wl_84 wl_83 wl_82 wl_81 wl_80 wl_79 wl_78 wl_77 wl_76 wl_75 wl_74 wl_73 wl_72 wl_71
++ wl_70 wl_69 wl_68 wl_67 wl_66 wl_65 wl_64 wl_63 wl_62 wl_61 wl_60 wl_59 wl_58 wl_57 wl_56 wl_55
++ wl_54 wl_53 wl_52 wl_51 wl_50 wl_49 wl_48 wl_47 wl_46 wl_45 wl_44 wl_43 wl_42 wl_41 wl_40 wl_39
++ wl_38 wl_37 wl_36 wl_35 wl_34 wl_33 wl_32 wl_31 wl_30 wl_29 wl_28 wl_27 wl_26 wl_25 wl_24 wl_23
++ wl_22 wl_21 wl_20 wl_19 wl_18 wl_17 wl_16 wl_15 wl_14 wl_13 wl_12 wl_11 wl_10 wl_9 wl_8 wl_7 wl_6
++ wl_5 wl_4 wl_3 wl_2 wl_1 wl_0 VDD VSS bitcell_column
+Xpre_53 pre_b bl_53 blb_53 VDD precharge
+Xcol_53 bl_53 blb_53 wl_127 wl_126 wl_125 wl_124 wl_123 wl_122 wl_121 wl_120 wl_119 wl_118 wl_117
++ wl_116 wl_115 wl_114 wl_113 wl_112 wl_111 wl_110 wl_109 wl_108 wl_107 wl_106 wl_105 wl_104 wl_103
++ wl_102 wl_101 wl_100 wl_99 wl_98 wl_97 wl_96 wl_95 wl_94 wl_93 wl_92 wl_91 wl_90 wl_89 wl_88 wl_87
++ wl_86 wl_85 wl_84 wl_83 wl_82 wl_81 wl_80 wl_79 wl_78 wl_77 wl_76 wl_75 wl_74 wl_73 wl_72 wl_71
++ wl_70 wl_69 wl_68 wl_67 wl_66 wl_65 wl_64 wl_63 wl_62 wl_61 wl_60 wl_59 wl_58 wl_57 wl_56 wl_55
++ wl_54 wl_53 wl_52 wl_51 wl_50 wl_49 wl_48 wl_47 wl_46 wl_45 wl_44 wl_43 wl_42 wl_41 wl_40 wl_39
++ wl_38 wl_37 wl_36 wl_35 wl_34 wl_33 wl_32 wl_31 wl_30 wl_29 wl_28 wl_27 wl_26 wl_25 wl_24 wl_23
++ wl_22 wl_21 wl_20 wl_19 wl_18 wl_17 wl_16 wl_15 wl_14 wl_13 wl_12 wl_11 wl_10 wl_9 wl_8 wl_7 wl_6
++ wl_5 wl_4 wl_3 wl_2 wl_1 wl_0 VDD VSS bitcell_column
+Xpre_52 pre_b bl_52 blb_52 VDD precharge
+Xcol_52 bl_52 blb_52 wl_127 wl_126 wl_125 wl_124 wl_123 wl_122 wl_121 wl_120 wl_119 wl_118 wl_117
++ wl_116 wl_115 wl_114 wl_113 wl_112 wl_111 wl_110 wl_109 wl_108 wl_107 wl_106 wl_105 wl_104 wl_103
++ wl_102 wl_101 wl_100 wl_99 wl_98 wl_97 wl_96 wl_95 wl_94 wl_93 wl_92 wl_91 wl_90 wl_89 wl_88 wl_87
++ wl_86 wl_85 wl_84 wl_83 wl_82 wl_81 wl_80 wl_79 wl_78 wl_77 wl_76 wl_75 wl_74 wl_73 wl_72 wl_71
++ wl_70 wl_69 wl_68 wl_67 wl_66 wl_65 wl_64 wl_63 wl_62 wl_61 wl_60 wl_59 wl_58 wl_57 wl_56 wl_55
++ wl_54 wl_53 wl_52 wl_51 wl_50 wl_49 wl_48 wl_47 wl_46 wl_45 wl_44 wl_43 wl_42 wl_41 wl_40 wl_39
++ wl_38 wl_37 wl_36 wl_35 wl_34 wl_33 wl_32 wl_31 wl_30 wl_29 wl_28 wl_27 wl_26 wl_25 wl_24 wl_23
++ wl_22 wl_21 wl_20 wl_19 wl_18 wl_17 wl_16 wl_15 wl_14 wl_13 wl_12 wl_11 wl_10 wl_9 wl_8 wl_7 wl_6
++ wl_5 wl_4 wl_3 wl_2 wl_1 wl_0 VDD VSS bitcell_column
+Xpre_51 pre_b bl_51 blb_51 VDD precharge
+Xcol_51 bl_51 blb_51 wl_127 wl_126 wl_125 wl_124 wl_123 wl_122 wl_121 wl_120 wl_119 wl_118 wl_117
++ wl_116 wl_115 wl_114 wl_113 wl_112 wl_111 wl_110 wl_109 wl_108 wl_107 wl_106 wl_105 wl_104 wl_103
++ wl_102 wl_101 wl_100 wl_99 wl_98 wl_97 wl_96 wl_95 wl_94 wl_93 wl_92 wl_91 wl_90 wl_89 wl_88 wl_87
++ wl_86 wl_85 wl_84 wl_83 wl_82 wl_81 wl_80 wl_79 wl_78 wl_77 wl_76 wl_75 wl_74 wl_73 wl_72 wl_71
++ wl_70 wl_69 wl_68 wl_67 wl_66 wl_65 wl_64 wl_63 wl_62 wl_61 wl_60 wl_59 wl_58 wl_57 wl_56 wl_55
++ wl_54 wl_53 wl_52 wl_51 wl_50 wl_49 wl_48 wl_47 wl_46 wl_45 wl_44 wl_43 wl_42 wl_41 wl_40 wl_39
++ wl_38 wl_37 wl_36 wl_35 wl_34 wl_33 wl_32 wl_31 wl_30 wl_29 wl_28 wl_27 wl_26 wl_25 wl_24 wl_23
++ wl_22 wl_21 wl_20 wl_19 wl_18 wl_17 wl_16 wl_15 wl_14 wl_13 wl_12 wl_11 wl_10 wl_9 wl_8 wl_7 wl_6
++ wl_5 wl_4 wl_3 wl_2 wl_1 wl_0 VDD VSS bitcell_column
+Xpre_50 pre_b bl_50 blb_50 VDD precharge
+Xcol_50 bl_50 blb_50 wl_127 wl_126 wl_125 wl_124 wl_123 wl_122 wl_121 wl_120 wl_119 wl_118 wl_117
++ wl_116 wl_115 wl_114 wl_113 wl_112 wl_111 wl_110 wl_109 wl_108 wl_107 wl_106 wl_105 wl_104 wl_103
++ wl_102 wl_101 wl_100 wl_99 wl_98 wl_97 wl_96 wl_95 wl_94 wl_93 wl_92 wl_91 wl_90 wl_89 wl_88 wl_87
++ wl_86 wl_85 wl_84 wl_83 wl_82 wl_81 wl_80 wl_79 wl_78 wl_77 wl_76 wl_75 wl_74 wl_73 wl_72 wl_71
++ wl_70 wl_69 wl_68 wl_67 wl_66 wl_65 wl_64 wl_63 wl_62 wl_61 wl_60 wl_59 wl_58 wl_57 wl_56 wl_55
++ wl_54 wl_53 wl_52 wl_51 wl_50 wl_49 wl_48 wl_47 wl_46 wl_45 wl_44 wl_43 wl_42 wl_41 wl_40 wl_39
++ wl_38 wl_37 wl_36 wl_35 wl_34 wl_33 wl_32 wl_31 wl_30 wl_29 wl_28 wl_27 wl_26 wl_25 wl_24 wl_23
++ wl_22 wl_21 wl_20 wl_19 wl_18 wl_17 wl_16 wl_15 wl_14 wl_13 wl_12 wl_11 wl_10 wl_9 wl_8 wl_7 wl_6
++ wl_5 wl_4 wl_3 wl_2 wl_1 wl_0 VDD VSS bitcell_column
+Xpre_49 pre_b bl_49 blb_49 VDD precharge
+Xcol_49 bl_49 blb_49 wl_127 wl_126 wl_125 wl_124 wl_123 wl_122 wl_121 wl_120 wl_119 wl_118 wl_117
++ wl_116 wl_115 wl_114 wl_113 wl_112 wl_111 wl_110 wl_109 wl_108 wl_107 wl_106 wl_105 wl_104 wl_103
++ wl_102 wl_101 wl_100 wl_99 wl_98 wl_97 wl_96 wl_95 wl_94 wl_93 wl_92 wl_91 wl_90 wl_89 wl_88 wl_87
++ wl_86 wl_85 wl_84 wl_83 wl_82 wl_81 wl_80 wl_79 wl_78 wl_77 wl_76 wl_75 wl_74 wl_73 wl_72 wl_71
++ wl_70 wl_69 wl_68 wl_67 wl_66 wl_65 wl_64 wl_63 wl_62 wl_61 wl_60 wl_59 wl_58 wl_57 wl_56 wl_55
++ wl_54 wl_53 wl_52 wl_51 wl_50 wl_49 wl_48 wl_47 wl_46 wl_45 wl_44 wl_43 wl_42 wl_41 wl_40 wl_39
++ wl_38 wl_37 wl_36 wl_35 wl_34 wl_33 wl_32 wl_31 wl_30 wl_29 wl_28 wl_27 wl_26 wl_25 wl_24 wl_23
++ wl_22 wl_21 wl_20 wl_19 wl_18 wl_17 wl_16 wl_15 wl_14 wl_13 wl_12 wl_11 wl_10 wl_9 wl_8 wl_7 wl_6
++ wl_5 wl_4 wl_3 wl_2 wl_1 wl_0 VDD VSS bitcell_column
+Xpre_48 pre_b bl_48 blb_48 VDD precharge
+Xcol_48 bl_48 blb_48 wl_127 wl_126 wl_125 wl_124 wl_123 wl_122 wl_121 wl_120 wl_119 wl_118 wl_117
++ wl_116 wl_115 wl_114 wl_113 wl_112 wl_111 wl_110 wl_109 wl_108 wl_107 wl_106 wl_105 wl_104 wl_103
++ wl_102 wl_101 wl_100 wl_99 wl_98 wl_97 wl_96 wl_95 wl_94 wl_93 wl_92 wl_91 wl_90 wl_89 wl_88 wl_87
++ wl_86 wl_85 wl_84 wl_83 wl_82 wl_81 wl_80 wl_79 wl_78 wl_77 wl_76 wl_75 wl_74 wl_73 wl_72 wl_71
++ wl_70 wl_69 wl_68 wl_67 wl_66 wl_65 wl_64 wl_63 wl_62 wl_61 wl_60 wl_59 wl_58 wl_57 wl_56 wl_55
++ wl_54 wl_53 wl_52 wl_51 wl_50 wl_49 wl_48 wl_47 wl_46 wl_45 wl_44 wl_43 wl_42 wl_41 wl_40 wl_39
++ wl_38 wl_37 wl_36 wl_35 wl_34 wl_33 wl_32 wl_31 wl_30 wl_29 wl_28 wl_27 wl_26 wl_25 wl_24 wl_23
++ wl_22 wl_21 wl_20 wl_19 wl_18 wl_17 wl_16 wl_15 wl_14 wl_13 wl_12 wl_11 wl_10 wl_9 wl_8 wl_7 wl_6
++ wl_5 wl_4 wl_3 wl_2 wl_1 wl_0 VDD VSS bitcell_column
+Xpre_47 pre_b bl_47 blb_47 VDD precharge
+Xcol_47 bl_47 blb_47 wl_127 wl_126 wl_125 wl_124 wl_123 wl_122 wl_121 wl_120 wl_119 wl_118 wl_117
++ wl_116 wl_115 wl_114 wl_113 wl_112 wl_111 wl_110 wl_109 wl_108 wl_107 wl_106 wl_105 wl_104 wl_103
++ wl_102 wl_101 wl_100 wl_99 wl_98 wl_97 wl_96 wl_95 wl_94 wl_93 wl_92 wl_91 wl_90 wl_89 wl_88 wl_87
++ wl_86 wl_85 wl_84 wl_83 wl_82 wl_81 wl_80 wl_79 wl_78 wl_77 wl_76 wl_75 wl_74 wl_73 wl_72 wl_71
++ wl_70 wl_69 wl_68 wl_67 wl_66 wl_65 wl_64 wl_63 wl_62 wl_61 wl_60 wl_59 wl_58 wl_57 wl_56 wl_55
++ wl_54 wl_53 wl_52 wl_51 wl_50 wl_49 wl_48 wl_47 wl_46 wl_45 wl_44 wl_43 wl_42 wl_41 wl_40 wl_39
++ wl_38 wl_37 wl_36 wl_35 wl_34 wl_33 wl_32 wl_31 wl_30 wl_29 wl_28 wl_27 wl_26 wl_25 wl_24 wl_23
++ wl_22 wl_21 wl_20 wl_19 wl_18 wl_17 wl_16 wl_15 wl_14 wl_13 wl_12 wl_11 wl_10 wl_9 wl_8 wl_7 wl_6
++ wl_5 wl_4 wl_3 wl_2 wl_1 wl_0 VDD VSS bitcell_column
+Xpre_46 pre_b bl_46 blb_46 VDD precharge
+Xcol_46 bl_46 blb_46 wl_127 wl_126 wl_125 wl_124 wl_123 wl_122 wl_121 wl_120 wl_119 wl_118 wl_117
++ wl_116 wl_115 wl_114 wl_113 wl_112 wl_111 wl_110 wl_109 wl_108 wl_107 wl_106 wl_105 wl_104 wl_103
++ wl_102 wl_101 wl_100 wl_99 wl_98 wl_97 wl_96 wl_95 wl_94 wl_93 wl_92 wl_91 wl_90 wl_89 wl_88 wl_87
++ wl_86 wl_85 wl_84 wl_83 wl_82 wl_81 wl_80 wl_79 wl_78 wl_77 wl_76 wl_75 wl_74 wl_73 wl_72 wl_71
++ wl_70 wl_69 wl_68 wl_67 wl_66 wl_65 wl_64 wl_63 wl_62 wl_61 wl_60 wl_59 wl_58 wl_57 wl_56 wl_55
++ wl_54 wl_53 wl_52 wl_51 wl_50 wl_49 wl_48 wl_47 wl_46 wl_45 wl_44 wl_43 wl_42 wl_41 wl_40 wl_39
++ wl_38 wl_37 wl_36 wl_35 wl_34 wl_33 wl_32 wl_31 wl_30 wl_29 wl_28 wl_27 wl_26 wl_25 wl_24 wl_23
++ wl_22 wl_21 wl_20 wl_19 wl_18 wl_17 wl_16 wl_15 wl_14 wl_13 wl_12 wl_11 wl_10 wl_9 wl_8 wl_7 wl_6
++ wl_5 wl_4 wl_3 wl_2 wl_1 wl_0 VDD VSS bitcell_column
+Xpre_45 pre_b bl_45 blb_45 VDD precharge
+Xcol_45 bl_45 blb_45 wl_127 wl_126 wl_125 wl_124 wl_123 wl_122 wl_121 wl_120 wl_119 wl_118 wl_117
++ wl_116 wl_115 wl_114 wl_113 wl_112 wl_111 wl_110 wl_109 wl_108 wl_107 wl_106 wl_105 wl_104 wl_103
++ wl_102 wl_101 wl_100 wl_99 wl_98 wl_97 wl_96 wl_95 wl_94 wl_93 wl_92 wl_91 wl_90 wl_89 wl_88 wl_87
++ wl_86 wl_85 wl_84 wl_83 wl_82 wl_81 wl_80 wl_79 wl_78 wl_77 wl_76 wl_75 wl_74 wl_73 wl_72 wl_71
++ wl_70 wl_69 wl_68 wl_67 wl_66 wl_65 wl_64 wl_63 wl_62 wl_61 wl_60 wl_59 wl_58 wl_57 wl_56 wl_55
++ wl_54 wl_53 wl_52 wl_51 wl_50 wl_49 wl_48 wl_47 wl_46 wl_45 wl_44 wl_43 wl_42 wl_41 wl_40 wl_39
++ wl_38 wl_37 wl_36 wl_35 wl_34 wl_33 wl_32 wl_31 wl_30 wl_29 wl_28 wl_27 wl_26 wl_25 wl_24 wl_23
++ wl_22 wl_21 wl_20 wl_19 wl_18 wl_17 wl_16 wl_15 wl_14 wl_13 wl_12 wl_11 wl_10 wl_9 wl_8 wl_7 wl_6
++ wl_5 wl_4 wl_3 wl_2 wl_1 wl_0 VDD VSS bitcell_column
+Xpre_44 pre_b bl_44 blb_44 VDD precharge
+Xcol_44 bl_44 blb_44 wl_127 wl_126 wl_125 wl_124 wl_123 wl_122 wl_121 wl_120 wl_119 wl_118 wl_117
++ wl_116 wl_115 wl_114 wl_113 wl_112 wl_111 wl_110 wl_109 wl_108 wl_107 wl_106 wl_105 wl_104 wl_103
++ wl_102 wl_101 wl_100 wl_99 wl_98 wl_97 wl_96 wl_95 wl_94 wl_93 wl_92 wl_91 wl_90 wl_89 wl_88 wl_87
++ wl_86 wl_85 wl_84 wl_83 wl_82 wl_81 wl_80 wl_79 wl_78 wl_77 wl_76 wl_75 wl_74 wl_73 wl_72 wl_71
++ wl_70 wl_69 wl_68 wl_67 wl_66 wl_65 wl_64 wl_63 wl_62 wl_61 wl_60 wl_59 wl_58 wl_57 wl_56 wl_55
++ wl_54 wl_53 wl_52 wl_51 wl_50 wl_49 wl_48 wl_47 wl_46 wl_45 wl_44 wl_43 wl_42 wl_41 wl_40 wl_39
++ wl_38 wl_37 wl_36 wl_35 wl_34 wl_33 wl_32 wl_31 wl_30 wl_29 wl_28 wl_27 wl_26 wl_25 wl_24 wl_23
++ wl_22 wl_21 wl_20 wl_19 wl_18 wl_17 wl_16 wl_15 wl_14 wl_13 wl_12 wl_11 wl_10 wl_9 wl_8 wl_7 wl_6
++ wl_5 wl_4 wl_3 wl_2 wl_1 wl_0 VDD VSS bitcell_column
+Xpre_43 pre_b bl_43 blb_43 VDD precharge
+Xcol_43 bl_43 blb_43 wl_127 wl_126 wl_125 wl_124 wl_123 wl_122 wl_121 wl_120 wl_119 wl_118 wl_117
++ wl_116 wl_115 wl_114 wl_113 wl_112 wl_111 wl_110 wl_109 wl_108 wl_107 wl_106 wl_105 wl_104 wl_103
++ wl_102 wl_101 wl_100 wl_99 wl_98 wl_97 wl_96 wl_95 wl_94 wl_93 wl_92 wl_91 wl_90 wl_89 wl_88 wl_87
++ wl_86 wl_85 wl_84 wl_83 wl_82 wl_81 wl_80 wl_79 wl_78 wl_77 wl_76 wl_75 wl_74 wl_73 wl_72 wl_71
++ wl_70 wl_69 wl_68 wl_67 wl_66 wl_65 wl_64 wl_63 wl_62 wl_61 wl_60 wl_59 wl_58 wl_57 wl_56 wl_55
++ wl_54 wl_53 wl_52 wl_51 wl_50 wl_49 wl_48 wl_47 wl_46 wl_45 wl_44 wl_43 wl_42 wl_41 wl_40 wl_39
++ wl_38 wl_37 wl_36 wl_35 wl_34 wl_33 wl_32 wl_31 wl_30 wl_29 wl_28 wl_27 wl_26 wl_25 wl_24 wl_23
++ wl_22 wl_21 wl_20 wl_19 wl_18 wl_17 wl_16 wl_15 wl_14 wl_13 wl_12 wl_11 wl_10 wl_9 wl_8 wl_7 wl_6
++ wl_5 wl_4 wl_3 wl_2 wl_1 wl_0 VDD VSS bitcell_column
+Xpre_42 pre_b bl_42 blb_42 VDD precharge
+Xcol_42 bl_42 blb_42 wl_127 wl_126 wl_125 wl_124 wl_123 wl_122 wl_121 wl_120 wl_119 wl_118 wl_117
++ wl_116 wl_115 wl_114 wl_113 wl_112 wl_111 wl_110 wl_109 wl_108 wl_107 wl_106 wl_105 wl_104 wl_103
++ wl_102 wl_101 wl_100 wl_99 wl_98 wl_97 wl_96 wl_95 wl_94 wl_93 wl_92 wl_91 wl_90 wl_89 wl_88 wl_87
++ wl_86 wl_85 wl_84 wl_83 wl_82 wl_81 wl_80 wl_79 wl_78 wl_77 wl_76 wl_75 wl_74 wl_73 wl_72 wl_71
++ wl_70 wl_69 wl_68 wl_67 wl_66 wl_65 wl_64 wl_63 wl_62 wl_61 wl_60 wl_59 wl_58 wl_57 wl_56 wl_55
++ wl_54 wl_53 wl_52 wl_51 wl_50 wl_49 wl_48 wl_47 wl_46 wl_45 wl_44 wl_43 wl_42 wl_41 wl_40 wl_39
++ wl_38 wl_37 wl_36 wl_35 wl_34 wl_33 wl_32 wl_31 wl_30 wl_29 wl_28 wl_27 wl_26 wl_25 wl_24 wl_23
++ wl_22 wl_21 wl_20 wl_19 wl_18 wl_17 wl_16 wl_15 wl_14 wl_13 wl_12 wl_11 wl_10 wl_9 wl_8 wl_7 wl_6
++ wl_5 wl_4 wl_3 wl_2 wl_1 wl_0 VDD VSS bitcell_column
+Xpre_41 pre_b bl_41 blb_41 VDD precharge
+Xcol_41 bl_41 blb_41 wl_127 wl_126 wl_125 wl_124 wl_123 wl_122 wl_121 wl_120 wl_119 wl_118 wl_117
++ wl_116 wl_115 wl_114 wl_113 wl_112 wl_111 wl_110 wl_109 wl_108 wl_107 wl_106 wl_105 wl_104 wl_103
++ wl_102 wl_101 wl_100 wl_99 wl_98 wl_97 wl_96 wl_95 wl_94 wl_93 wl_92 wl_91 wl_90 wl_89 wl_88 wl_87
++ wl_86 wl_85 wl_84 wl_83 wl_82 wl_81 wl_80 wl_79 wl_78 wl_77 wl_76 wl_75 wl_74 wl_73 wl_72 wl_71
++ wl_70 wl_69 wl_68 wl_67 wl_66 wl_65 wl_64 wl_63 wl_62 wl_61 wl_60 wl_59 wl_58 wl_57 wl_56 wl_55
++ wl_54 wl_53 wl_52 wl_51 wl_50 wl_49 wl_48 wl_47 wl_46 wl_45 wl_44 wl_43 wl_42 wl_41 wl_40 wl_39
++ wl_38 wl_37 wl_36 wl_35 wl_34 wl_33 wl_32 wl_31 wl_30 wl_29 wl_28 wl_27 wl_26 wl_25 wl_24 wl_23
++ wl_22 wl_21 wl_20 wl_19 wl_18 wl_17 wl_16 wl_15 wl_14 wl_13 wl_12 wl_11 wl_10 wl_9 wl_8 wl_7 wl_6
++ wl_5 wl_4 wl_3 wl_2 wl_1 wl_0 VDD VSS bitcell_column
+Xpre_40 pre_b bl_40 blb_40 VDD precharge
+Xcol_40 bl_40 blb_40 wl_127 wl_126 wl_125 wl_124 wl_123 wl_122 wl_121 wl_120 wl_119 wl_118 wl_117
++ wl_116 wl_115 wl_114 wl_113 wl_112 wl_111 wl_110 wl_109 wl_108 wl_107 wl_106 wl_105 wl_104 wl_103
++ wl_102 wl_101 wl_100 wl_99 wl_98 wl_97 wl_96 wl_95 wl_94 wl_93 wl_92 wl_91 wl_90 wl_89 wl_88 wl_87
++ wl_86 wl_85 wl_84 wl_83 wl_82 wl_81 wl_80 wl_79 wl_78 wl_77 wl_76 wl_75 wl_74 wl_73 wl_72 wl_71
++ wl_70 wl_69 wl_68 wl_67 wl_66 wl_65 wl_64 wl_63 wl_62 wl_61 wl_60 wl_59 wl_58 wl_57 wl_56 wl_55
++ wl_54 wl_53 wl_52 wl_51 wl_50 wl_49 wl_48 wl_47 wl_46 wl_45 wl_44 wl_43 wl_42 wl_41 wl_40 wl_39
++ wl_38 wl_37 wl_36 wl_35 wl_34 wl_33 wl_32 wl_31 wl_30 wl_29 wl_28 wl_27 wl_26 wl_25 wl_24 wl_23
++ wl_22 wl_21 wl_20 wl_19 wl_18 wl_17 wl_16 wl_15 wl_14 wl_13 wl_12 wl_11 wl_10 wl_9 wl_8 wl_7 wl_6
++ wl_5 wl_4 wl_3 wl_2 wl_1 wl_0 VDD VSS bitcell_column
+Xpre_39 pre_b bl_39 blb_39 VDD precharge
+Xcol_39 bl_39 blb_39 wl_127 wl_126 wl_125 wl_124 wl_123 wl_122 wl_121 wl_120 wl_119 wl_118 wl_117
++ wl_116 wl_115 wl_114 wl_113 wl_112 wl_111 wl_110 wl_109 wl_108 wl_107 wl_106 wl_105 wl_104 wl_103
++ wl_102 wl_101 wl_100 wl_99 wl_98 wl_97 wl_96 wl_95 wl_94 wl_93 wl_92 wl_91 wl_90 wl_89 wl_88 wl_87
++ wl_86 wl_85 wl_84 wl_83 wl_82 wl_81 wl_80 wl_79 wl_78 wl_77 wl_76 wl_75 wl_74 wl_73 wl_72 wl_71
++ wl_70 wl_69 wl_68 wl_67 wl_66 wl_65 wl_64 wl_63 wl_62 wl_61 wl_60 wl_59 wl_58 wl_57 wl_56 wl_55
++ wl_54 wl_53 wl_52 wl_51 wl_50 wl_49 wl_48 wl_47 wl_46 wl_45 wl_44 wl_43 wl_42 wl_41 wl_40 wl_39
++ wl_38 wl_37 wl_36 wl_35 wl_34 wl_33 wl_32 wl_31 wl_30 wl_29 wl_28 wl_27 wl_26 wl_25 wl_24 wl_23
++ wl_22 wl_21 wl_20 wl_19 wl_18 wl_17 wl_16 wl_15 wl_14 wl_13 wl_12 wl_11 wl_10 wl_9 wl_8 wl_7 wl_6
++ wl_5 wl_4 wl_3 wl_2 wl_1 wl_0 VDD VSS bitcell_column
+Xpre_38 pre_b bl_38 blb_38 VDD precharge
+Xcol_38 bl_38 blb_38 wl_127 wl_126 wl_125 wl_124 wl_123 wl_122 wl_121 wl_120 wl_119 wl_118 wl_117
++ wl_116 wl_115 wl_114 wl_113 wl_112 wl_111 wl_110 wl_109 wl_108 wl_107 wl_106 wl_105 wl_104 wl_103
++ wl_102 wl_101 wl_100 wl_99 wl_98 wl_97 wl_96 wl_95 wl_94 wl_93 wl_92 wl_91 wl_90 wl_89 wl_88 wl_87
++ wl_86 wl_85 wl_84 wl_83 wl_82 wl_81 wl_80 wl_79 wl_78 wl_77 wl_76 wl_75 wl_74 wl_73 wl_72 wl_71
++ wl_70 wl_69 wl_68 wl_67 wl_66 wl_65 wl_64 wl_63 wl_62 wl_61 wl_60 wl_59 wl_58 wl_57 wl_56 wl_55
++ wl_54 wl_53 wl_52 wl_51 wl_50 wl_49 wl_48 wl_47 wl_46 wl_45 wl_44 wl_43 wl_42 wl_41 wl_40 wl_39
++ wl_38 wl_37 wl_36 wl_35 wl_34 wl_33 wl_32 wl_31 wl_30 wl_29 wl_28 wl_27 wl_26 wl_25 wl_24 wl_23
++ wl_22 wl_21 wl_20 wl_19 wl_18 wl_17 wl_16 wl_15 wl_14 wl_13 wl_12 wl_11 wl_10 wl_9 wl_8 wl_7 wl_6
++ wl_5 wl_4 wl_3 wl_2 wl_1 wl_0 VDD VSS bitcell_column
+Xpre_37 pre_b bl_37 blb_37 VDD precharge
+Xcol_37 bl_37 blb_37 wl_127 wl_126 wl_125 wl_124 wl_123 wl_122 wl_121 wl_120 wl_119 wl_118 wl_117
++ wl_116 wl_115 wl_114 wl_113 wl_112 wl_111 wl_110 wl_109 wl_108 wl_107 wl_106 wl_105 wl_104 wl_103
++ wl_102 wl_101 wl_100 wl_99 wl_98 wl_97 wl_96 wl_95 wl_94 wl_93 wl_92 wl_91 wl_90 wl_89 wl_88 wl_87
++ wl_86 wl_85 wl_84 wl_83 wl_82 wl_81 wl_80 wl_79 wl_78 wl_77 wl_76 wl_75 wl_74 wl_73 wl_72 wl_71
++ wl_70 wl_69 wl_68 wl_67 wl_66 wl_65 wl_64 wl_63 wl_62 wl_61 wl_60 wl_59 wl_58 wl_57 wl_56 wl_55
++ wl_54 wl_53 wl_52 wl_51 wl_50 wl_49 wl_48 wl_47 wl_46 wl_45 wl_44 wl_43 wl_42 wl_41 wl_40 wl_39
++ wl_38 wl_37 wl_36 wl_35 wl_34 wl_33 wl_32 wl_31 wl_30 wl_29 wl_28 wl_27 wl_26 wl_25 wl_24 wl_23
++ wl_22 wl_21 wl_20 wl_19 wl_18 wl_17 wl_16 wl_15 wl_14 wl_13 wl_12 wl_11 wl_10 wl_9 wl_8 wl_7 wl_6
++ wl_5 wl_4 wl_3 wl_2 wl_1 wl_0 VDD VSS bitcell_column
+Xpre_36 pre_b bl_36 blb_36 VDD precharge
+Xcol_36 bl_36 blb_36 wl_127 wl_126 wl_125 wl_124 wl_123 wl_122 wl_121 wl_120 wl_119 wl_118 wl_117
++ wl_116 wl_115 wl_114 wl_113 wl_112 wl_111 wl_110 wl_109 wl_108 wl_107 wl_106 wl_105 wl_104 wl_103
++ wl_102 wl_101 wl_100 wl_99 wl_98 wl_97 wl_96 wl_95 wl_94 wl_93 wl_92 wl_91 wl_90 wl_89 wl_88 wl_87
++ wl_86 wl_85 wl_84 wl_83 wl_82 wl_81 wl_80 wl_79 wl_78 wl_77 wl_76 wl_75 wl_74 wl_73 wl_72 wl_71
++ wl_70 wl_69 wl_68 wl_67 wl_66 wl_65 wl_64 wl_63 wl_62 wl_61 wl_60 wl_59 wl_58 wl_57 wl_56 wl_55
++ wl_54 wl_53 wl_52 wl_51 wl_50 wl_49 wl_48 wl_47 wl_46 wl_45 wl_44 wl_43 wl_42 wl_41 wl_40 wl_39
++ wl_38 wl_37 wl_36 wl_35 wl_34 wl_33 wl_32 wl_31 wl_30 wl_29 wl_28 wl_27 wl_26 wl_25 wl_24 wl_23
++ wl_22 wl_21 wl_20 wl_19 wl_18 wl_17 wl_16 wl_15 wl_14 wl_13 wl_12 wl_11 wl_10 wl_9 wl_8 wl_7 wl_6
++ wl_5 wl_4 wl_3 wl_2 wl_1 wl_0 VDD VSS bitcell_column
+Xpre_35 pre_b bl_35 blb_35 VDD precharge
+Xcol_35 bl_35 blb_35 wl_127 wl_126 wl_125 wl_124 wl_123 wl_122 wl_121 wl_120 wl_119 wl_118 wl_117
++ wl_116 wl_115 wl_114 wl_113 wl_112 wl_111 wl_110 wl_109 wl_108 wl_107 wl_106 wl_105 wl_104 wl_103
++ wl_102 wl_101 wl_100 wl_99 wl_98 wl_97 wl_96 wl_95 wl_94 wl_93 wl_92 wl_91 wl_90 wl_89 wl_88 wl_87
++ wl_86 wl_85 wl_84 wl_83 wl_82 wl_81 wl_80 wl_79 wl_78 wl_77 wl_76 wl_75 wl_74 wl_73 wl_72 wl_71
++ wl_70 wl_69 wl_68 wl_67 wl_66 wl_65 wl_64 wl_63 wl_62 wl_61 wl_60 wl_59 wl_58 wl_57 wl_56 wl_55
++ wl_54 wl_53 wl_52 wl_51 wl_50 wl_49 wl_48 wl_47 wl_46 wl_45 wl_44 wl_43 wl_42 wl_41 wl_40 wl_39
++ wl_38 wl_37 wl_36 wl_35 wl_34 wl_33 wl_32 wl_31 wl_30 wl_29 wl_28 wl_27 wl_26 wl_25 wl_24 wl_23
++ wl_22 wl_21 wl_20 wl_19 wl_18 wl_17 wl_16 wl_15 wl_14 wl_13 wl_12 wl_11 wl_10 wl_9 wl_8 wl_7 wl_6
++ wl_5 wl_4 wl_3 wl_2 wl_1 wl_0 VDD VSS bitcell_column
+Xpre_34 pre_b bl_34 blb_34 VDD precharge
+Xcol_34 bl_34 blb_34 wl_127 wl_126 wl_125 wl_124 wl_123 wl_122 wl_121 wl_120 wl_119 wl_118 wl_117
++ wl_116 wl_115 wl_114 wl_113 wl_112 wl_111 wl_110 wl_109 wl_108 wl_107 wl_106 wl_105 wl_104 wl_103
++ wl_102 wl_101 wl_100 wl_99 wl_98 wl_97 wl_96 wl_95 wl_94 wl_93 wl_92 wl_91 wl_90 wl_89 wl_88 wl_87
++ wl_86 wl_85 wl_84 wl_83 wl_82 wl_81 wl_80 wl_79 wl_78 wl_77 wl_76 wl_75 wl_74 wl_73 wl_72 wl_71
++ wl_70 wl_69 wl_68 wl_67 wl_66 wl_65 wl_64 wl_63 wl_62 wl_61 wl_60 wl_59 wl_58 wl_57 wl_56 wl_55
++ wl_54 wl_53 wl_52 wl_51 wl_50 wl_49 wl_48 wl_47 wl_46 wl_45 wl_44 wl_43 wl_42 wl_41 wl_40 wl_39
++ wl_38 wl_37 wl_36 wl_35 wl_34 wl_33 wl_32 wl_31 wl_30 wl_29 wl_28 wl_27 wl_26 wl_25 wl_24 wl_23
++ wl_22 wl_21 wl_20 wl_19 wl_18 wl_17 wl_16 wl_15 wl_14 wl_13 wl_12 wl_11 wl_10 wl_9 wl_8 wl_7 wl_6
++ wl_5 wl_4 wl_3 wl_2 wl_1 wl_0 VDD VSS bitcell_column
+Xpre_33 pre_b bl_33 blb_33 VDD precharge
+Xcol_33 bl_33 blb_33 wl_127 wl_126 wl_125 wl_124 wl_123 wl_122 wl_121 wl_120 wl_119 wl_118 wl_117
++ wl_116 wl_115 wl_114 wl_113 wl_112 wl_111 wl_110 wl_109 wl_108 wl_107 wl_106 wl_105 wl_104 wl_103
++ wl_102 wl_101 wl_100 wl_99 wl_98 wl_97 wl_96 wl_95 wl_94 wl_93 wl_92 wl_91 wl_90 wl_89 wl_88 wl_87
++ wl_86 wl_85 wl_84 wl_83 wl_82 wl_81 wl_80 wl_79 wl_78 wl_77 wl_76 wl_75 wl_74 wl_73 wl_72 wl_71
++ wl_70 wl_69 wl_68 wl_67 wl_66 wl_65 wl_64 wl_63 wl_62 wl_61 wl_60 wl_59 wl_58 wl_57 wl_56 wl_55
++ wl_54 wl_53 wl_52 wl_51 wl_50 wl_49 wl_48 wl_47 wl_46 wl_45 wl_44 wl_43 wl_42 wl_41 wl_40 wl_39
++ wl_38 wl_37 wl_36 wl_35 wl_34 wl_33 wl_32 wl_31 wl_30 wl_29 wl_28 wl_27 wl_26 wl_25 wl_24 wl_23
++ wl_22 wl_21 wl_20 wl_19 wl_18 wl_17 wl_16 wl_15 wl_14 wl_13 wl_12 wl_11 wl_10 wl_9 wl_8 wl_7 wl_6
++ wl_5 wl_4 wl_3 wl_2 wl_1 wl_0 VDD VSS bitcell_column
+Xpre_32 pre_b bl_32 blb_32 VDD precharge
+Xcol_32 bl_32 blb_32 wl_127 wl_126 wl_125 wl_124 wl_123 wl_122 wl_121 wl_120 wl_119 wl_118 wl_117
++ wl_116 wl_115 wl_114 wl_113 wl_112 wl_111 wl_110 wl_109 wl_108 wl_107 wl_106 wl_105 wl_104 wl_103
++ wl_102 wl_101 wl_100 wl_99 wl_98 wl_97 wl_96 wl_95 wl_94 wl_93 wl_92 wl_91 wl_90 wl_89 wl_88 wl_87
++ wl_86 wl_85 wl_84 wl_83 wl_82 wl_81 wl_80 wl_79 wl_78 wl_77 wl_76 wl_75 wl_74 wl_73 wl_72 wl_71
++ wl_70 wl_69 wl_68 wl_67 wl_66 wl_65 wl_64 wl_63 wl_62 wl_61 wl_60 wl_59 wl_58 wl_57 wl_56 wl_55
++ wl_54 wl_53 wl_52 wl_51 wl_50 wl_49 wl_48 wl_47 wl_46 wl_45 wl_44 wl_43 wl_42 wl_41 wl_40 wl_39
++ wl_38 wl_37 wl_36 wl_35 wl_34 wl_33 wl_32 wl_31 wl_30 wl_29 wl_28 wl_27 wl_26 wl_25 wl_24 wl_23
++ wl_22 wl_21 wl_20 wl_19 wl_18 wl_17 wl_16 wl_15 wl_14 wl_13 wl_12 wl_11 wl_10 wl_9 wl_8 wl_7 wl_6
++ wl_5 wl_4 wl_3 wl_2 wl_1 wl_0 VDD VSS bitcell_column
+Xpre_31 pre_b bl_31 blb_31 VDD precharge
+Xcol_31 bl_31 blb_31 wl_127 wl_126 wl_125 wl_124 wl_123 wl_122 wl_121 wl_120 wl_119 wl_118 wl_117
++ wl_116 wl_115 wl_114 wl_113 wl_112 wl_111 wl_110 wl_109 wl_108 wl_107 wl_106 wl_105 wl_104 wl_103
++ wl_102 wl_101 wl_100 wl_99 wl_98 wl_97 wl_96 wl_95 wl_94 wl_93 wl_92 wl_91 wl_90 wl_89 wl_88 wl_87
++ wl_86 wl_85 wl_84 wl_83 wl_82 wl_81 wl_80 wl_79 wl_78 wl_77 wl_76 wl_75 wl_74 wl_73 wl_72 wl_71
++ wl_70 wl_69 wl_68 wl_67 wl_66 wl_65 wl_64 wl_63 wl_62 wl_61 wl_60 wl_59 wl_58 wl_57 wl_56 wl_55
++ wl_54 wl_53 wl_52 wl_51 wl_50 wl_49 wl_48 wl_47 wl_46 wl_45 wl_44 wl_43 wl_42 wl_41 wl_40 wl_39
++ wl_38 wl_37 wl_36 wl_35 wl_34 wl_33 wl_32 wl_31 wl_30 wl_29 wl_28 wl_27 wl_26 wl_25 wl_24 wl_23
++ wl_22 wl_21 wl_20 wl_19 wl_18 wl_17 wl_16 wl_15 wl_14 wl_13 wl_12 wl_11 wl_10 wl_9 wl_8 wl_7 wl_6
++ wl_5 wl_4 wl_3 wl_2 wl_1 wl_0 VDD VSS bitcell_column
+Xpre_30 pre_b bl_30 blb_30 VDD precharge
+Xcol_30 bl_30 blb_30 wl_127 wl_126 wl_125 wl_124 wl_123 wl_122 wl_121 wl_120 wl_119 wl_118 wl_117
++ wl_116 wl_115 wl_114 wl_113 wl_112 wl_111 wl_110 wl_109 wl_108 wl_107 wl_106 wl_105 wl_104 wl_103
++ wl_102 wl_101 wl_100 wl_99 wl_98 wl_97 wl_96 wl_95 wl_94 wl_93 wl_92 wl_91 wl_90 wl_89 wl_88 wl_87
++ wl_86 wl_85 wl_84 wl_83 wl_82 wl_81 wl_80 wl_79 wl_78 wl_77 wl_76 wl_75 wl_74 wl_73 wl_72 wl_71
++ wl_70 wl_69 wl_68 wl_67 wl_66 wl_65 wl_64 wl_63 wl_62 wl_61 wl_60 wl_59 wl_58 wl_57 wl_56 wl_55
++ wl_54 wl_53 wl_52 wl_51 wl_50 wl_49 wl_48 wl_47 wl_46 wl_45 wl_44 wl_43 wl_42 wl_41 wl_40 wl_39
++ wl_38 wl_37 wl_36 wl_35 wl_34 wl_33 wl_32 wl_31 wl_30 wl_29 wl_28 wl_27 wl_26 wl_25 wl_24 wl_23
++ wl_22 wl_21 wl_20 wl_19 wl_18 wl_17 wl_16 wl_15 wl_14 wl_13 wl_12 wl_11 wl_10 wl_9 wl_8 wl_7 wl_6
++ wl_5 wl_4 wl_3 wl_2 wl_1 wl_0 VDD VSS bitcell_column
+Xpre_29 pre_b bl_29 blb_29 VDD precharge
+Xcol_29 bl_29 blb_29 wl_127 wl_126 wl_125 wl_124 wl_123 wl_122 wl_121 wl_120 wl_119 wl_118 wl_117
++ wl_116 wl_115 wl_114 wl_113 wl_112 wl_111 wl_110 wl_109 wl_108 wl_107 wl_106 wl_105 wl_104 wl_103
++ wl_102 wl_101 wl_100 wl_99 wl_98 wl_97 wl_96 wl_95 wl_94 wl_93 wl_92 wl_91 wl_90 wl_89 wl_88 wl_87
++ wl_86 wl_85 wl_84 wl_83 wl_82 wl_81 wl_80 wl_79 wl_78 wl_77 wl_76 wl_75 wl_74 wl_73 wl_72 wl_71
++ wl_70 wl_69 wl_68 wl_67 wl_66 wl_65 wl_64 wl_63 wl_62 wl_61 wl_60 wl_59 wl_58 wl_57 wl_56 wl_55
++ wl_54 wl_53 wl_52 wl_51 wl_50 wl_49 wl_48 wl_47 wl_46 wl_45 wl_44 wl_43 wl_42 wl_41 wl_40 wl_39
++ wl_38 wl_37 wl_36 wl_35 wl_34 wl_33 wl_32 wl_31 wl_30 wl_29 wl_28 wl_27 wl_26 wl_25 wl_24 wl_23
++ wl_22 wl_21 wl_20 wl_19 wl_18 wl_17 wl_16 wl_15 wl_14 wl_13 wl_12 wl_11 wl_10 wl_9 wl_8 wl_7 wl_6
++ wl_5 wl_4 wl_3 wl_2 wl_1 wl_0 VDD VSS bitcell_column
+Xpre_28 pre_b bl_28 blb_28 VDD precharge
+Xcol_28 bl_28 blb_28 wl_127 wl_126 wl_125 wl_124 wl_123 wl_122 wl_121 wl_120 wl_119 wl_118 wl_117
++ wl_116 wl_115 wl_114 wl_113 wl_112 wl_111 wl_110 wl_109 wl_108 wl_107 wl_106 wl_105 wl_104 wl_103
++ wl_102 wl_101 wl_100 wl_99 wl_98 wl_97 wl_96 wl_95 wl_94 wl_93 wl_92 wl_91 wl_90 wl_89 wl_88 wl_87
++ wl_86 wl_85 wl_84 wl_83 wl_82 wl_81 wl_80 wl_79 wl_78 wl_77 wl_76 wl_75 wl_74 wl_73 wl_72 wl_71
++ wl_70 wl_69 wl_68 wl_67 wl_66 wl_65 wl_64 wl_63 wl_62 wl_61 wl_60 wl_59 wl_58 wl_57 wl_56 wl_55
++ wl_54 wl_53 wl_52 wl_51 wl_50 wl_49 wl_48 wl_47 wl_46 wl_45 wl_44 wl_43 wl_42 wl_41 wl_40 wl_39
++ wl_38 wl_37 wl_36 wl_35 wl_34 wl_33 wl_32 wl_31 wl_30 wl_29 wl_28 wl_27 wl_26 wl_25 wl_24 wl_23
++ wl_22 wl_21 wl_20 wl_19 wl_18 wl_17 wl_16 wl_15 wl_14 wl_13 wl_12 wl_11 wl_10 wl_9 wl_8 wl_7 wl_6
++ wl_5 wl_4 wl_3 wl_2 wl_1 wl_0 VDD VSS bitcell_column
+Xpre_27 pre_b bl_27 blb_27 VDD precharge
+Xcol_27 bl_27 blb_27 wl_127 wl_126 wl_125 wl_124 wl_123 wl_122 wl_121 wl_120 wl_119 wl_118 wl_117
++ wl_116 wl_115 wl_114 wl_113 wl_112 wl_111 wl_110 wl_109 wl_108 wl_107 wl_106 wl_105 wl_104 wl_103
++ wl_102 wl_101 wl_100 wl_99 wl_98 wl_97 wl_96 wl_95 wl_94 wl_93 wl_92 wl_91 wl_90 wl_89 wl_88 wl_87
++ wl_86 wl_85 wl_84 wl_83 wl_82 wl_81 wl_80 wl_79 wl_78 wl_77 wl_76 wl_75 wl_74 wl_73 wl_72 wl_71
++ wl_70 wl_69 wl_68 wl_67 wl_66 wl_65 wl_64 wl_63 wl_62 wl_61 wl_60 wl_59 wl_58 wl_57 wl_56 wl_55
++ wl_54 wl_53 wl_52 wl_51 wl_50 wl_49 wl_48 wl_47 wl_46 wl_45 wl_44 wl_43 wl_42 wl_41 wl_40 wl_39
++ wl_38 wl_37 wl_36 wl_35 wl_34 wl_33 wl_32 wl_31 wl_30 wl_29 wl_28 wl_27 wl_26 wl_25 wl_24 wl_23
++ wl_22 wl_21 wl_20 wl_19 wl_18 wl_17 wl_16 wl_15 wl_14 wl_13 wl_12 wl_11 wl_10 wl_9 wl_8 wl_7 wl_6
++ wl_5 wl_4 wl_3 wl_2 wl_1 wl_0 VDD VSS bitcell_column
+Xpre_26 pre_b bl_26 blb_26 VDD precharge
+Xcol_26 bl_26 blb_26 wl_127 wl_126 wl_125 wl_124 wl_123 wl_122 wl_121 wl_120 wl_119 wl_118 wl_117
++ wl_116 wl_115 wl_114 wl_113 wl_112 wl_111 wl_110 wl_109 wl_108 wl_107 wl_106 wl_105 wl_104 wl_103
++ wl_102 wl_101 wl_100 wl_99 wl_98 wl_97 wl_96 wl_95 wl_94 wl_93 wl_92 wl_91 wl_90 wl_89 wl_88 wl_87
++ wl_86 wl_85 wl_84 wl_83 wl_82 wl_81 wl_80 wl_79 wl_78 wl_77 wl_76 wl_75 wl_74 wl_73 wl_72 wl_71
++ wl_70 wl_69 wl_68 wl_67 wl_66 wl_65 wl_64 wl_63 wl_62 wl_61 wl_60 wl_59 wl_58 wl_57 wl_56 wl_55
++ wl_54 wl_53 wl_52 wl_51 wl_50 wl_49 wl_48 wl_47 wl_46 wl_45 wl_44 wl_43 wl_42 wl_41 wl_40 wl_39
++ wl_38 wl_37 wl_36 wl_35 wl_34 wl_33 wl_32 wl_31 wl_30 wl_29 wl_28 wl_27 wl_26 wl_25 wl_24 wl_23
++ wl_22 wl_21 wl_20 wl_19 wl_18 wl_17 wl_16 wl_15 wl_14 wl_13 wl_12 wl_11 wl_10 wl_9 wl_8 wl_7 wl_6
++ wl_5 wl_4 wl_3 wl_2 wl_1 wl_0 VDD VSS bitcell_column
+Xpre_25 pre_b bl_25 blb_25 VDD precharge
+Xcol_25 bl_25 blb_25 wl_127 wl_126 wl_125 wl_124 wl_123 wl_122 wl_121 wl_120 wl_119 wl_118 wl_117
++ wl_116 wl_115 wl_114 wl_113 wl_112 wl_111 wl_110 wl_109 wl_108 wl_107 wl_106 wl_105 wl_104 wl_103
++ wl_102 wl_101 wl_100 wl_99 wl_98 wl_97 wl_96 wl_95 wl_94 wl_93 wl_92 wl_91 wl_90 wl_89 wl_88 wl_87
++ wl_86 wl_85 wl_84 wl_83 wl_82 wl_81 wl_80 wl_79 wl_78 wl_77 wl_76 wl_75 wl_74 wl_73 wl_72 wl_71
++ wl_70 wl_69 wl_68 wl_67 wl_66 wl_65 wl_64 wl_63 wl_62 wl_61 wl_60 wl_59 wl_58 wl_57 wl_56 wl_55
++ wl_54 wl_53 wl_52 wl_51 wl_50 wl_49 wl_48 wl_47 wl_46 wl_45 wl_44 wl_43 wl_42 wl_41 wl_40 wl_39
++ wl_38 wl_37 wl_36 wl_35 wl_34 wl_33 wl_32 wl_31 wl_30 wl_29 wl_28 wl_27 wl_26 wl_25 wl_24 wl_23
++ wl_22 wl_21 wl_20 wl_19 wl_18 wl_17 wl_16 wl_15 wl_14 wl_13 wl_12 wl_11 wl_10 wl_9 wl_8 wl_7 wl_6
++ wl_5 wl_4 wl_3 wl_2 wl_1 wl_0 VDD VSS bitcell_column
+Xpre_24 pre_b bl_24 blb_24 VDD precharge
+Xcol_24 bl_24 blb_24 wl_127 wl_126 wl_125 wl_124 wl_123 wl_122 wl_121 wl_120 wl_119 wl_118 wl_117
++ wl_116 wl_115 wl_114 wl_113 wl_112 wl_111 wl_110 wl_109 wl_108 wl_107 wl_106 wl_105 wl_104 wl_103
++ wl_102 wl_101 wl_100 wl_99 wl_98 wl_97 wl_96 wl_95 wl_94 wl_93 wl_92 wl_91 wl_90 wl_89 wl_88 wl_87
++ wl_86 wl_85 wl_84 wl_83 wl_82 wl_81 wl_80 wl_79 wl_78 wl_77 wl_76 wl_75 wl_74 wl_73 wl_72 wl_71
++ wl_70 wl_69 wl_68 wl_67 wl_66 wl_65 wl_64 wl_63 wl_62 wl_61 wl_60 wl_59 wl_58 wl_57 wl_56 wl_55
++ wl_54 wl_53 wl_52 wl_51 wl_50 wl_49 wl_48 wl_47 wl_46 wl_45 wl_44 wl_43 wl_42 wl_41 wl_40 wl_39
++ wl_38 wl_37 wl_36 wl_35 wl_34 wl_33 wl_32 wl_31 wl_30 wl_29 wl_28 wl_27 wl_26 wl_25 wl_24 wl_23
++ wl_22 wl_21 wl_20 wl_19 wl_18 wl_17 wl_16 wl_15 wl_14 wl_13 wl_12 wl_11 wl_10 wl_9 wl_8 wl_7 wl_6
++ wl_5 wl_4 wl_3 wl_2 wl_1 wl_0 VDD VSS bitcell_column
+Xpre_23 pre_b bl_23 blb_23 VDD precharge
+Xcol_23 bl_23 blb_23 wl_127 wl_126 wl_125 wl_124 wl_123 wl_122 wl_121 wl_120 wl_119 wl_118 wl_117
++ wl_116 wl_115 wl_114 wl_113 wl_112 wl_111 wl_110 wl_109 wl_108 wl_107 wl_106 wl_105 wl_104 wl_103
++ wl_102 wl_101 wl_100 wl_99 wl_98 wl_97 wl_96 wl_95 wl_94 wl_93 wl_92 wl_91 wl_90 wl_89 wl_88 wl_87
++ wl_86 wl_85 wl_84 wl_83 wl_82 wl_81 wl_80 wl_79 wl_78 wl_77 wl_76 wl_75 wl_74 wl_73 wl_72 wl_71
++ wl_70 wl_69 wl_68 wl_67 wl_66 wl_65 wl_64 wl_63 wl_62 wl_61 wl_60 wl_59 wl_58 wl_57 wl_56 wl_55
++ wl_54 wl_53 wl_52 wl_51 wl_50 wl_49 wl_48 wl_47 wl_46 wl_45 wl_44 wl_43 wl_42 wl_41 wl_40 wl_39
++ wl_38 wl_37 wl_36 wl_35 wl_34 wl_33 wl_32 wl_31 wl_30 wl_29 wl_28 wl_27 wl_26 wl_25 wl_24 wl_23
++ wl_22 wl_21 wl_20 wl_19 wl_18 wl_17 wl_16 wl_15 wl_14 wl_13 wl_12 wl_11 wl_10 wl_9 wl_8 wl_7 wl_6
++ wl_5 wl_4 wl_3 wl_2 wl_1 wl_0 VDD VSS bitcell_column
+Xpre_22 pre_b bl_22 blb_22 VDD precharge
+Xcol_22 bl_22 blb_22 wl_127 wl_126 wl_125 wl_124 wl_123 wl_122 wl_121 wl_120 wl_119 wl_118 wl_117
++ wl_116 wl_115 wl_114 wl_113 wl_112 wl_111 wl_110 wl_109 wl_108 wl_107 wl_106 wl_105 wl_104 wl_103
++ wl_102 wl_101 wl_100 wl_99 wl_98 wl_97 wl_96 wl_95 wl_94 wl_93 wl_92 wl_91 wl_90 wl_89 wl_88 wl_87
++ wl_86 wl_85 wl_84 wl_83 wl_82 wl_81 wl_80 wl_79 wl_78 wl_77 wl_76 wl_75 wl_74 wl_73 wl_72 wl_71
++ wl_70 wl_69 wl_68 wl_67 wl_66 wl_65 wl_64 wl_63 wl_62 wl_61 wl_60 wl_59 wl_58 wl_57 wl_56 wl_55
++ wl_54 wl_53 wl_52 wl_51 wl_50 wl_49 wl_48 wl_47 wl_46 wl_45 wl_44 wl_43 wl_42 wl_41 wl_40 wl_39
++ wl_38 wl_37 wl_36 wl_35 wl_34 wl_33 wl_32 wl_31 wl_30 wl_29 wl_28 wl_27 wl_26 wl_25 wl_24 wl_23
++ wl_22 wl_21 wl_20 wl_19 wl_18 wl_17 wl_16 wl_15 wl_14 wl_13 wl_12 wl_11 wl_10 wl_9 wl_8 wl_7 wl_6
++ wl_5 wl_4 wl_3 wl_2 wl_1 wl_0 VDD VSS bitcell_column
+Xpre_21 pre_b bl_21 blb_21 VDD precharge
+Xcol_21 bl_21 blb_21 wl_127 wl_126 wl_125 wl_124 wl_123 wl_122 wl_121 wl_120 wl_119 wl_118 wl_117
++ wl_116 wl_115 wl_114 wl_113 wl_112 wl_111 wl_110 wl_109 wl_108 wl_107 wl_106 wl_105 wl_104 wl_103
++ wl_102 wl_101 wl_100 wl_99 wl_98 wl_97 wl_96 wl_95 wl_94 wl_93 wl_92 wl_91 wl_90 wl_89 wl_88 wl_87
++ wl_86 wl_85 wl_84 wl_83 wl_82 wl_81 wl_80 wl_79 wl_78 wl_77 wl_76 wl_75 wl_74 wl_73 wl_72 wl_71
++ wl_70 wl_69 wl_68 wl_67 wl_66 wl_65 wl_64 wl_63 wl_62 wl_61 wl_60 wl_59 wl_58 wl_57 wl_56 wl_55
++ wl_54 wl_53 wl_52 wl_51 wl_50 wl_49 wl_48 wl_47 wl_46 wl_45 wl_44 wl_43 wl_42 wl_41 wl_40 wl_39
++ wl_38 wl_37 wl_36 wl_35 wl_34 wl_33 wl_32 wl_31 wl_30 wl_29 wl_28 wl_27 wl_26 wl_25 wl_24 wl_23
++ wl_22 wl_21 wl_20 wl_19 wl_18 wl_17 wl_16 wl_15 wl_14 wl_13 wl_12 wl_11 wl_10 wl_9 wl_8 wl_7 wl_6
++ wl_5 wl_4 wl_3 wl_2 wl_1 wl_0 VDD VSS bitcell_column
+Xpre_20 pre_b bl_20 blb_20 VDD precharge
+Xcol_20 bl_20 blb_20 wl_127 wl_126 wl_125 wl_124 wl_123 wl_122 wl_121 wl_120 wl_119 wl_118 wl_117
++ wl_116 wl_115 wl_114 wl_113 wl_112 wl_111 wl_110 wl_109 wl_108 wl_107 wl_106 wl_105 wl_104 wl_103
++ wl_102 wl_101 wl_100 wl_99 wl_98 wl_97 wl_96 wl_95 wl_94 wl_93 wl_92 wl_91 wl_90 wl_89 wl_88 wl_87
++ wl_86 wl_85 wl_84 wl_83 wl_82 wl_81 wl_80 wl_79 wl_78 wl_77 wl_76 wl_75 wl_74 wl_73 wl_72 wl_71
++ wl_70 wl_69 wl_68 wl_67 wl_66 wl_65 wl_64 wl_63 wl_62 wl_61 wl_60 wl_59 wl_58 wl_57 wl_56 wl_55
++ wl_54 wl_53 wl_52 wl_51 wl_50 wl_49 wl_48 wl_47 wl_46 wl_45 wl_44 wl_43 wl_42 wl_41 wl_40 wl_39
++ wl_38 wl_37 wl_36 wl_35 wl_34 wl_33 wl_32 wl_31 wl_30 wl_29 wl_28 wl_27 wl_26 wl_25 wl_24 wl_23
++ wl_22 wl_21 wl_20 wl_19 wl_18 wl_17 wl_16 wl_15 wl_14 wl_13 wl_12 wl_11 wl_10 wl_9 wl_8 wl_7 wl_6
++ wl_5 wl_4 wl_3 wl_2 wl_1 wl_0 VDD VSS bitcell_column
+Xpre_19 pre_b bl_19 blb_19 VDD precharge
+Xcol_19 bl_19 blb_19 wl_127 wl_126 wl_125 wl_124 wl_123 wl_122 wl_121 wl_120 wl_119 wl_118 wl_117
++ wl_116 wl_115 wl_114 wl_113 wl_112 wl_111 wl_110 wl_109 wl_108 wl_107 wl_106 wl_105 wl_104 wl_103
++ wl_102 wl_101 wl_100 wl_99 wl_98 wl_97 wl_96 wl_95 wl_94 wl_93 wl_92 wl_91 wl_90 wl_89 wl_88 wl_87
++ wl_86 wl_85 wl_84 wl_83 wl_82 wl_81 wl_80 wl_79 wl_78 wl_77 wl_76 wl_75 wl_74 wl_73 wl_72 wl_71
++ wl_70 wl_69 wl_68 wl_67 wl_66 wl_65 wl_64 wl_63 wl_62 wl_61 wl_60 wl_59 wl_58 wl_57 wl_56 wl_55
++ wl_54 wl_53 wl_52 wl_51 wl_50 wl_49 wl_48 wl_47 wl_46 wl_45 wl_44 wl_43 wl_42 wl_41 wl_40 wl_39
++ wl_38 wl_37 wl_36 wl_35 wl_34 wl_33 wl_32 wl_31 wl_30 wl_29 wl_28 wl_27 wl_26 wl_25 wl_24 wl_23
++ wl_22 wl_21 wl_20 wl_19 wl_18 wl_17 wl_16 wl_15 wl_14 wl_13 wl_12 wl_11 wl_10 wl_9 wl_8 wl_7 wl_6
++ wl_5 wl_4 wl_3 wl_2 wl_1 wl_0 VDD VSS bitcell_column
+Xpre_18 pre_b bl_18 blb_18 VDD precharge
+Xcol_18 bl_18 blb_18 wl_127 wl_126 wl_125 wl_124 wl_123 wl_122 wl_121 wl_120 wl_119 wl_118 wl_117
++ wl_116 wl_115 wl_114 wl_113 wl_112 wl_111 wl_110 wl_109 wl_108 wl_107 wl_106 wl_105 wl_104 wl_103
++ wl_102 wl_101 wl_100 wl_99 wl_98 wl_97 wl_96 wl_95 wl_94 wl_93 wl_92 wl_91 wl_90 wl_89 wl_88 wl_87
++ wl_86 wl_85 wl_84 wl_83 wl_82 wl_81 wl_80 wl_79 wl_78 wl_77 wl_76 wl_75 wl_74 wl_73 wl_72 wl_71
++ wl_70 wl_69 wl_68 wl_67 wl_66 wl_65 wl_64 wl_63 wl_62 wl_61 wl_60 wl_59 wl_58 wl_57 wl_56 wl_55
++ wl_54 wl_53 wl_52 wl_51 wl_50 wl_49 wl_48 wl_47 wl_46 wl_45 wl_44 wl_43 wl_42 wl_41 wl_40 wl_39
++ wl_38 wl_37 wl_36 wl_35 wl_34 wl_33 wl_32 wl_31 wl_30 wl_29 wl_28 wl_27 wl_26 wl_25 wl_24 wl_23
++ wl_22 wl_21 wl_20 wl_19 wl_18 wl_17 wl_16 wl_15 wl_14 wl_13 wl_12 wl_11 wl_10 wl_9 wl_8 wl_7 wl_6
++ wl_5 wl_4 wl_3 wl_2 wl_1 wl_0 VDD VSS bitcell_column
+Xpre_17 pre_b bl_17 blb_17 VDD precharge
+Xcol_17 bl_17 blb_17 wl_127 wl_126 wl_125 wl_124 wl_123 wl_122 wl_121 wl_120 wl_119 wl_118 wl_117
++ wl_116 wl_115 wl_114 wl_113 wl_112 wl_111 wl_110 wl_109 wl_108 wl_107 wl_106 wl_105 wl_104 wl_103
++ wl_102 wl_101 wl_100 wl_99 wl_98 wl_97 wl_96 wl_95 wl_94 wl_93 wl_92 wl_91 wl_90 wl_89 wl_88 wl_87
++ wl_86 wl_85 wl_84 wl_83 wl_82 wl_81 wl_80 wl_79 wl_78 wl_77 wl_76 wl_75 wl_74 wl_73 wl_72 wl_71
++ wl_70 wl_69 wl_68 wl_67 wl_66 wl_65 wl_64 wl_63 wl_62 wl_61 wl_60 wl_59 wl_58 wl_57 wl_56 wl_55
++ wl_54 wl_53 wl_52 wl_51 wl_50 wl_49 wl_48 wl_47 wl_46 wl_45 wl_44 wl_43 wl_42 wl_41 wl_40 wl_39
++ wl_38 wl_37 wl_36 wl_35 wl_34 wl_33 wl_32 wl_31 wl_30 wl_29 wl_28 wl_27 wl_26 wl_25 wl_24 wl_23
++ wl_22 wl_21 wl_20 wl_19 wl_18 wl_17 wl_16 wl_15 wl_14 wl_13 wl_12 wl_11 wl_10 wl_9 wl_8 wl_7 wl_6
++ wl_5 wl_4 wl_3 wl_2 wl_1 wl_0 VDD VSS bitcell_column
+Xpre_16 pre_b bl_16 blb_16 VDD precharge
+Xcol_16 bl_16 blb_16 wl_127 wl_126 wl_125 wl_124 wl_123 wl_122 wl_121 wl_120 wl_119 wl_118 wl_117
++ wl_116 wl_115 wl_114 wl_113 wl_112 wl_111 wl_110 wl_109 wl_108 wl_107 wl_106 wl_105 wl_104 wl_103
++ wl_102 wl_101 wl_100 wl_99 wl_98 wl_97 wl_96 wl_95 wl_94 wl_93 wl_92 wl_91 wl_90 wl_89 wl_88 wl_87
++ wl_86 wl_85 wl_84 wl_83 wl_82 wl_81 wl_80 wl_79 wl_78 wl_77 wl_76 wl_75 wl_74 wl_73 wl_72 wl_71
++ wl_70 wl_69 wl_68 wl_67 wl_66 wl_65 wl_64 wl_63 wl_62 wl_61 wl_60 wl_59 wl_58 wl_57 wl_56 wl_55
++ wl_54 wl_53 wl_52 wl_51 wl_50 wl_49 wl_48 wl_47 wl_46 wl_45 wl_44 wl_43 wl_42 wl_41 wl_40 wl_39
++ wl_38 wl_37 wl_36 wl_35 wl_34 wl_33 wl_32 wl_31 wl_30 wl_29 wl_28 wl_27 wl_26 wl_25 wl_24 wl_23
++ wl_22 wl_21 wl_20 wl_19 wl_18 wl_17 wl_16 wl_15 wl_14 wl_13 wl_12 wl_11 wl_10 wl_9 wl_8 wl_7 wl_6
++ wl_5 wl_4 wl_3 wl_2 wl_1 wl_0 VDD VSS bitcell_column
+Xpre_15 pre_b bl_15 blb_15 VDD precharge
+Xcol_15 bl_15 blb_15 wl_127 wl_126 wl_125 wl_124 wl_123 wl_122 wl_121 wl_120 wl_119 wl_118 wl_117
++ wl_116 wl_115 wl_114 wl_113 wl_112 wl_111 wl_110 wl_109 wl_108 wl_107 wl_106 wl_105 wl_104 wl_103
++ wl_102 wl_101 wl_100 wl_99 wl_98 wl_97 wl_96 wl_95 wl_94 wl_93 wl_92 wl_91 wl_90 wl_89 wl_88 wl_87
++ wl_86 wl_85 wl_84 wl_83 wl_82 wl_81 wl_80 wl_79 wl_78 wl_77 wl_76 wl_75 wl_74 wl_73 wl_72 wl_71
++ wl_70 wl_69 wl_68 wl_67 wl_66 wl_65 wl_64 wl_63 wl_62 wl_61 wl_60 wl_59 wl_58 wl_57 wl_56 wl_55
++ wl_54 wl_53 wl_52 wl_51 wl_50 wl_49 wl_48 wl_47 wl_46 wl_45 wl_44 wl_43 wl_42 wl_41 wl_40 wl_39
++ wl_38 wl_37 wl_36 wl_35 wl_34 wl_33 wl_32 wl_31 wl_30 wl_29 wl_28 wl_27 wl_26 wl_25 wl_24 wl_23
++ wl_22 wl_21 wl_20 wl_19 wl_18 wl_17 wl_16 wl_15 wl_14 wl_13 wl_12 wl_11 wl_10 wl_9 wl_8 wl_7 wl_6
++ wl_5 wl_4 wl_3 wl_2 wl_1 wl_0 VDD VSS bitcell_column
+Xpre_14 pre_b bl_14 blb_14 VDD precharge
+Xcol_14 bl_14 blb_14 wl_127 wl_126 wl_125 wl_124 wl_123 wl_122 wl_121 wl_120 wl_119 wl_118 wl_117
++ wl_116 wl_115 wl_114 wl_113 wl_112 wl_111 wl_110 wl_109 wl_108 wl_107 wl_106 wl_105 wl_104 wl_103
++ wl_102 wl_101 wl_100 wl_99 wl_98 wl_97 wl_96 wl_95 wl_94 wl_93 wl_92 wl_91 wl_90 wl_89 wl_88 wl_87
++ wl_86 wl_85 wl_84 wl_83 wl_82 wl_81 wl_80 wl_79 wl_78 wl_77 wl_76 wl_75 wl_74 wl_73 wl_72 wl_71
++ wl_70 wl_69 wl_68 wl_67 wl_66 wl_65 wl_64 wl_63 wl_62 wl_61 wl_60 wl_59 wl_58 wl_57 wl_56 wl_55
++ wl_54 wl_53 wl_52 wl_51 wl_50 wl_49 wl_48 wl_47 wl_46 wl_45 wl_44 wl_43 wl_42 wl_41 wl_40 wl_39
++ wl_38 wl_37 wl_36 wl_35 wl_34 wl_33 wl_32 wl_31 wl_30 wl_29 wl_28 wl_27 wl_26 wl_25 wl_24 wl_23
++ wl_22 wl_21 wl_20 wl_19 wl_18 wl_17 wl_16 wl_15 wl_14 wl_13 wl_12 wl_11 wl_10 wl_9 wl_8 wl_7 wl_6
++ wl_5 wl_4 wl_3 wl_2 wl_1 wl_0 VDD VSS bitcell_column
+Xpre_13 pre_b bl_13 blb_13 VDD precharge
+Xcol_13 bl_13 blb_13 wl_127 wl_126 wl_125 wl_124 wl_123 wl_122 wl_121 wl_120 wl_119 wl_118 wl_117
++ wl_116 wl_115 wl_114 wl_113 wl_112 wl_111 wl_110 wl_109 wl_108 wl_107 wl_106 wl_105 wl_104 wl_103
++ wl_102 wl_101 wl_100 wl_99 wl_98 wl_97 wl_96 wl_95 wl_94 wl_93 wl_92 wl_91 wl_90 wl_89 wl_88 wl_87
++ wl_86 wl_85 wl_84 wl_83 wl_82 wl_81 wl_80 wl_79 wl_78 wl_77 wl_76 wl_75 wl_74 wl_73 wl_72 wl_71
++ wl_70 wl_69 wl_68 wl_67 wl_66 wl_65 wl_64 wl_63 wl_62 wl_61 wl_60 wl_59 wl_58 wl_57 wl_56 wl_55
++ wl_54 wl_53 wl_52 wl_51 wl_50 wl_49 wl_48 wl_47 wl_46 wl_45 wl_44 wl_43 wl_42 wl_41 wl_40 wl_39
++ wl_38 wl_37 wl_36 wl_35 wl_34 wl_33 wl_32 wl_31 wl_30 wl_29 wl_28 wl_27 wl_26 wl_25 wl_24 wl_23
++ wl_22 wl_21 wl_20 wl_19 wl_18 wl_17 wl_16 wl_15 wl_14 wl_13 wl_12 wl_11 wl_10 wl_9 wl_8 wl_7 wl_6
++ wl_5 wl_4 wl_3 wl_2 wl_1 wl_0 VDD VSS bitcell_column
+Xpre_12 pre_b bl_12 blb_12 VDD precharge
+Xcol_12 bl_12 blb_12 wl_127 wl_126 wl_125 wl_124 wl_123 wl_122 wl_121 wl_120 wl_119 wl_118 wl_117
++ wl_116 wl_115 wl_114 wl_113 wl_112 wl_111 wl_110 wl_109 wl_108 wl_107 wl_106 wl_105 wl_104 wl_103
++ wl_102 wl_101 wl_100 wl_99 wl_98 wl_97 wl_96 wl_95 wl_94 wl_93 wl_92 wl_91 wl_90 wl_89 wl_88 wl_87
++ wl_86 wl_85 wl_84 wl_83 wl_82 wl_81 wl_80 wl_79 wl_78 wl_77 wl_76 wl_75 wl_74 wl_73 wl_72 wl_71
++ wl_70 wl_69 wl_68 wl_67 wl_66 wl_65 wl_64 wl_63 wl_62 wl_61 wl_60 wl_59 wl_58 wl_57 wl_56 wl_55
++ wl_54 wl_53 wl_52 wl_51 wl_50 wl_49 wl_48 wl_47 wl_46 wl_45 wl_44 wl_43 wl_42 wl_41 wl_40 wl_39
++ wl_38 wl_37 wl_36 wl_35 wl_34 wl_33 wl_32 wl_31 wl_30 wl_29 wl_28 wl_27 wl_26 wl_25 wl_24 wl_23
++ wl_22 wl_21 wl_20 wl_19 wl_18 wl_17 wl_16 wl_15 wl_14 wl_13 wl_12 wl_11 wl_10 wl_9 wl_8 wl_7 wl_6
++ wl_5 wl_4 wl_3 wl_2 wl_1 wl_0 VDD VSS bitcell_column
+Xpre_11 pre_b bl_11 blb_11 VDD precharge
+Xcol_11 bl_11 blb_11 wl_127 wl_126 wl_125 wl_124 wl_123 wl_122 wl_121 wl_120 wl_119 wl_118 wl_117
++ wl_116 wl_115 wl_114 wl_113 wl_112 wl_111 wl_110 wl_109 wl_108 wl_107 wl_106 wl_105 wl_104 wl_103
++ wl_102 wl_101 wl_100 wl_99 wl_98 wl_97 wl_96 wl_95 wl_94 wl_93 wl_92 wl_91 wl_90 wl_89 wl_88 wl_87
++ wl_86 wl_85 wl_84 wl_83 wl_82 wl_81 wl_80 wl_79 wl_78 wl_77 wl_76 wl_75 wl_74 wl_73 wl_72 wl_71
++ wl_70 wl_69 wl_68 wl_67 wl_66 wl_65 wl_64 wl_63 wl_62 wl_61 wl_60 wl_59 wl_58 wl_57 wl_56 wl_55
++ wl_54 wl_53 wl_52 wl_51 wl_50 wl_49 wl_48 wl_47 wl_46 wl_45 wl_44 wl_43 wl_42 wl_41 wl_40 wl_39
++ wl_38 wl_37 wl_36 wl_35 wl_34 wl_33 wl_32 wl_31 wl_30 wl_29 wl_28 wl_27 wl_26 wl_25 wl_24 wl_23
++ wl_22 wl_21 wl_20 wl_19 wl_18 wl_17 wl_16 wl_15 wl_14 wl_13 wl_12 wl_11 wl_10 wl_9 wl_8 wl_7 wl_6
++ wl_5 wl_4 wl_3 wl_2 wl_1 wl_0 VDD VSS bitcell_column
+Xpre_10 pre_b bl_10 blb_10 VDD precharge
+Xcol_10 bl_10 blb_10 wl_127 wl_126 wl_125 wl_124 wl_123 wl_122 wl_121 wl_120 wl_119 wl_118 wl_117
++ wl_116 wl_115 wl_114 wl_113 wl_112 wl_111 wl_110 wl_109 wl_108 wl_107 wl_106 wl_105 wl_104 wl_103
++ wl_102 wl_101 wl_100 wl_99 wl_98 wl_97 wl_96 wl_95 wl_94 wl_93 wl_92 wl_91 wl_90 wl_89 wl_88 wl_87
++ wl_86 wl_85 wl_84 wl_83 wl_82 wl_81 wl_80 wl_79 wl_78 wl_77 wl_76 wl_75 wl_74 wl_73 wl_72 wl_71
++ wl_70 wl_69 wl_68 wl_67 wl_66 wl_65 wl_64 wl_63 wl_62 wl_61 wl_60 wl_59 wl_58 wl_57 wl_56 wl_55
++ wl_54 wl_53 wl_52 wl_51 wl_50 wl_49 wl_48 wl_47 wl_46 wl_45 wl_44 wl_43 wl_42 wl_41 wl_40 wl_39
++ wl_38 wl_37 wl_36 wl_35 wl_34 wl_33 wl_32 wl_31 wl_30 wl_29 wl_28 wl_27 wl_26 wl_25 wl_24 wl_23
++ wl_22 wl_21 wl_20 wl_19 wl_18 wl_17 wl_16 wl_15 wl_14 wl_13 wl_12 wl_11 wl_10 wl_9 wl_8 wl_7 wl_6
++ wl_5 wl_4 wl_3 wl_2 wl_1 wl_0 VDD VSS bitcell_column
+Xpre_9 pre_b bl_9 blb_9 VDD precharge
+Xcol_9 bl_9 blb_9 wl_127 wl_126 wl_125 wl_124 wl_123 wl_122 wl_121 wl_120 wl_119 wl_118 wl_117
++ wl_116 wl_115 wl_114 wl_113 wl_112 wl_111 wl_110 wl_109 wl_108 wl_107 wl_106 wl_105 wl_104 wl_103
++ wl_102 wl_101 wl_100 wl_99 wl_98 wl_97 wl_96 wl_95 wl_94 wl_93 wl_92 wl_91 wl_90 wl_89 wl_88 wl_87
++ wl_86 wl_85 wl_84 wl_83 wl_82 wl_81 wl_80 wl_79 wl_78 wl_77 wl_76 wl_75 wl_74 wl_73 wl_72 wl_71
++ wl_70 wl_69 wl_68 wl_67 wl_66 wl_65 wl_64 wl_63 wl_62 wl_61 wl_60 wl_59 wl_58 wl_57 wl_56 wl_55
++ wl_54 wl_53 wl_52 wl_51 wl_50 wl_49 wl_48 wl_47 wl_46 wl_45 wl_44 wl_43 wl_42 wl_41 wl_40 wl_39
++ wl_38 wl_37 wl_36 wl_35 wl_34 wl_33 wl_32 wl_31 wl_30 wl_29 wl_28 wl_27 wl_26 wl_25 wl_24 wl_23
++ wl_22 wl_21 wl_20 wl_19 wl_18 wl_17 wl_16 wl_15 wl_14 wl_13 wl_12 wl_11 wl_10 wl_9 wl_8 wl_7 wl_6
++ wl_5 wl_4 wl_3 wl_2 wl_1 wl_0 VDD VSS bitcell_column
+Xpre_8 pre_b bl_8 blb_8 VDD precharge
+Xcol_8 bl_8 blb_8 wl_127 wl_126 wl_125 wl_124 wl_123 wl_122 wl_121 wl_120 wl_119 wl_118 wl_117
++ wl_116 wl_115 wl_114 wl_113 wl_112 wl_111 wl_110 wl_109 wl_108 wl_107 wl_106 wl_105 wl_104 wl_103
++ wl_102 wl_101 wl_100 wl_99 wl_98 wl_97 wl_96 wl_95 wl_94 wl_93 wl_92 wl_91 wl_90 wl_89 wl_88 wl_87
++ wl_86 wl_85 wl_84 wl_83 wl_82 wl_81 wl_80 wl_79 wl_78 wl_77 wl_76 wl_75 wl_74 wl_73 wl_72 wl_71
++ wl_70 wl_69 wl_68 wl_67 wl_66 wl_65 wl_64 wl_63 wl_62 wl_61 wl_60 wl_59 wl_58 wl_57 wl_56 wl_55
++ wl_54 wl_53 wl_52 wl_51 wl_50 wl_49 wl_48 wl_47 wl_46 wl_45 wl_44 wl_43 wl_42 wl_41 wl_40 wl_39
++ wl_38 wl_37 wl_36 wl_35 wl_34 wl_33 wl_32 wl_31 wl_30 wl_29 wl_28 wl_27 wl_26 wl_25 wl_24 wl_23
++ wl_22 wl_21 wl_20 wl_19 wl_18 wl_17 wl_16 wl_15 wl_14 wl_13 wl_12 wl_11 wl_10 wl_9 wl_8 wl_7 wl_6
++ wl_5 wl_4 wl_3 wl_2 wl_1 wl_0 VDD VSS bitcell_column
+Xpre_7 pre_b bl_7 blb_7 VDD precharge
+Xcol_7 bl_7 blb_7 wl_127 wl_126 wl_125 wl_124 wl_123 wl_122 wl_121 wl_120 wl_119 wl_118 wl_117
++ wl_116 wl_115 wl_114 wl_113 wl_112 wl_111 wl_110 wl_109 wl_108 wl_107 wl_106 wl_105 wl_104 wl_103
++ wl_102 wl_101 wl_100 wl_99 wl_98 wl_97 wl_96 wl_95 wl_94 wl_93 wl_92 wl_91 wl_90 wl_89 wl_88 wl_87
++ wl_86 wl_85 wl_84 wl_83 wl_82 wl_81 wl_80 wl_79 wl_78 wl_77 wl_76 wl_75 wl_74 wl_73 wl_72 wl_71
++ wl_70 wl_69 wl_68 wl_67 wl_66 wl_65 wl_64 wl_63 wl_62 wl_61 wl_60 wl_59 wl_58 wl_57 wl_56 wl_55
++ wl_54 wl_53 wl_52 wl_51 wl_50 wl_49 wl_48 wl_47 wl_46 wl_45 wl_44 wl_43 wl_42 wl_41 wl_40 wl_39
++ wl_38 wl_37 wl_36 wl_35 wl_34 wl_33 wl_32 wl_31 wl_30 wl_29 wl_28 wl_27 wl_26 wl_25 wl_24 wl_23
++ wl_22 wl_21 wl_20 wl_19 wl_18 wl_17 wl_16 wl_15 wl_14 wl_13 wl_12 wl_11 wl_10 wl_9 wl_8 wl_7 wl_6
++ wl_5 wl_4 wl_3 wl_2 wl_1 wl_0 VDD VSS bitcell_column
+Xpre_6 pre_b bl_6 blb_6 VDD precharge
+Xcol_6 bl_6 blb_6 wl_127 wl_126 wl_125 wl_124 wl_123 wl_122 wl_121 wl_120 wl_119 wl_118 wl_117
++ wl_116 wl_115 wl_114 wl_113 wl_112 wl_111 wl_110 wl_109 wl_108 wl_107 wl_106 wl_105 wl_104 wl_103
++ wl_102 wl_101 wl_100 wl_99 wl_98 wl_97 wl_96 wl_95 wl_94 wl_93 wl_92 wl_91 wl_90 wl_89 wl_88 wl_87
++ wl_86 wl_85 wl_84 wl_83 wl_82 wl_81 wl_80 wl_79 wl_78 wl_77 wl_76 wl_75 wl_74 wl_73 wl_72 wl_71
++ wl_70 wl_69 wl_68 wl_67 wl_66 wl_65 wl_64 wl_63 wl_62 wl_61 wl_60 wl_59 wl_58 wl_57 wl_56 wl_55
++ wl_54 wl_53 wl_52 wl_51 wl_50 wl_49 wl_48 wl_47 wl_46 wl_45 wl_44 wl_43 wl_42 wl_41 wl_40 wl_39
++ wl_38 wl_37 wl_36 wl_35 wl_34 wl_33 wl_32 wl_31 wl_30 wl_29 wl_28 wl_27 wl_26 wl_25 wl_24 wl_23
++ wl_22 wl_21 wl_20 wl_19 wl_18 wl_17 wl_16 wl_15 wl_14 wl_13 wl_12 wl_11 wl_10 wl_9 wl_8 wl_7 wl_6
++ wl_5 wl_4 wl_3 wl_2 wl_1 wl_0 VDD VSS bitcell_column
+Xpre_5 pre_b bl_5 blb_5 VDD precharge
+Xcol_5 bl_5 blb_5 wl_127 wl_126 wl_125 wl_124 wl_123 wl_122 wl_121 wl_120 wl_119 wl_118 wl_117
++ wl_116 wl_115 wl_114 wl_113 wl_112 wl_111 wl_110 wl_109 wl_108 wl_107 wl_106 wl_105 wl_104 wl_103
++ wl_102 wl_101 wl_100 wl_99 wl_98 wl_97 wl_96 wl_95 wl_94 wl_93 wl_92 wl_91 wl_90 wl_89 wl_88 wl_87
++ wl_86 wl_85 wl_84 wl_83 wl_82 wl_81 wl_80 wl_79 wl_78 wl_77 wl_76 wl_75 wl_74 wl_73 wl_72 wl_71
++ wl_70 wl_69 wl_68 wl_67 wl_66 wl_65 wl_64 wl_63 wl_62 wl_61 wl_60 wl_59 wl_58 wl_57 wl_56 wl_55
++ wl_54 wl_53 wl_52 wl_51 wl_50 wl_49 wl_48 wl_47 wl_46 wl_45 wl_44 wl_43 wl_42 wl_41 wl_40 wl_39
++ wl_38 wl_37 wl_36 wl_35 wl_34 wl_33 wl_32 wl_31 wl_30 wl_29 wl_28 wl_27 wl_26 wl_25 wl_24 wl_23
++ wl_22 wl_21 wl_20 wl_19 wl_18 wl_17 wl_16 wl_15 wl_14 wl_13 wl_12 wl_11 wl_10 wl_9 wl_8 wl_7 wl_6
++ wl_5 wl_4 wl_3 wl_2 wl_1 wl_0 VDD VSS bitcell_column
+Xpre_4 pre_b bl_4 blb_4 VDD precharge
+Xcol_4 bl_4 blb_4 wl_127 wl_126 wl_125 wl_124 wl_123 wl_122 wl_121 wl_120 wl_119 wl_118 wl_117
++ wl_116 wl_115 wl_114 wl_113 wl_112 wl_111 wl_110 wl_109 wl_108 wl_107 wl_106 wl_105 wl_104 wl_103
++ wl_102 wl_101 wl_100 wl_99 wl_98 wl_97 wl_96 wl_95 wl_94 wl_93 wl_92 wl_91 wl_90 wl_89 wl_88 wl_87
++ wl_86 wl_85 wl_84 wl_83 wl_82 wl_81 wl_80 wl_79 wl_78 wl_77 wl_76 wl_75 wl_74 wl_73 wl_72 wl_71
++ wl_70 wl_69 wl_68 wl_67 wl_66 wl_65 wl_64 wl_63 wl_62 wl_61 wl_60 wl_59 wl_58 wl_57 wl_56 wl_55
++ wl_54 wl_53 wl_52 wl_51 wl_50 wl_49 wl_48 wl_47 wl_46 wl_45 wl_44 wl_43 wl_42 wl_41 wl_40 wl_39
++ wl_38 wl_37 wl_36 wl_35 wl_34 wl_33 wl_32 wl_31 wl_30 wl_29 wl_28 wl_27 wl_26 wl_25 wl_24 wl_23
++ wl_22 wl_21 wl_20 wl_19 wl_18 wl_17 wl_16 wl_15 wl_14 wl_13 wl_12 wl_11 wl_10 wl_9 wl_8 wl_7 wl_6
++ wl_5 wl_4 wl_3 wl_2 wl_1 wl_0 VDD VSS bitcell_column
+Xpre_3 pre_b bl_3 blb_3 VDD precharge
+Xcol_3 bl_3 blb_3 wl_127 wl_126 wl_125 wl_124 wl_123 wl_122 wl_121 wl_120 wl_119 wl_118 wl_117
++ wl_116 wl_115 wl_114 wl_113 wl_112 wl_111 wl_110 wl_109 wl_108 wl_107 wl_106 wl_105 wl_104 wl_103
++ wl_102 wl_101 wl_100 wl_99 wl_98 wl_97 wl_96 wl_95 wl_94 wl_93 wl_92 wl_91 wl_90 wl_89 wl_88 wl_87
++ wl_86 wl_85 wl_84 wl_83 wl_82 wl_81 wl_80 wl_79 wl_78 wl_77 wl_76 wl_75 wl_74 wl_73 wl_72 wl_71
++ wl_70 wl_69 wl_68 wl_67 wl_66 wl_65 wl_64 wl_63 wl_62 wl_61 wl_60 wl_59 wl_58 wl_57 wl_56 wl_55
++ wl_54 wl_53 wl_52 wl_51 wl_50 wl_49 wl_48 wl_47 wl_46 wl_45 wl_44 wl_43 wl_42 wl_41 wl_40 wl_39
++ wl_38 wl_37 wl_36 wl_35 wl_34 wl_33 wl_32 wl_31 wl_30 wl_29 wl_28 wl_27 wl_26 wl_25 wl_24 wl_23
++ wl_22 wl_21 wl_20 wl_19 wl_18 wl_17 wl_16 wl_15 wl_14 wl_13 wl_12 wl_11 wl_10 wl_9 wl_8 wl_7 wl_6
++ wl_5 wl_4 wl_3 wl_2 wl_1 wl_0 VDD VSS bitcell_column
+Xpre_2 pre_b bl_2 blb_2 VDD precharge
+Xcol_2 bl_2 blb_2 wl_127 wl_126 wl_125 wl_124 wl_123 wl_122 wl_121 wl_120 wl_119 wl_118 wl_117
++ wl_116 wl_115 wl_114 wl_113 wl_112 wl_111 wl_110 wl_109 wl_108 wl_107 wl_106 wl_105 wl_104 wl_103
++ wl_102 wl_101 wl_100 wl_99 wl_98 wl_97 wl_96 wl_95 wl_94 wl_93 wl_92 wl_91 wl_90 wl_89 wl_88 wl_87
++ wl_86 wl_85 wl_84 wl_83 wl_82 wl_81 wl_80 wl_79 wl_78 wl_77 wl_76 wl_75 wl_74 wl_73 wl_72 wl_71
++ wl_70 wl_69 wl_68 wl_67 wl_66 wl_65 wl_64 wl_63 wl_62 wl_61 wl_60 wl_59 wl_58 wl_57 wl_56 wl_55
++ wl_54 wl_53 wl_52 wl_51 wl_50 wl_49 wl_48 wl_47 wl_46 wl_45 wl_44 wl_43 wl_42 wl_41 wl_40 wl_39
++ wl_38 wl_37 wl_36 wl_35 wl_34 wl_33 wl_32 wl_31 wl_30 wl_29 wl_28 wl_27 wl_26 wl_25 wl_24 wl_23
++ wl_22 wl_21 wl_20 wl_19 wl_18 wl_17 wl_16 wl_15 wl_14 wl_13 wl_12 wl_11 wl_10 wl_9 wl_8 wl_7 wl_6
++ wl_5 wl_4 wl_3 wl_2 wl_1 wl_0 VDD VSS bitcell_column
+Xpre_1 pre_b bl_1 blb_1 VDD precharge
+Xcol_1 bl_1 blb_1 wl_127 wl_126 wl_125 wl_124 wl_123 wl_122 wl_121 wl_120 wl_119 wl_118 wl_117
++ wl_116 wl_115 wl_114 wl_113 wl_112 wl_111 wl_110 wl_109 wl_108 wl_107 wl_106 wl_105 wl_104 wl_103
++ wl_102 wl_101 wl_100 wl_99 wl_98 wl_97 wl_96 wl_95 wl_94 wl_93 wl_92 wl_91 wl_90 wl_89 wl_88 wl_87
++ wl_86 wl_85 wl_84 wl_83 wl_82 wl_81 wl_80 wl_79 wl_78 wl_77 wl_76 wl_75 wl_74 wl_73 wl_72 wl_71
++ wl_70 wl_69 wl_68 wl_67 wl_66 wl_65 wl_64 wl_63 wl_62 wl_61 wl_60 wl_59 wl_58 wl_57 wl_56 wl_55
++ wl_54 wl_53 wl_52 wl_51 wl_50 wl_49 wl_48 wl_47 wl_46 wl_45 wl_44 wl_43 wl_42 wl_41 wl_40 wl_39
++ wl_38 wl_37 wl_36 wl_35 wl_34 wl_33 wl_32 wl_31 wl_30 wl_29 wl_28 wl_27 wl_26 wl_25 wl_24 wl_23
++ wl_22 wl_21 wl_20 wl_19 wl_18 wl_17 wl_16 wl_15 wl_14 wl_13 wl_12 wl_11 wl_10 wl_9 wl_8 wl_7 wl_6
++ wl_5 wl_4 wl_3 wl_2 wl_1 wl_0 VDD VSS bitcell_column
+Xpre_0 pre_b bl_0 blb_0 VDD precharge
+Xcol_0 bl_0 blb_0 wl_127 wl_126 wl_125 wl_124 wl_123 wl_122 wl_121 wl_120 wl_119 wl_118 wl_117
++ wl_116 wl_115 wl_114 wl_113 wl_112 wl_111 wl_110 wl_109 wl_108 wl_107 wl_106 wl_105 wl_104 wl_103
++ wl_102 wl_101 wl_100 wl_99 wl_98 wl_97 wl_96 wl_95 wl_94 wl_93 wl_92 wl_91 wl_90 wl_89 wl_88 wl_87
++ wl_86 wl_85 wl_84 wl_83 wl_82 wl_81 wl_80 wl_79 wl_78 wl_77 wl_76 wl_75 wl_74 wl_73 wl_72 wl_71
++ wl_70 wl_69 wl_68 wl_67 wl_66 wl_65 wl_64 wl_63 wl_62 wl_61 wl_60 wl_59 wl_58 wl_57 wl_56 wl_55
++ wl_54 wl_53 wl_52 wl_51 wl_50 wl_49 wl_48 wl_47 wl_46 wl_45 wl_44 wl_43 wl_42 wl_41 wl_40 wl_39
++ wl_38 wl_37 wl_36 wl_35 wl_34 wl_33 wl_32 wl_31 wl_30 wl_29 wl_28 wl_27 wl_26 wl_25 wl_24 wl_23
++ wl_22 wl_21 wl_20 wl_19 wl_18 wl_17 wl_16 wl_15 wl_14 wl_13 wl_12 wl_11 wl_10 wl_9 wl_8 wl_7 wl_6
++ wl_5 wl_4 wl_3 wl_2 wl_1 wl_0 VDD VSS bitcell_column
+* Per data bit: a 2:1 column mux, a byte-masked write driver and a sense amplifier.
+Xmux_31 sel bl_62 blb_62 bl_63 blb_63 io_31 iob_31 VDD VSS column_mux
+Xwrite_31 wr wmask_q_3 din_q_31 io_31 iob_31 VDD VSS write_driver
+Xsense_31 io_31 iob_31 sae VDD VSS sa_outp_31 sa_outn_31 DOUT[31] sense_amp
+Xmux_30 sel bl_60 blb_60 bl_61 blb_61 io_30 iob_30 VDD VSS column_mux
+Xwrite_30 wr wmask_q_3 din_q_30 io_30 iob_30 VDD VSS write_driver
+Xsense_30 io_30 iob_30 sae VDD VSS sa_outp_30 sa_outn_30 DOUT[30] sense_amp
+Xmux_29 sel bl_58 blb_58 bl_59 blb_59 io_29 iob_29 VDD VSS column_mux
+Xwrite_29 wr wmask_q_3 din_q_29 io_29 iob_29 VDD VSS write_driver
+Xsense_29 io_29 iob_29 sae VDD VSS sa_outp_29 sa_outn_29 DOUT[29] sense_amp
+Xmux_28 sel bl_56 blb_56 bl_57 blb_57 io_28 iob_28 VDD VSS column_mux
+Xwrite_28 wr wmask_q_3 din_q_28 io_28 iob_28 VDD VSS write_driver
+Xsense_28 io_28 iob_28 sae VDD VSS sa_outp_28 sa_outn_28 DOUT[28] sense_amp
+Xmux_27 sel bl_54 blb_54 bl_55 blb_55 io_27 iob_27 VDD VSS column_mux
+Xwrite_27 wr wmask_q_3 din_q_27 io_27 iob_27 VDD VSS write_driver
+Xsense_27 io_27 iob_27 sae VDD VSS sa_outp_27 sa_outn_27 DOUT[27] sense_amp
+Xmux_26 sel bl_52 blb_52 bl_53 blb_53 io_26 iob_26 VDD VSS column_mux
+Xwrite_26 wr wmask_q_3 din_q_26 io_26 iob_26 VDD VSS write_driver
+Xsense_26 io_26 iob_26 sae VDD VSS sa_outp_26 sa_outn_26 DOUT[26] sense_amp
+Xmux_25 sel bl_50 blb_50 bl_51 blb_51 io_25 iob_25 VDD VSS column_mux
+Xwrite_25 wr wmask_q_3 din_q_25 io_25 iob_25 VDD VSS write_driver
+Xsense_25 io_25 iob_25 sae VDD VSS sa_outp_25 sa_outn_25 DOUT[25] sense_amp
+Xmux_24 sel bl_48 blb_48 bl_49 blb_49 io_24 iob_24 VDD VSS column_mux
+Xwrite_24 wr wmask_q_3 din_q_24 io_24 iob_24 VDD VSS write_driver
+Xsense_24 io_24 iob_24 sae VDD VSS sa_outp_24 sa_outn_24 DOUT[24] sense_amp
+Xmux_23 sel bl_46 blb_46 bl_47 blb_47 io_23 iob_23 VDD VSS column_mux
+Xwrite_23 wr wmask_q_2 din_q_23 io_23 iob_23 VDD VSS write_driver
+Xsense_23 io_23 iob_23 sae VDD VSS sa_outp_23 sa_outn_23 DOUT[23] sense_amp
+Xmux_22 sel bl_44 blb_44 bl_45 blb_45 io_22 iob_22 VDD VSS column_mux
+Xwrite_22 wr wmask_q_2 din_q_22 io_22 iob_22 VDD VSS write_driver
+Xsense_22 io_22 iob_22 sae VDD VSS sa_outp_22 sa_outn_22 DOUT[22] sense_amp
+Xmux_21 sel bl_42 blb_42 bl_43 blb_43 io_21 iob_21 VDD VSS column_mux
+Xwrite_21 wr wmask_q_2 din_q_21 io_21 iob_21 VDD VSS write_driver
+Xsense_21 io_21 iob_21 sae VDD VSS sa_outp_21 sa_outn_21 DOUT[21] sense_amp
+Xmux_20 sel bl_40 blb_40 bl_41 blb_41 io_20 iob_20 VDD VSS column_mux
+Xwrite_20 wr wmask_q_2 din_q_20 io_20 iob_20 VDD VSS write_driver
+Xsense_20 io_20 iob_20 sae VDD VSS sa_outp_20 sa_outn_20 DOUT[20] sense_amp
+Xmux_19 sel bl_38 blb_38 bl_39 blb_39 io_19 iob_19 VDD VSS column_mux
+Xwrite_19 wr wmask_q_2 din_q_19 io_19 iob_19 VDD VSS write_driver
+Xsense_19 io_19 iob_19 sae VDD VSS sa_outp_19 sa_outn_19 DOUT[19] sense_amp
+Xmux_18 sel bl_36 blb_36 bl_37 blb_37 io_18 iob_18 VDD VSS column_mux
+Xwrite_18 wr wmask_q_2 din_q_18 io_18 iob_18 VDD VSS write_driver
+Xsense_18 io_18 iob_18 sae VDD VSS sa_outp_18 sa_outn_18 DOUT[18] sense_amp
+Xmux_17 sel bl_34 blb_34 bl_35 blb_35 io_17 iob_17 VDD VSS column_mux
+Xwrite_17 wr wmask_q_2 din_q_17 io_17 iob_17 VDD VSS write_driver
+Xsense_17 io_17 iob_17 sae VDD VSS sa_outp_17 sa_outn_17 DOUT[17] sense_amp
+Xmux_16 sel bl_32 blb_32 bl_33 blb_33 io_16 iob_16 VDD VSS column_mux
+Xwrite_16 wr wmask_q_2 din_q_16 io_16 iob_16 VDD VSS write_driver
+Xsense_16 io_16 iob_16 sae VDD VSS sa_outp_16 sa_outn_16 DOUT[16] sense_amp
+Xmux_15 sel bl_30 blb_30 bl_31 blb_31 io_15 iob_15 VDD VSS column_mux
+Xwrite_15 wr wmask_q_1 din_q_15 io_15 iob_15 VDD VSS write_driver
+Xsense_15 io_15 iob_15 sae VDD VSS sa_outp_15 sa_outn_15 DOUT[15] sense_amp
+Xmux_14 sel bl_28 blb_28 bl_29 blb_29 io_14 iob_14 VDD VSS column_mux
+Xwrite_14 wr wmask_q_1 din_q_14 io_14 iob_14 VDD VSS write_driver
+Xsense_14 io_14 iob_14 sae VDD VSS sa_outp_14 sa_outn_14 DOUT[14] sense_amp
+Xmux_13 sel bl_26 blb_26 bl_27 blb_27 io_13 iob_13 VDD VSS column_mux
+Xwrite_13 wr wmask_q_1 din_q_13 io_13 iob_13 VDD VSS write_driver
+Xsense_13 io_13 iob_13 sae VDD VSS sa_outp_13 sa_outn_13 DOUT[13] sense_amp
+Xmux_12 sel bl_24 blb_24 bl_25 blb_25 io_12 iob_12 VDD VSS column_mux
+Xwrite_12 wr wmask_q_1 din_q_12 io_12 iob_12 VDD VSS write_driver
+Xsense_12 io_12 iob_12 sae VDD VSS sa_outp_12 sa_outn_12 DOUT[12] sense_amp
+Xmux_11 sel bl_22 blb_22 bl_23 blb_23 io_11 iob_11 VDD VSS column_mux
+Xwrite_11 wr wmask_q_1 din_q_11 io_11 iob_11 VDD VSS write_driver
+Xsense_11 io_11 iob_11 sae VDD VSS sa_outp_11 sa_outn_11 DOUT[11] sense_amp
+Xmux_10 sel bl_20 blb_20 bl_21 blb_21 io_10 iob_10 VDD VSS column_mux
+Xwrite_10 wr wmask_q_1 din_q_10 io_10 iob_10 VDD VSS write_driver
+Xsense_10 io_10 iob_10 sae VDD VSS sa_outp_10 sa_outn_10 DOUT[10] sense_amp
+Xmux_9 sel bl_18 blb_18 bl_19 blb_19 io_9 iob_9 VDD VSS column_mux
+Xwrite_9 wr wmask_q_1 din_q_9 io_9 iob_9 VDD VSS write_driver
+Xsense_9 io_9 iob_9 sae VDD VSS sa_outp_9 sa_outn_9 DOUT[9] sense_amp
+Xmux_8 sel bl_16 blb_16 bl_17 blb_17 io_8 iob_8 VDD VSS column_mux
+Xwrite_8 wr wmask_q_1 din_q_8 io_8 iob_8 VDD VSS write_driver
+Xsense_8 io_8 iob_8 sae VDD VSS sa_outp_8 sa_outn_8 DOUT[8] sense_amp
+Xmux_7 sel bl_14 blb_14 bl_15 blb_15 io_7 iob_7 VDD VSS column_mux
+Xwrite_7 wr wmask_q_0 din_q_7 io_7 iob_7 VDD VSS write_driver
+Xsense_7 io_7 iob_7 sae VDD VSS sa_outp_7 sa_outn_7 DOUT[7] sense_amp
+Xmux_6 sel bl_12 blb_12 bl_13 blb_13 io_6 iob_6 VDD VSS column_mux
+Xwrite_6 wr wmask_q_0 din_q_6 io_6 iob_6 VDD VSS write_driver
+Xsense_6 io_6 iob_6 sae VDD VSS sa_outp_6 sa_outn_6 DOUT[6] sense_amp
+Xmux_5 sel bl_10 blb_10 bl_11 blb_11 io_5 iob_5 VDD VSS column_mux
+Xwrite_5 wr wmask_q_0 din_q_5 io_5 iob_5 VDD VSS write_driver
+Xsense_5 io_5 iob_5 sae VDD VSS sa_outp_5 sa_outn_5 DOUT[5] sense_amp
+Xmux_4 sel bl_8 blb_8 bl_9 blb_9 io_4 iob_4 VDD VSS column_mux
+Xwrite_4 wr wmask_q_0 din_q_4 io_4 iob_4 VDD VSS write_driver
+Xsense_4 io_4 iob_4 sae VDD VSS sa_outp_4 sa_outn_4 DOUT[4] sense_amp
+Xmux_3 sel bl_6 blb_6 bl_7 blb_7 io_3 iob_3 VDD VSS column_mux
+Xwrite_3 wr wmask_q_0 din_q_3 io_3 iob_3 VDD VSS write_driver
+Xsense_3 io_3 iob_3 sae VDD VSS sa_outp_3 sa_outn_3 DOUT[3] sense_amp
+Xmux_2 sel bl_4 blb_4 bl_5 blb_5 io_2 iob_2 VDD VSS column_mux
+Xwrite_2 wr wmask_q_0 din_q_2 io_2 iob_2 VDD VSS write_driver
+Xsense_2 io_2 iob_2 sae VDD VSS sa_outp_2 sa_outn_2 DOUT[2] sense_amp
+Xmux_1 sel bl_2 blb_2 bl_3 blb_3 io_1 iob_1 VDD VSS column_mux
+Xwrite_1 wr wmask_q_0 din_q_1 io_1 iob_1 VDD VSS write_driver
+Xsense_1 io_1 iob_1 sae VDD VSS sa_outp_1 sa_outn_1 DOUT[1] sense_amp
+Xmux_0 sel bl_0 blb_0 bl_1 blb_1 io_0 iob_0 VDD VSS column_mux
+Xwrite_0 wr wmask_q_0 din_q_0 io_0 iob_0 VDD VSS write_driver
+Xsense_0 io_0 iob_0 sae VDD VSS sa_outp_0 sa_outn_0 DOUT[0] sense_amp
+.ends
+
+* One column: 128 cells on a bitline pair, storage nodes private to each cell.
+.subckt bitcell_column BL BLB wl_127 wl_126 wl_125 wl_124 wl_123 wl_122 wl_121 wl_120 wl_119 wl_118
++ wl_117 wl_116 wl_115 wl_114 wl_113 wl_112 wl_111 wl_110 wl_109 wl_108 wl_107 wl_106 wl_105 wl_104
++ wl_103 wl_102 wl_101 wl_100 wl_99 wl_98 wl_97 wl_96 wl_95 wl_94 wl_93 wl_92 wl_91 wl_90 wl_89
++ wl_88 wl_87 wl_86 wl_85 wl_84 wl_83 wl_82 wl_81 wl_80 wl_79 wl_78 wl_77 wl_76 wl_75 wl_74 wl_73
++ wl_72 wl_71 wl_70 wl_69 wl_68 wl_67 wl_66 wl_65 wl_64 wl_63 wl_62 wl_61 wl_60 wl_59 wl_58 wl_57
++ wl_56 wl_55 wl_54 wl_53 wl_52 wl_51 wl_50 wl_49 wl_48 wl_47 wl_46 wl_45 wl_44 wl_43 wl_42 wl_41
++ wl_40 wl_39 wl_38 wl_37 wl_36 wl_35 wl_34 wl_33 wl_32 wl_31 wl_30 wl_29 wl_28 wl_27 wl_26 wl_25
++ wl_24 wl_23 wl_22 wl_21 wl_20 wl_19 wl_18 wl_17 wl_16 wl_15 wl_14 wl_13 wl_12 wl_11 wl_10 wl_9
++ wl_8 wl_7 wl_6 wl_5 wl_4 wl_3 wl_2 wl_1 wl_0 VDD VSS
+Xcell_127 BL BLB wl_127 q_127 qb_127 VDD VSS bitcell
+Xcell_126 BL BLB wl_126 q_126 qb_126 VDD VSS bitcell
+Xcell_125 BL BLB wl_125 q_125 qb_125 VDD VSS bitcell
+Xcell_124 BL BLB wl_124 q_124 qb_124 VDD VSS bitcell
+Xcell_123 BL BLB wl_123 q_123 qb_123 VDD VSS bitcell
+Xcell_122 BL BLB wl_122 q_122 qb_122 VDD VSS bitcell
+Xcell_121 BL BLB wl_121 q_121 qb_121 VDD VSS bitcell
+Xcell_120 BL BLB wl_120 q_120 qb_120 VDD VSS bitcell
+Xcell_119 BL BLB wl_119 q_119 qb_119 VDD VSS bitcell
+Xcell_118 BL BLB wl_118 q_118 qb_118 VDD VSS bitcell
+Xcell_117 BL BLB wl_117 q_117 qb_117 VDD VSS bitcell
+Xcell_116 BL BLB wl_116 q_116 qb_116 VDD VSS bitcell
+Xcell_115 BL BLB wl_115 q_115 qb_115 VDD VSS bitcell
+Xcell_114 BL BLB wl_114 q_114 qb_114 VDD VSS bitcell
+Xcell_113 BL BLB wl_113 q_113 qb_113 VDD VSS bitcell
+Xcell_112 BL BLB wl_112 q_112 qb_112 VDD VSS bitcell
+Xcell_111 BL BLB wl_111 q_111 qb_111 VDD VSS bitcell
+Xcell_110 BL BLB wl_110 q_110 qb_110 VDD VSS bitcell
+Xcell_109 BL BLB wl_109 q_109 qb_109 VDD VSS bitcell
+Xcell_108 BL BLB wl_108 q_108 qb_108 VDD VSS bitcell
+Xcell_107 BL BLB wl_107 q_107 qb_107 VDD VSS bitcell
+Xcell_106 BL BLB wl_106 q_106 qb_106 VDD VSS bitcell
+Xcell_105 BL BLB wl_105 q_105 qb_105 VDD VSS bitcell
+Xcell_104 BL BLB wl_104 q_104 qb_104 VDD VSS bitcell
+Xcell_103 BL BLB wl_103 q_103 qb_103 VDD VSS bitcell
+Xcell_102 BL BLB wl_102 q_102 qb_102 VDD VSS bitcell
+Xcell_101 BL BLB wl_101 q_101 qb_101 VDD VSS bitcell
+Xcell_100 BL BLB wl_100 q_100 qb_100 VDD VSS bitcell
+Xcell_99 BL BLB wl_99 q_99 qb_99 VDD VSS bitcell
+Xcell_98 BL BLB wl_98 q_98 qb_98 VDD VSS bitcell
+Xcell_97 BL BLB wl_97 q_97 qb_97 VDD VSS bitcell
+Xcell_96 BL BLB wl_96 q_96 qb_96 VDD VSS bitcell
+Xcell_95 BL BLB wl_95 q_95 qb_95 VDD VSS bitcell
+Xcell_94 BL BLB wl_94 q_94 qb_94 VDD VSS bitcell
+Xcell_93 BL BLB wl_93 q_93 qb_93 VDD VSS bitcell
+Xcell_92 BL BLB wl_92 q_92 qb_92 VDD VSS bitcell
+Xcell_91 BL BLB wl_91 q_91 qb_91 VDD VSS bitcell
+Xcell_90 BL BLB wl_90 q_90 qb_90 VDD VSS bitcell
+Xcell_89 BL BLB wl_89 q_89 qb_89 VDD VSS bitcell
+Xcell_88 BL BLB wl_88 q_88 qb_88 VDD VSS bitcell
+Xcell_87 BL BLB wl_87 q_87 qb_87 VDD VSS bitcell
+Xcell_86 BL BLB wl_86 q_86 qb_86 VDD VSS bitcell
+Xcell_85 BL BLB wl_85 q_85 qb_85 VDD VSS bitcell
+Xcell_84 BL BLB wl_84 q_84 qb_84 VDD VSS bitcell
+Xcell_83 BL BLB wl_83 q_83 qb_83 VDD VSS bitcell
+Xcell_82 BL BLB wl_82 q_82 qb_82 VDD VSS bitcell
+Xcell_81 BL BLB wl_81 q_81 qb_81 VDD VSS bitcell
+Xcell_80 BL BLB wl_80 q_80 qb_80 VDD VSS bitcell
+Xcell_79 BL BLB wl_79 q_79 qb_79 VDD VSS bitcell
+Xcell_78 BL BLB wl_78 q_78 qb_78 VDD VSS bitcell
+Xcell_77 BL BLB wl_77 q_77 qb_77 VDD VSS bitcell
+Xcell_76 BL BLB wl_76 q_76 qb_76 VDD VSS bitcell
+Xcell_75 BL BLB wl_75 q_75 qb_75 VDD VSS bitcell
+Xcell_74 BL BLB wl_74 q_74 qb_74 VDD VSS bitcell
+Xcell_73 BL BLB wl_73 q_73 qb_73 VDD VSS bitcell
+Xcell_72 BL BLB wl_72 q_72 qb_72 VDD VSS bitcell
+Xcell_71 BL BLB wl_71 q_71 qb_71 VDD VSS bitcell
+Xcell_70 BL BLB wl_70 q_70 qb_70 VDD VSS bitcell
+Xcell_69 BL BLB wl_69 q_69 qb_69 VDD VSS bitcell
+Xcell_68 BL BLB wl_68 q_68 qb_68 VDD VSS bitcell
+Xcell_67 BL BLB wl_67 q_67 qb_67 VDD VSS bitcell
+Xcell_66 BL BLB wl_66 q_66 qb_66 VDD VSS bitcell
+Xcell_65 BL BLB wl_65 q_65 qb_65 VDD VSS bitcell
+Xcell_64 BL BLB wl_64 q_64 qb_64 VDD VSS bitcell
+Xcell_63 BL BLB wl_63 q_63 qb_63 VDD VSS bitcell
+Xcell_62 BL BLB wl_62 q_62 qb_62 VDD VSS bitcell
+Xcell_61 BL BLB wl_61 q_61 qb_61 VDD VSS bitcell
+Xcell_60 BL BLB wl_60 q_60 qb_60 VDD VSS bitcell
+Xcell_59 BL BLB wl_59 q_59 qb_59 VDD VSS bitcell
+Xcell_58 BL BLB wl_58 q_58 qb_58 VDD VSS bitcell
+Xcell_57 BL BLB wl_57 q_57 qb_57 VDD VSS bitcell
+Xcell_56 BL BLB wl_56 q_56 qb_56 VDD VSS bitcell
+Xcell_55 BL BLB wl_55 q_55 qb_55 VDD VSS bitcell
+Xcell_54 BL BLB wl_54 q_54 qb_54 VDD VSS bitcell
+Xcell_53 BL BLB wl_53 q_53 qb_53 VDD VSS bitcell
+Xcell_52 BL BLB wl_52 q_52 qb_52 VDD VSS bitcell
+Xcell_51 BL BLB wl_51 q_51 qb_51 VDD VSS bitcell
+Xcell_50 BL BLB wl_50 q_50 qb_50 VDD VSS bitcell
+Xcell_49 BL BLB wl_49 q_49 qb_49 VDD VSS bitcell
+Xcell_48 BL BLB wl_48 q_48 qb_48 VDD VSS bitcell
+Xcell_47 BL BLB wl_47 q_47 qb_47 VDD VSS bitcell
+Xcell_46 BL BLB wl_46 q_46 qb_46 VDD VSS bitcell
+Xcell_45 BL BLB wl_45 q_45 qb_45 VDD VSS bitcell
+Xcell_44 BL BLB wl_44 q_44 qb_44 VDD VSS bitcell
+Xcell_43 BL BLB wl_43 q_43 qb_43 VDD VSS bitcell
+Xcell_42 BL BLB wl_42 q_42 qb_42 VDD VSS bitcell
+Xcell_41 BL BLB wl_41 q_41 qb_41 VDD VSS bitcell
+Xcell_40 BL BLB wl_40 q_40 qb_40 VDD VSS bitcell
+Xcell_39 BL BLB wl_39 q_39 qb_39 VDD VSS bitcell
+Xcell_38 BL BLB wl_38 q_38 qb_38 VDD VSS bitcell
+Xcell_37 BL BLB wl_37 q_37 qb_37 VDD VSS bitcell
+Xcell_36 BL BLB wl_36 q_36 qb_36 VDD VSS bitcell
+Xcell_35 BL BLB wl_35 q_35 qb_35 VDD VSS bitcell
+Xcell_34 BL BLB wl_34 q_34 qb_34 VDD VSS bitcell
+Xcell_33 BL BLB wl_33 q_33 qb_33 VDD VSS bitcell
+Xcell_32 BL BLB wl_32 q_32 qb_32 VDD VSS bitcell
+Xcell_31 BL BLB wl_31 q_31 qb_31 VDD VSS bitcell
+Xcell_30 BL BLB wl_30 q_30 qb_30 VDD VSS bitcell
+Xcell_29 BL BLB wl_29 q_29 qb_29 VDD VSS bitcell
+Xcell_28 BL BLB wl_28 q_28 qb_28 VDD VSS bitcell
+Xcell_27 BL BLB wl_27 q_27 qb_27 VDD VSS bitcell
+Xcell_26 BL BLB wl_26 q_26 qb_26 VDD VSS bitcell
+Xcell_25 BL BLB wl_25 q_25 qb_25 VDD VSS bitcell
+Xcell_24 BL BLB wl_24 q_24 qb_24 VDD VSS bitcell
+Xcell_23 BL BLB wl_23 q_23 qb_23 VDD VSS bitcell
+Xcell_22 BL BLB wl_22 q_22 qb_22 VDD VSS bitcell
+Xcell_21 BL BLB wl_21 q_21 qb_21 VDD VSS bitcell
+Xcell_20 BL BLB wl_20 q_20 qb_20 VDD VSS bitcell
+Xcell_19 BL BLB wl_19 q_19 qb_19 VDD VSS bitcell
+Xcell_18 BL BLB wl_18 q_18 qb_18 VDD VSS bitcell
+Xcell_17 BL BLB wl_17 q_17 qb_17 VDD VSS bitcell
+Xcell_16 BL BLB wl_16 q_16 qb_16 VDD VSS bitcell
+Xcell_15 BL BLB wl_15 q_15 qb_15 VDD VSS bitcell
+Xcell_14 BL BLB wl_14 q_14 qb_14 VDD VSS bitcell
+Xcell_13 BL BLB wl_13 q_13 qb_13 VDD VSS bitcell
+Xcell_12 BL BLB wl_12 q_12 qb_12 VDD VSS bitcell
+Xcell_11 BL BLB wl_11 q_11 qb_11 VDD VSS bitcell
+Xcell_10 BL BLB wl_10 q_10 qb_10 VDD VSS bitcell
+Xcell_9 BL BLB wl_9 q_9 qb_9 VDD VSS bitcell
+Xcell_8 BL BLB wl_8 q_8 qb_8 VDD VSS bitcell
+Xcell_7 BL BLB wl_7 q_7 qb_7 VDD VSS bitcell
+Xcell_6 BL BLB wl_6 q_6 qb_6 VDD VSS bitcell
+Xcell_5 BL BLB wl_5 q_5 qb_5 VDD VSS bitcell
+Xcell_4 BL BLB wl_4 q_4 qb_4 VDD VSS bitcell
+Xcell_3 BL BLB wl_3 q_3 qb_3 VDD VSS bitcell
+Xcell_2 BL BLB wl_2 q_2 qb_2 VDD VSS bitcell
+Xcell_1 BL BLB wl_1 q_1 qb_1 VDD VSS bitcell
+Xcell_0 BL BLB wl_0 q_0 qb_0 VDD VSS bitcell
+.ends
+
+* ---- design/bitcell/bitcell.spice
+** klt-netlist-inputs: {"pdk_variant": "sky130A", "rcfile": "xschemrc", "xschem_version": "3.4.7"}
+** sch_path: design/bitcell/bitcell.sch
+.subckt bitcell BL BLB WL Q QB VDD VSS
+*.iopin BL
+*.iopin BLB
+*.ipin WL
+*.iopin Q
+*.iopin QB
+*.iopin VDD
+*.iopin VSS
+XMPQ Q QB VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619
++ nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+XMNQ Q QB VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=0.84 nf=1 ad=0.2436 as=0.2436 pd=2.26 ps=2.26 nrd=0.345238095238095
++ nrs=0.345238095238095 sa=0 sb=0 sd=0 mult=1 m=1
+XMPQB QB Q VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619
++ nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+XMNQB QB Q VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=0.84 nf=1 ad=0.2436 as=0.2436 pd=2.26 ps=2.26 nrd=0.345238095238095
++ nrs=0.345238095238095 sa=0 sb=0 sd=0 mult=1 m=1
+XMAQ BL WL Q VSS sky130_fd_pr__nfet_01v8 L=0.15 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619
++ nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+XMAQB BLB WL QB VSS sky130_fd_pr__nfet_01v8 L=0.15 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619
++ nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+.ends
+
+* ---- design/row_decoder/row_decoder.spice
+** klt-netlist-inputs: {"pdk_variant": "sky130A", "rcfile": "xschemrc", "xschem_version": "3.4.7"}
+** sch_path: design/row_decoder/row_decoder.sch
+.subckt row_decoder A[6] A[5] A[4] A[3] A[2] A[1] A[0] EN
++ WL[127] WL[126] WL[125] WL[124] WL[123] WL[122] WL[121] WL[120] WL[119] WL[118] WL[117] WL[116] WL[115] WL[114] WL[113] WL[112] WL[111] WL[110] WL[109] WL[108] WL[107] WL[106] WL[105] WL[104] WL[103] WL[102] WL[101] WL[100] WL[99] WL[98] WL[97] WL[96] WL[95] WL[94] WL[93] WL[92] WL[91] WL[90] WL[89] WL[88] WL[87] WL[86] WL[85] WL[84] WL[83] WL[82] WL[81] WL[80] WL[79] WL[78] WL[77] WL[76] WL[75] WL[74] WL[73] WL[72] WL[71] WL[70] WL[69] WL[68] WL[67] WL[66] WL[65] WL[64] WL[63] WL[62] WL[61] WL[60] WL[59] WL[58] WL[57] WL[56] WL[55] WL[54] WL[53] WL[52] WL[51] WL[50] WL[49] WL[48] WL[47] WL[46] WL[45] WL[44] WL[43] WL[42] WL[41] WL[40] WL[39] WL[38] WL[37] WL[36] WL[35] WL[34] WL[33] WL[32] WL[31] WL[30] WL[29] WL[28] WL[27] WL[26] WL[25] WL[24] WL[23] WL[22] WL[21] WL[20] WL[19] WL[18] WL[17] WL[16] WL[15] WL[14] WL[13] WL[12] WL[11] WL[10] WL[9] WL[8] WL[7] WL[6] WL[5] WL[4] WL[3] WL[2] WL[1] WL[0] VDD VSS
+*.ipin A[6],A[5],A[4],A[3],A[2],A[1],A[0]
+*.ipin EN
+*.opin
+*+ WL[127],WL[126],WL[125],WL[124],WL[123],WL[122],WL[121],WL[120],WL[119],WL[118],WL[117],WL[116],WL[115],WL[114],WL[113],WL[112],WL[111],WL[110],WL[109],WL[108],WL[107],WL[106],WL[105],WL[104],WL[103],WL[102],WL[101],WL[100],WL[99],WL[98],WL[97],WL[96],WL[95],WL[94],WL[93],WL[92],WL[91],WL[90],WL[89],WL[88],WL[87],WL[86],WL[85],WL[84],WL[83],WL[82],WL[81],WL[80],WL[79],WL[78],WL[77],WL[76],WL[75],WL[74],WL[73],WL[72],WL[71],WL[70],WL[69],WL[68],WL[67],WL[66],WL[65],WL[64],WL[63],WL[62],WL[61],WL[60],WL[59],WL[58],WL[57],WL[56],WL[55],WL[54],WL[53],WL[52],WL[51],WL[50],WL[49],WL[48],WL[47],WL[46],WL[45],WL[44],WL[43],WL[42],WL[41],WL[40],WL[39],WL[38],WL[37],WL[36],WL[35],WL[34],WL[33],WL[32],WL[31],WL[30],WL[29],WL[28],WL[27],WL[26],WL[25],WL[24],WL[23],WL[22],WL[21],WL[20],WL[19],WL[18],WL[17],WL[16],WL[15],WL[14],WL[13],WL[12],WL[11],WL[10],WL[9],WL[8],WL[7],WL[6],WL[5],WL[4],WL[3],WL[2],WL[1],WL[0]
+*.iopin VDD
+*.iopin VSS
+Xa[6] A[6] AB[6] VDD VSS wl_inv
+Xa[5] A[5] AB[5] VDD VSS wl_inv
+Xa[4] A[4] AB[4] VDD VSS wl_inv
+Xa[3] A[3] AB[3] VDD VSS wl_inv
+Xa[2] A[2] AB[2] VDD VSS wl_inv
+Xa[1] A[1] AB[1] VDD VSS wl_inv
+Xa[0] A[0] AB[0] VDD VSS wl_inv
+XnL0 AB[0] AB[1] AB[2] nL0 VDD VSS wl_nand3
+XdL0 nL0 L[0] VDD VSS wl_drive
+XnL1 A[0] AB[1] AB[2] nL1 VDD VSS wl_nand3
+XdL1 nL1 L[1] VDD VSS wl_drive
+XnL2 AB[0] A[1] AB[2] nL2 VDD VSS wl_nand3
+XdL2 nL2 L[2] VDD VSS wl_drive
+XnL3 A[0] A[1] AB[2] nL3 VDD VSS wl_nand3
+XdL3 nL3 L[3] VDD VSS wl_drive
+XnL4 AB[0] AB[1] A[2] nL4 VDD VSS wl_nand3
+XdL4 nL4 L[4] VDD VSS wl_drive
+XnL5 A[0] AB[1] A[2] nL5 VDD VSS wl_nand3
+XdL5 nL5 L[5] VDD VSS wl_drive
+XnL6 AB[0] A[1] A[2] nL6 VDD VSS wl_nand3
+XdL6 nL6 L[6] VDD VSS wl_drive
+XnL7 A[0] A[1] A[2] nL7 VDD VSS wl_nand3
+XdL7 nL7 L[7] VDD VSS wl_drive
+XnM0 AB[3] AB[4] nM0 VDD VSS wl_nand2
+XdM0 nM0 M[0] VDD VSS wl_drive
+XnM1 A[3] AB[4] nM1 VDD VSS wl_nand2
+XdM1 nM1 M[1] VDD VSS wl_drive
+XnM2 AB[3] A[4] nM2 VDD VSS wl_nand2
+XdM2 nM2 M[2] VDD VSS wl_drive
+XnM3 A[3] A[4] nM3 VDD VSS wl_nand2
+XdM3 nM3 M[3] VDD VSS wl_drive
+XnH0 AB[5] AB[6] EN nH0 VDD VSS wl_nand3
+XdH0 nH0 H[0] VDD VSS wl_drive
+XnH1 A[5] AB[6] EN nH1 VDD VSS wl_nand3
+XdH1 nH1 H[1] VDD VSS wl_drive
+XnH2 AB[5] A[6] EN nH2 VDD VSS wl_nand3
+XdH2 nH2 H[2] VDD VSS wl_drive
+XnH3 A[5] A[6] EN nH3 VDD VSS wl_nand3
+XdH3 nH3 H[3] VDD VSS wl_drive
+Xnrow00[7] L[7] M[0] H[0] nrow00[7] VDD VSS wl_nand3
+Xnrow00[6] L[6] M[0] H[0] nrow00[6] VDD VSS wl_nand3
+Xnrow00[5] L[5] M[0] H[0] nrow00[5] VDD VSS wl_nand3
+Xnrow00[4] L[4] M[0] H[0] nrow00[4] VDD VSS wl_nand3
+Xnrow00[3] L[3] M[0] H[0] nrow00[3] VDD VSS wl_nand3
+Xnrow00[2] L[2] M[0] H[0] nrow00[2] VDD VSS wl_nand3
+Xnrow00[1] L[1] M[0] H[0] nrow00[1] VDD VSS wl_nand3
+Xnrow00[0] L[0] M[0] H[0] nrow00[0] VDD VSS wl_nand3
+Xdrow00[7] nrow00[7] WL[7] VDD VSS wl_drive
+Xdrow00[6] nrow00[6] WL[6] VDD VSS wl_drive
+Xdrow00[5] nrow00[5] WL[5] VDD VSS wl_drive
+Xdrow00[4] nrow00[4] WL[4] VDD VSS wl_drive
+Xdrow00[3] nrow00[3] WL[3] VDD VSS wl_drive
+Xdrow00[2] nrow00[2] WL[2] VDD VSS wl_drive
+Xdrow00[1] nrow00[1] WL[1] VDD VSS wl_drive
+Xdrow00[0] nrow00[0] WL[0] VDD VSS wl_drive
+Xnrow01[15] L[7] M[1] H[0] nrow01[15] VDD VSS wl_nand3
+Xnrow01[14] L[6] M[1] H[0] nrow01[14] VDD VSS wl_nand3
+Xnrow01[13] L[5] M[1] H[0] nrow01[13] VDD VSS wl_nand3
+Xnrow01[12] L[4] M[1] H[0] nrow01[12] VDD VSS wl_nand3
+Xnrow01[11] L[3] M[1] H[0] nrow01[11] VDD VSS wl_nand3
+Xnrow01[10] L[2] M[1] H[0] nrow01[10] VDD VSS wl_nand3
+Xnrow01[9] L[1] M[1] H[0] nrow01[9] VDD VSS wl_nand3
+Xnrow01[8] L[0] M[1] H[0] nrow01[8] VDD VSS wl_nand3
+Xdrow01[15] nrow01[15] WL[15] VDD VSS wl_drive
+Xdrow01[14] nrow01[14] WL[14] VDD VSS wl_drive
+Xdrow01[13] nrow01[13] WL[13] VDD VSS wl_drive
+Xdrow01[12] nrow01[12] WL[12] VDD VSS wl_drive
+Xdrow01[11] nrow01[11] WL[11] VDD VSS wl_drive
+Xdrow01[10] nrow01[10] WL[10] VDD VSS wl_drive
+Xdrow01[9] nrow01[9] WL[9] VDD VSS wl_drive
+Xdrow01[8] nrow01[8] WL[8] VDD VSS wl_drive
+Xnrow02[23] L[7] M[2] H[0] nrow02[23] VDD VSS wl_nand3
+Xnrow02[22] L[6] M[2] H[0] nrow02[22] VDD VSS wl_nand3
+Xnrow02[21] L[5] M[2] H[0] nrow02[21] VDD VSS wl_nand3
+Xnrow02[20] L[4] M[2] H[0] nrow02[20] VDD VSS wl_nand3
+Xnrow02[19] L[3] M[2] H[0] nrow02[19] VDD VSS wl_nand3
+Xnrow02[18] L[2] M[2] H[0] nrow02[18] VDD VSS wl_nand3
+Xnrow02[17] L[1] M[2] H[0] nrow02[17] VDD VSS wl_nand3
+Xnrow02[16] L[0] M[2] H[0] nrow02[16] VDD VSS wl_nand3
+Xdrow02[23] nrow02[23] WL[23] VDD VSS wl_drive
+Xdrow02[22] nrow02[22] WL[22] VDD VSS wl_drive
+Xdrow02[21] nrow02[21] WL[21] VDD VSS wl_drive
+Xdrow02[20] nrow02[20] WL[20] VDD VSS wl_drive
+Xdrow02[19] nrow02[19] WL[19] VDD VSS wl_drive
+Xdrow02[18] nrow02[18] WL[18] VDD VSS wl_drive
+Xdrow02[17] nrow02[17] WL[17] VDD VSS wl_drive
+Xdrow02[16] nrow02[16] WL[16] VDD VSS wl_drive
+Xnrow03[31] L[7] M[3] H[0] nrow03[31] VDD VSS wl_nand3
+Xnrow03[30] L[6] M[3] H[0] nrow03[30] VDD VSS wl_nand3
+Xnrow03[29] L[5] M[3] H[0] nrow03[29] VDD VSS wl_nand3
+Xnrow03[28] L[4] M[3] H[0] nrow03[28] VDD VSS wl_nand3
+Xnrow03[27] L[3] M[3] H[0] nrow03[27] VDD VSS wl_nand3
+Xnrow03[26] L[2] M[3] H[0] nrow03[26] VDD VSS wl_nand3
+Xnrow03[25] L[1] M[3] H[0] nrow03[25] VDD VSS wl_nand3
+Xnrow03[24] L[0] M[3] H[0] nrow03[24] VDD VSS wl_nand3
+Xdrow03[31] nrow03[31] WL[31] VDD VSS wl_drive
+Xdrow03[30] nrow03[30] WL[30] VDD VSS wl_drive
+Xdrow03[29] nrow03[29] WL[29] VDD VSS wl_drive
+Xdrow03[28] nrow03[28] WL[28] VDD VSS wl_drive
+Xdrow03[27] nrow03[27] WL[27] VDD VSS wl_drive
+Xdrow03[26] nrow03[26] WL[26] VDD VSS wl_drive
+Xdrow03[25] nrow03[25] WL[25] VDD VSS wl_drive
+Xdrow03[24] nrow03[24] WL[24] VDD VSS wl_drive
+Xnrow10[39] L[7] M[0] H[1] nrow10[39] VDD VSS wl_nand3
+Xnrow10[38] L[6] M[0] H[1] nrow10[38] VDD VSS wl_nand3
+Xnrow10[37] L[5] M[0] H[1] nrow10[37] VDD VSS wl_nand3
+Xnrow10[36] L[4] M[0] H[1] nrow10[36] VDD VSS wl_nand3
+Xnrow10[35] L[3] M[0] H[1] nrow10[35] VDD VSS wl_nand3
+Xnrow10[34] L[2] M[0] H[1] nrow10[34] VDD VSS wl_nand3
+Xnrow10[33] L[1] M[0] H[1] nrow10[33] VDD VSS wl_nand3
+Xnrow10[32] L[0] M[0] H[1] nrow10[32] VDD VSS wl_nand3
+Xdrow10[39] nrow10[39] WL[39] VDD VSS wl_drive
+Xdrow10[38] nrow10[38] WL[38] VDD VSS wl_drive
+Xdrow10[37] nrow10[37] WL[37] VDD VSS wl_drive
+Xdrow10[36] nrow10[36] WL[36] VDD VSS wl_drive
+Xdrow10[35] nrow10[35] WL[35] VDD VSS wl_drive
+Xdrow10[34] nrow10[34] WL[34] VDD VSS wl_drive
+Xdrow10[33] nrow10[33] WL[33] VDD VSS wl_drive
+Xdrow10[32] nrow10[32] WL[32] VDD VSS wl_drive
+Xnrow11[47] L[7] M[1] H[1] nrow11[47] VDD VSS wl_nand3
+Xnrow11[46] L[6] M[1] H[1] nrow11[46] VDD VSS wl_nand3
+Xnrow11[45] L[5] M[1] H[1] nrow11[45] VDD VSS wl_nand3
+Xnrow11[44] L[4] M[1] H[1] nrow11[44] VDD VSS wl_nand3
+Xnrow11[43] L[3] M[1] H[1] nrow11[43] VDD VSS wl_nand3
+Xnrow11[42] L[2] M[1] H[1] nrow11[42] VDD VSS wl_nand3
+Xnrow11[41] L[1] M[1] H[1] nrow11[41] VDD VSS wl_nand3
+Xnrow11[40] L[0] M[1] H[1] nrow11[40] VDD VSS wl_nand3
+Xdrow11[47] nrow11[47] WL[47] VDD VSS wl_drive
+Xdrow11[46] nrow11[46] WL[46] VDD VSS wl_drive
+Xdrow11[45] nrow11[45] WL[45] VDD VSS wl_drive
+Xdrow11[44] nrow11[44] WL[44] VDD VSS wl_drive
+Xdrow11[43] nrow11[43] WL[43] VDD VSS wl_drive
+Xdrow11[42] nrow11[42] WL[42] VDD VSS wl_drive
+Xdrow11[41] nrow11[41] WL[41] VDD VSS wl_drive
+Xdrow11[40] nrow11[40] WL[40] VDD VSS wl_drive
+Xnrow12[55] L[7] M[2] H[1] nrow12[55] VDD VSS wl_nand3
+Xnrow12[54] L[6] M[2] H[1] nrow12[54] VDD VSS wl_nand3
+Xnrow12[53] L[5] M[2] H[1] nrow12[53] VDD VSS wl_nand3
+Xnrow12[52] L[4] M[2] H[1] nrow12[52] VDD VSS wl_nand3
+Xnrow12[51] L[3] M[2] H[1] nrow12[51] VDD VSS wl_nand3
+Xnrow12[50] L[2] M[2] H[1] nrow12[50] VDD VSS wl_nand3
+Xnrow12[49] L[1] M[2] H[1] nrow12[49] VDD VSS wl_nand3
+Xnrow12[48] L[0] M[2] H[1] nrow12[48] VDD VSS wl_nand3
+Xdrow12[55] nrow12[55] WL[55] VDD VSS wl_drive
+Xdrow12[54] nrow12[54] WL[54] VDD VSS wl_drive
+Xdrow12[53] nrow12[53] WL[53] VDD VSS wl_drive
+Xdrow12[52] nrow12[52] WL[52] VDD VSS wl_drive
+Xdrow12[51] nrow12[51] WL[51] VDD VSS wl_drive
+Xdrow12[50] nrow12[50] WL[50] VDD VSS wl_drive
+Xdrow12[49] nrow12[49] WL[49] VDD VSS wl_drive
+Xdrow12[48] nrow12[48] WL[48] VDD VSS wl_drive
+Xnrow13[63] L[7] M[3] H[1] nrow13[63] VDD VSS wl_nand3
+Xnrow13[62] L[6] M[3] H[1] nrow13[62] VDD VSS wl_nand3
+Xnrow13[61] L[5] M[3] H[1] nrow13[61] VDD VSS wl_nand3
+Xnrow13[60] L[4] M[3] H[1] nrow13[60] VDD VSS wl_nand3
+Xnrow13[59] L[3] M[3] H[1] nrow13[59] VDD VSS wl_nand3
+Xnrow13[58] L[2] M[3] H[1] nrow13[58] VDD VSS wl_nand3
+Xnrow13[57] L[1] M[3] H[1] nrow13[57] VDD VSS wl_nand3
+Xnrow13[56] L[0] M[3] H[1] nrow13[56] VDD VSS wl_nand3
+Xdrow13[63] nrow13[63] WL[63] VDD VSS wl_drive
+Xdrow13[62] nrow13[62] WL[62] VDD VSS wl_drive
+Xdrow13[61] nrow13[61] WL[61] VDD VSS wl_drive
+Xdrow13[60] nrow13[60] WL[60] VDD VSS wl_drive
+Xdrow13[59] nrow13[59] WL[59] VDD VSS wl_drive
+Xdrow13[58] nrow13[58] WL[58] VDD VSS wl_drive
+Xdrow13[57] nrow13[57] WL[57] VDD VSS wl_drive
+Xdrow13[56] nrow13[56] WL[56] VDD VSS wl_drive
+Xnrow20[71] L[7] M[0] H[2] nrow20[71] VDD VSS wl_nand3
+Xnrow20[70] L[6] M[0] H[2] nrow20[70] VDD VSS wl_nand3
+Xnrow20[69] L[5] M[0] H[2] nrow20[69] VDD VSS wl_nand3
+Xnrow20[68] L[4] M[0] H[2] nrow20[68] VDD VSS wl_nand3
+Xnrow20[67] L[3] M[0] H[2] nrow20[67] VDD VSS wl_nand3
+Xnrow20[66] L[2] M[0] H[2] nrow20[66] VDD VSS wl_nand3
+Xnrow20[65] L[1] M[0] H[2] nrow20[65] VDD VSS wl_nand3
+Xnrow20[64] L[0] M[0] H[2] nrow20[64] VDD VSS wl_nand3
+Xdrow20[71] nrow20[71] WL[71] VDD VSS wl_drive
+Xdrow20[70] nrow20[70] WL[70] VDD VSS wl_drive
+Xdrow20[69] nrow20[69] WL[69] VDD VSS wl_drive
+Xdrow20[68] nrow20[68] WL[68] VDD VSS wl_drive
+Xdrow20[67] nrow20[67] WL[67] VDD VSS wl_drive
+Xdrow20[66] nrow20[66] WL[66] VDD VSS wl_drive
+Xdrow20[65] nrow20[65] WL[65] VDD VSS wl_drive
+Xdrow20[64] nrow20[64] WL[64] VDD VSS wl_drive
+Xnrow21[79] L[7] M[1] H[2] nrow21[79] VDD VSS wl_nand3
+Xnrow21[78] L[6] M[1] H[2] nrow21[78] VDD VSS wl_nand3
+Xnrow21[77] L[5] M[1] H[2] nrow21[77] VDD VSS wl_nand3
+Xnrow21[76] L[4] M[1] H[2] nrow21[76] VDD VSS wl_nand3
+Xnrow21[75] L[3] M[1] H[2] nrow21[75] VDD VSS wl_nand3
+Xnrow21[74] L[2] M[1] H[2] nrow21[74] VDD VSS wl_nand3
+Xnrow21[73] L[1] M[1] H[2] nrow21[73] VDD VSS wl_nand3
+Xnrow21[72] L[0] M[1] H[2] nrow21[72] VDD VSS wl_nand3
+Xdrow21[79] nrow21[79] WL[79] VDD VSS wl_drive
+Xdrow21[78] nrow21[78] WL[78] VDD VSS wl_drive
+Xdrow21[77] nrow21[77] WL[77] VDD VSS wl_drive
+Xdrow21[76] nrow21[76] WL[76] VDD VSS wl_drive
+Xdrow21[75] nrow21[75] WL[75] VDD VSS wl_drive
+Xdrow21[74] nrow21[74] WL[74] VDD VSS wl_drive
+Xdrow21[73] nrow21[73] WL[73] VDD VSS wl_drive
+Xdrow21[72] nrow21[72] WL[72] VDD VSS wl_drive
+Xnrow22[87] L[7] M[2] H[2] nrow22[87] VDD VSS wl_nand3
+Xnrow22[86] L[6] M[2] H[2] nrow22[86] VDD VSS wl_nand3
+Xnrow22[85] L[5] M[2] H[2] nrow22[85] VDD VSS wl_nand3
+Xnrow22[84] L[4] M[2] H[2] nrow22[84] VDD VSS wl_nand3
+Xnrow22[83] L[3] M[2] H[2] nrow22[83] VDD VSS wl_nand3
+Xnrow22[82] L[2] M[2] H[2] nrow22[82] VDD VSS wl_nand3
+Xnrow22[81] L[1] M[2] H[2] nrow22[81] VDD VSS wl_nand3
+Xnrow22[80] L[0] M[2] H[2] nrow22[80] VDD VSS wl_nand3
+Xdrow22[87] nrow22[87] WL[87] VDD VSS wl_drive
+Xdrow22[86] nrow22[86] WL[86] VDD VSS wl_drive
+Xdrow22[85] nrow22[85] WL[85] VDD VSS wl_drive
+Xdrow22[84] nrow22[84] WL[84] VDD VSS wl_drive
+Xdrow22[83] nrow22[83] WL[83] VDD VSS wl_drive
+Xdrow22[82] nrow22[82] WL[82] VDD VSS wl_drive
+Xdrow22[81] nrow22[81] WL[81] VDD VSS wl_drive
+Xdrow22[80] nrow22[80] WL[80] VDD VSS wl_drive
+Xnrow23[95] L[7] M[3] H[2] nrow23[95] VDD VSS wl_nand3
+Xnrow23[94] L[6] M[3] H[2] nrow23[94] VDD VSS wl_nand3
+Xnrow23[93] L[5] M[3] H[2] nrow23[93] VDD VSS wl_nand3
+Xnrow23[92] L[4] M[3] H[2] nrow23[92] VDD VSS wl_nand3
+Xnrow23[91] L[3] M[3] H[2] nrow23[91] VDD VSS wl_nand3
+Xnrow23[90] L[2] M[3] H[2] nrow23[90] VDD VSS wl_nand3
+Xnrow23[89] L[1] M[3] H[2] nrow23[89] VDD VSS wl_nand3
+Xnrow23[88] L[0] M[3] H[2] nrow23[88] VDD VSS wl_nand3
+Xdrow23[95] nrow23[95] WL[95] VDD VSS wl_drive
+Xdrow23[94] nrow23[94] WL[94] VDD VSS wl_drive
+Xdrow23[93] nrow23[93] WL[93] VDD VSS wl_drive
+Xdrow23[92] nrow23[92] WL[92] VDD VSS wl_drive
+Xdrow23[91] nrow23[91] WL[91] VDD VSS wl_drive
+Xdrow23[90] nrow23[90] WL[90] VDD VSS wl_drive
+Xdrow23[89] nrow23[89] WL[89] VDD VSS wl_drive
+Xdrow23[88] nrow23[88] WL[88] VDD VSS wl_drive
+Xnrow30[103] L[7] M[0] H[3] nrow30[103] VDD VSS wl_nand3
+Xnrow30[102] L[6] M[0] H[3] nrow30[102] VDD VSS wl_nand3
+Xnrow30[101] L[5] M[0] H[3] nrow30[101] VDD VSS wl_nand3
+Xnrow30[100] L[4] M[0] H[3] nrow30[100] VDD VSS wl_nand3
+Xnrow30[99] L[3] M[0] H[3] nrow30[99] VDD VSS wl_nand3
+Xnrow30[98] L[2] M[0] H[3] nrow30[98] VDD VSS wl_nand3
+Xnrow30[97] L[1] M[0] H[3] nrow30[97] VDD VSS wl_nand3
+Xnrow30[96] L[0] M[0] H[3] nrow30[96] VDD VSS wl_nand3
+Xdrow30[103] nrow30[103] WL[103] VDD VSS wl_drive
+Xdrow30[102] nrow30[102] WL[102] VDD VSS wl_drive
+Xdrow30[101] nrow30[101] WL[101] VDD VSS wl_drive
+Xdrow30[100] nrow30[100] WL[100] VDD VSS wl_drive
+Xdrow30[99] nrow30[99] WL[99] VDD VSS wl_drive
+Xdrow30[98] nrow30[98] WL[98] VDD VSS wl_drive
+Xdrow30[97] nrow30[97] WL[97] VDD VSS wl_drive
+Xdrow30[96] nrow30[96] WL[96] VDD VSS wl_drive
+Xnrow31[111] L[7] M[1] H[3] nrow31[111] VDD VSS wl_nand3
+Xnrow31[110] L[6] M[1] H[3] nrow31[110] VDD VSS wl_nand3
+Xnrow31[109] L[5] M[1] H[3] nrow31[109] VDD VSS wl_nand3
+Xnrow31[108] L[4] M[1] H[3] nrow31[108] VDD VSS wl_nand3
+Xnrow31[107] L[3] M[1] H[3] nrow31[107] VDD VSS wl_nand3
+Xnrow31[106] L[2] M[1] H[3] nrow31[106] VDD VSS wl_nand3
+Xnrow31[105] L[1] M[1] H[3] nrow31[105] VDD VSS wl_nand3
+Xnrow31[104] L[0] M[1] H[3] nrow31[104] VDD VSS wl_nand3
+Xdrow31[111] nrow31[111] WL[111] VDD VSS wl_drive
+Xdrow31[110] nrow31[110] WL[110] VDD VSS wl_drive
+Xdrow31[109] nrow31[109] WL[109] VDD VSS wl_drive
+Xdrow31[108] nrow31[108] WL[108] VDD VSS wl_drive
+Xdrow31[107] nrow31[107] WL[107] VDD VSS wl_drive
+Xdrow31[106] nrow31[106] WL[106] VDD VSS wl_drive
+Xdrow31[105] nrow31[105] WL[105] VDD VSS wl_drive
+Xdrow31[104] nrow31[104] WL[104] VDD VSS wl_drive
+Xnrow32[119] L[7] M[2] H[3] nrow32[119] VDD VSS wl_nand3
+Xnrow32[118] L[6] M[2] H[3] nrow32[118] VDD VSS wl_nand3
+Xnrow32[117] L[5] M[2] H[3] nrow32[117] VDD VSS wl_nand3
+Xnrow32[116] L[4] M[2] H[3] nrow32[116] VDD VSS wl_nand3
+Xnrow32[115] L[3] M[2] H[3] nrow32[115] VDD VSS wl_nand3
+Xnrow32[114] L[2] M[2] H[3] nrow32[114] VDD VSS wl_nand3
+Xnrow32[113] L[1] M[2] H[3] nrow32[113] VDD VSS wl_nand3
+Xnrow32[112] L[0] M[2] H[3] nrow32[112] VDD VSS wl_nand3
+Xdrow32[119] nrow32[119] WL[119] VDD VSS wl_drive
+Xdrow32[118] nrow32[118] WL[118] VDD VSS wl_drive
+Xdrow32[117] nrow32[117] WL[117] VDD VSS wl_drive
+Xdrow32[116] nrow32[116] WL[116] VDD VSS wl_drive
+Xdrow32[115] nrow32[115] WL[115] VDD VSS wl_drive
+Xdrow32[114] nrow32[114] WL[114] VDD VSS wl_drive
+Xdrow32[113] nrow32[113] WL[113] VDD VSS wl_drive
+Xdrow32[112] nrow32[112] WL[112] VDD VSS wl_drive
+Xnrow33[127] L[7] M[3] H[3] nrow33[127] VDD VSS wl_nand3
+Xnrow33[126] L[6] M[3] H[3] nrow33[126] VDD VSS wl_nand3
+Xnrow33[125] L[5] M[3] H[3] nrow33[125] VDD VSS wl_nand3
+Xnrow33[124] L[4] M[3] H[3] nrow33[124] VDD VSS wl_nand3
+Xnrow33[123] L[3] M[3] H[3] nrow33[123] VDD VSS wl_nand3
+Xnrow33[122] L[2] M[3] H[3] nrow33[122] VDD VSS wl_nand3
+Xnrow33[121] L[1] M[3] H[3] nrow33[121] VDD VSS wl_nand3
+Xnrow33[120] L[0] M[3] H[3] nrow33[120] VDD VSS wl_nand3
+Xdrow33[127] nrow33[127] WL[127] VDD VSS wl_drive
+Xdrow33[126] nrow33[126] WL[126] VDD VSS wl_drive
+Xdrow33[125] nrow33[125] WL[125] VDD VSS wl_drive
+Xdrow33[124] nrow33[124] WL[124] VDD VSS wl_drive
+Xdrow33[123] nrow33[123] WL[123] VDD VSS wl_drive
+Xdrow33[122] nrow33[122] WL[122] VDD VSS wl_drive
+Xdrow33[121] nrow33[121] WL[121] VDD VSS wl_drive
+Xdrow33[120] nrow33[120] WL[120] VDD VSS wl_drive
+.ends
+
+* expanding   symbol:  row_decoder/wl_inv.sym # of pins=4
+** sym_path: design/row_decoder/wl_inv.sym
+** sch_path: design/row_decoder/wl_inv.sch
+.subckt wl_inv A Y VDD VSS
+*.ipin A
+*.iopin VDD
+*.opin Y
+*.iopin VSS
+XMp0 Y A VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=0.84 nf=1 ad=0.2436 as=0.2436 pd=2.26 ps=2.26 nrd=0.345238095238095
++ nrs=0.345238095238095 sa=0 sb=0 sd=0 mult=1 m=1
+XMn0 Y A VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619
++ nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+.ends
+
+
+* expanding   symbol:  row_decoder/wl_nand3.sym # of pins=6
+** sym_path: design/row_decoder/wl_nand3.sym
+** sch_path: design/row_decoder/wl_nand3.sch
+.subckt wl_nand3 A B C Y VDD VSS
+*.ipin A
+*.ipin B
+*.ipin C
+*.iopin VDD
+*.opin Y
+*.iopin VSS
+XMp0 Y A VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=0.84 nf=1 ad=0.2436 as=0.2436 pd=2.26 ps=2.26 nrd=0.345238095238095
++ nrs=0.345238095238095 sa=0 sb=0 sd=0 mult=1 m=1
+XMn0 Y A net1 VSS sky130_fd_pr__nfet_01v8 L=0.15 W=1.26 nf=1 ad=0.3654 as=0.3654 pd=3.1 ps=3.1 nrd=0.23015873015873
++ nrs=0.23015873015873 sa=0 sb=0 sd=0 mult=1 m=1
+XMp1 Y B VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=0.84 nf=1 ad=0.2436 as=0.2436 pd=2.26 ps=2.26 nrd=0.345238095238095
++ nrs=0.345238095238095 sa=0 sb=0 sd=0 mult=1 m=1
+XMn1 net1 B net2 VSS sky130_fd_pr__nfet_01v8 L=0.15 W=1.26 nf=1 ad=0.3654 as=0.3654 pd=3.1 ps=3.1 nrd=0.23015873015873
++ nrs=0.23015873015873 sa=0 sb=0 sd=0 mult=1 m=1
+XMp2 Y C VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=0.84 nf=1 ad=0.2436 as=0.2436 pd=2.26 ps=2.26 nrd=0.345238095238095
++ nrs=0.345238095238095 sa=0 sb=0 sd=0 mult=1 m=1
+XMn2 net2 C VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=1.26 nf=1 ad=0.3654 as=0.3654 pd=3.1 ps=3.1 nrd=0.23015873015873
++ nrs=0.23015873015873 sa=0 sb=0 sd=0 mult=1 m=1
+.ends
+
+
+* expanding   symbol:  row_decoder/wl_drive.sym # of pins=4
+** sym_path: design/row_decoder/wl_drive.sym
+** sch_path: design/row_decoder/wl_drive.sch
+.subckt wl_drive A Y VDD VSS
+*.ipin A
+*.iopin VDD
+*.opin Y
+*.iopin VSS
+XMp0 Y A VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=6.72 nf=1 ad=1.9488 as=1.9488 pd=14.02 ps=14.02 nrd=0.0431547619047619
++ nrs=0.0431547619047619 sa=0 sb=0 sd=0 mult=1 m=1
+XMn0 Y A VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=3.36 nf=1 ad=0.9744 as=0.9744 pd=7.3 ps=7.3 nrd=0.0863095238095238
++ nrs=0.0863095238095238 sa=0 sb=0 sd=0 mult=1 m=1
+.ends
+
+
+* expanding   symbol:  row_decoder/wl_nand2.sym # of pins=5
+** sym_path: design/row_decoder/wl_nand2.sym
+** sch_path: design/row_decoder/wl_nand2.sch
+.subckt wl_nand2 A B Y VDD VSS
+*.ipin A
+*.ipin B
+*.iopin VDD
+*.opin Y
+*.iopin VSS
+XMp0 Y A VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=0.84 nf=1 ad=0.2436 as=0.2436 pd=2.26 ps=2.26 nrd=0.345238095238095
++ nrs=0.345238095238095 sa=0 sb=0 sd=0 mult=1 m=1
+XMn0 Y A net1 VSS sky130_fd_pr__nfet_01v8 L=0.15 W=0.84 nf=1 ad=0.2436 as=0.2436 pd=2.26 ps=2.26 nrd=0.345238095238095
++ nrs=0.345238095238095 sa=0 sb=0 sd=0 mult=1 m=1
+XMp1 Y B VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=0.84 nf=1 ad=0.2436 as=0.2436 pd=2.26 ps=2.26 nrd=0.345238095238095
++ nrs=0.345238095238095 sa=0 sb=0 sd=0 mult=1 m=1
+XMn1 net1 B VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=0.84 nf=1 ad=0.2436 as=0.2436 pd=2.26 ps=2.26 nrd=0.345238095238095
++ nrs=0.345238095238095 sa=0 sb=0 sd=0 mult=1 m=1
+.ends
+
+* ---- design/netlist/input_path.spice
+** klt-netlist-inputs: {"pdk_variant": null, "rcfile": "xschemrc", "xschem_version": "3.4.7"}
+** sch_path: design/input_path.sch
+.subckt input_path D CLK Q VPWR VGND
+*.ipin D
+*.ipin CLK
+*.opin Q
+*.iopin VPWR
+*.iopin VGND
+Xx1 CLK CLKI VPWR VGND clock_buffer
+Xx2 D CLKI Q VPWR VGND input_register
+.ends
+
+* expanding   symbol:  clock_buffer.sym # of pins=4
+** sym_path: design/clock_buffer.sym
+** sch_path: design/clock_buffer.sch
+.subckt clock_buffer CLK CLKI VPWR VGND
+*.ipin CLK
+*.opin CLKI
+*.iopin VPWR
+*.iopin VGND
+XMP1 c1 CLK VPWR VPWR sky130_fd_pr__pfet_01v8 L=0.15 W=1.6 nf=1 ad=0.464 as=0.464 pd=3.78 ps=3.78 nrd=0.18125 nrs=0.18125 sa=0 sb=0 sd=0 mult=1 m=1
+XMN1 c1 CLK VGND VGND sky130_fd_pr__nfet_01v8 L=0.15 W=1.0 nf=1 ad=0.29 as=0.29 pd=2.58 ps=2.58 nrd=0.29 nrs=0.29 sa=0 sb=0 sd=0 mult=1 m=1
+XMP2 CLKI c1 VPWR VPWR sky130_fd_pr__pfet_01v8 L=0.15 W=1.6 nf=1 ad=0.464 as=0.464 pd=3.78 ps=3.78 nrd=0.18125 nrs=0.18125 sa=0 sb=0 sd=0 mult=5 m=5
+XMN2 CLKI c1 VGND VGND sky130_fd_pr__nfet_01v8 L=0.15 W=1.0 nf=1 ad=0.29 as=0.29 pd=2.58 ps=2.58 nrd=0.29 nrs=0.29 sa=0 sb=0 sd=0 mult=5 m=5
+.ends
+
+
+* expanding   symbol:  input_register.sym # of pins=5
+** sym_path: design/input_register.sym
+** sch_path: design/input_register.sch
+.subckt input_register D CLKI Q VPWR VGND
+*.ipin D
+*.ipin CLKI
+*.opin Q
+*.iopin VPWR
+*.iopin VGND
+XMPD1 d1 D VPWR VPWR sky130_fd_pr__pfet_01v8 L=0.4 W=0.64 nf=1 ad=0.1856 as=0.1856 pd=1.86 ps=1.86 nrd=0.453125 nrs=0.453125 sa=0 sb=0 sd=0 mult=1 m=1
+XMND1 d1 D VGND VGND sky130_fd_pr__nfet_01v8 L=0.4 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619 nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+XMPD2 dd d1 VPWR VPWR sky130_fd_pr__pfet_01v8 L=0.4 W=0.64 nf=1 ad=0.1856 as=0.1856 pd=1.86 ps=1.86 nrd=0.453125 nrs=0.453125 sa=0 sb=0 sd=0 mult=1 m=1
+XMND2 dd d1 VGND VGND sky130_fd_pr__nfet_01v8 L=0.4 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619 nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+XMPCK1 clkb CLKI VPWR VPWR sky130_fd_pr__pfet_01v8 L=0.15 W=1.0 nf=1 ad=0.29 as=0.29 pd=2.58 ps=2.58 nrd=0.29 nrs=0.29 sa=0 sb=0 sd=0 mult=1 m=1
+XMNCK1 clkb CLKI VGND VGND sky130_fd_pr__nfet_01v8 L=0.15 W=0.65 nf=1 ad=0.1885 as=0.1885 pd=1.88 ps=1.88 nrd=0.446153846153846 nrs=0.446153846153846 sa=0 sb=0 sd=0 mult=1 m=1
+XMPCK2 clkp clkb VPWR VPWR sky130_fd_pr__pfet_01v8 L=0.15 W=1.0 nf=1 ad=0.29 as=0.29 pd=2.58 ps=2.58 nrd=0.29 nrs=0.29 sa=0 sb=0 sd=0 mult=1 m=1
+XMNCK2 clkp clkb VGND VGND sky130_fd_pr__nfet_01v8 L=0.15 W=0.65 nf=1 ad=0.1885 as=0.1885 pd=1.88 ps=1.88 nrd=0.446153846153846 nrs=0.446153846153846 sa=0 sb=0 sd=0 mult=1 m=1
+XMPTM m clkp dd VPWR sky130_fd_pr__pfet_01v8 L=0.15 W=1.0 nf=1 ad=0.29 as=0.29 pd=2.58 ps=2.58 nrd=0.29 nrs=0.29 sa=0 sb=0 sd=0 mult=1 m=1
+XMNTM m clkb dd VGND sky130_fd_pr__nfet_01v8 L=0.15 W=0.65 nf=1 ad=0.1885 as=0.1885 pd=1.88 ps=1.88 nrd=0.446153846153846 nrs=0.446153846153846 sa=0 sb=0 sd=0 mult=1 m=1
+XMPM1 mb m VPWR VPWR sky130_fd_pr__pfet_01v8 L=0.15 W=1.0 nf=1 ad=0.29 as=0.29 pd=2.58 ps=2.58 nrd=0.29 nrs=0.29 sa=0 sb=0 sd=0 mult=1 m=1
+XMNM1 mb m VGND VGND sky130_fd_pr__nfet_01v8 L=0.15 W=0.65 nf=1 ad=0.1885 as=0.1885 pd=1.88 ps=1.88 nrd=0.446153846153846 nrs=0.446153846153846 sa=0 sb=0 sd=0 mult=1 m=1
+XMPM2 mf mb VPWR VPWR sky130_fd_pr__pfet_01v8 L=0.15 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619 nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+XMNM2 mf mb VGND VGND sky130_fd_pr__nfet_01v8 L=0.15 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619 nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+XMPTMF m clkb mf VPWR sky130_fd_pr__pfet_01v8 L=0.15 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619 nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+XMNTMF m clkp mf VGND sky130_fd_pr__nfet_01v8 L=0.15 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619 nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+XMPTS s clkb mb VPWR sky130_fd_pr__pfet_01v8 L=0.15 W=1.0 nf=1 ad=0.29 as=0.29 pd=2.58 ps=2.58 nrd=0.29 nrs=0.29 sa=0 sb=0 sd=0 mult=1 m=1
+XMNTS s clkp mb VGND sky130_fd_pr__nfet_01v8 L=0.15 W=0.65 nf=1 ad=0.1885 as=0.1885 pd=1.88 ps=1.88 nrd=0.446153846153846 nrs=0.446153846153846 sa=0 sb=0 sd=0 mult=1 m=1
+XMPS1 sb s VPWR VPWR sky130_fd_pr__pfet_01v8 L=0.15 W=1.0 nf=1 ad=0.29 as=0.29 pd=2.58 ps=2.58 nrd=0.29 nrs=0.29 sa=0 sb=0 sd=0 mult=1 m=1
+XMNS1 sb s VGND VGND sky130_fd_pr__nfet_01v8 L=0.15 W=0.65 nf=1 ad=0.1885 as=0.1885 pd=1.88 ps=1.88 nrd=0.446153846153846 nrs=0.446153846153846 sa=0 sb=0 sd=0 mult=1 m=1
+XMPS2 sf sb VPWR VPWR sky130_fd_pr__pfet_01v8 L=0.15 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619 nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+XMNS2 sf sb VGND VGND sky130_fd_pr__nfet_01v8 L=0.15 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619 nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+XMPTSF s clkp sf VPWR sky130_fd_pr__pfet_01v8 L=0.15 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619 nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+XMNTSF s clkb sf VGND sky130_fd_pr__nfet_01v8 L=0.15 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619 nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+XMPQ Q s VPWR VPWR sky130_fd_pr__pfet_01v8 L=0.15 W=2.0 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0 sd=0 mult=1 m=1
+XMNQ Q s VGND VGND sky130_fd_pr__nfet_01v8 L=0.15 W=1.26 nf=1 ad=0.3654 as=0.3654 pd=3.1 ps=3.1 nrd=0.23015873015873 nrs=0.23015873015873 sa=0 sb=0 sd=0 mult=1 m=1
+.ends
+
+* ---- design/control/control.spice
+** klt-netlist-inputs: {"pdk_variant": "sky130A", "rcfile": "xschemrc", "xschem_version": "3.4.7"}
+** sch_path: design/control/control.sch
+.subckt control CLKI CSB_Q WEB_Q ADDR7_Q EN PRE_B SAE WR SEL VDD VSS
+*.ipin CLKI
+*.ipin CSB_Q
+*.ipin WEB_Q
+*.ipin ADDR7_Q
+*.opin EN
+*.opin PRE_B
+*.opin SAE
+*.opin WR
+*.opin SEL
+*.iopin VDD
+*.iopin VSS
+XMPLD0 ckd0 CLKI VDD VDD sky130_fd_pr__pfet_01v8 L=0.5 W=0.84 nf=1 ad=0.2436 as=0.2436 pd=2.26 ps=2.26 nrd=0.345238095238095 nrs=0.345238095238095 sa=0 sb=0 sd=0 mult=1 m=1
+XMNLD0 ckd0 CLKI VSS VSS sky130_fd_pr__nfet_01v8 L=0.5 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619 nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+XMPLD1 ckd1 ckd0 VDD VDD sky130_fd_pr__pfet_01v8 L=0.5 W=0.84 nf=1 ad=0.2436 as=0.2436 pd=2.26 ps=2.26 nrd=0.345238095238095 nrs=0.345238095238095 sa=0 sb=0 sd=0 mult=1 m=1
+XMNLD1 ckd1 ckd0 VSS VSS sky130_fd_pr__nfet_01v8 L=0.5 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619 nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+XMPLD2 ckd2 ckd1 VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=0.84 nf=1 ad=0.2436 as=0.2436 pd=2.26 ps=2.26 nrd=0.345238095238095 nrs=0.345238095238095 sa=0 sb=0 sd=0 mult=1 m=1
+XMNLD2 ckd2 ckd1 VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619 nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+XMPLD3 ckd3 ckd2 VDD VDD sky130_fd_pr__pfet_01v8 L=0.30 W=0.84 nf=1 ad=0.2436 as=0.2436 pd=2.26 ps=2.26 nrd=0.345238095238095 nrs=0.345238095238095 sa=0 sb=0 sd=0 mult=1 m=1
+XMNLD3 ckd3 ckd2 VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619 nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+XMPLP0 ckp0 ckd3 VDD VDD sky130_fd_pr__pfet_01v8 L=0.5 W=0.84 nf=1 ad=0.2436 as=0.2436 pd=2.26 ps=2.26 nrd=0.345238095238095 nrs=0.345238095238095 sa=0 sb=0 sd=0 mult=1 m=1
+XMNLP0 ckp0 ckd3 VSS VSS sky130_fd_pr__nfet_01v8 L=0.5 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619 nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+XMPLP1 ckp1 ckp0 VDD VDD sky130_fd_pr__pfet_01v8 L=0.5 W=0.84 nf=1 ad=0.2436 as=0.2436 pd=2.26 ps=2.26 nrd=0.345238095238095 nrs=0.345238095238095 sa=0 sb=0 sd=0 mult=1 m=1
+XMNLP1 ckp1 ckp0 VSS VSS sky130_fd_pr__nfet_01v8 L=0.5 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619 nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+XMPLP2 ckp2 ckp1 VDD VDD sky130_fd_pr__pfet_01v8 L=0.5 W=0.84 nf=1 ad=0.2436 as=0.2436 pd=2.26 ps=2.26 nrd=0.345238095238095 nrs=0.345238095238095 sa=0 sb=0 sd=0 mult=1 m=1
+XMNLP2 ckp2 ckp1 VSS VSS sky130_fd_pr__nfet_01v8 L=0.5 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619 nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+XMPCSB sel_n CSB_Q VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=1.0 nf=1 ad=0.29 as=0.29 pd=2.58 ps=2.58 nrd=0.29 nrs=0.29 sa=0 sb=0 sd=0 mult=1 m=1
+XMNCSB sel_n CSB_Q VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=0.65 nf=1 ad=0.1885 as=0.1885 pd=1.88 ps=1.88 nrd=0.446153846153846 nrs=0.446153846153846 sa=0 sb=0 sd=0 mult=1 m=1
+XMPSET_0 set_b ckd3 VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=1.0 nf=1 ad=0.29 as=0.29 pd=2.58 ps=2.58 nrd=0.29 nrs=0.29 sa=0 sb=0 sd=0 mult=1 m=1
+XMPSET_1 set_b ckp2 VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=1.0 nf=1 ad=0.29 as=0.29 pd=2.58 ps=2.58 nrd=0.29 nrs=0.29 sa=0 sb=0 sd=0 mult=1 m=1
+XMPSET_2 set_b sel_n VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=1.0 nf=1 ad=0.29 as=0.29 pd=2.58 ps=2.58 nrd=0.29 nrs=0.29 sa=0 sb=0 sd=0 mult=1 m=1
+XMNSET_0 set_b ckd3 SET_s0 VSS sky130_fd_pr__nfet_01v8 L=0.15 W=1.9500000000000002 nf=1 ad=0.5655 as=0.5655 pd=4.48 ps=4.48 nrd=0.148717948717949 nrs=0.148717948717949 sa=0 sb=0 sd=0 mult=1 m=1
+XMNSET_1 SET_s0 ckp2 SET_s1 VSS sky130_fd_pr__nfet_01v8 L=0.15 W=1.9500000000000002 nf=1 ad=0.5655 as=0.5655 pd=4.48 ps=4.48 nrd=0.148717948717949 nrs=0.148717948717949 sa=0 sb=0 sd=0 mult=1 m=1
+XMNSET_2 SET_s1 sel_n VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=1.9500000000000002 nf=1 ad=0.5655 as=0.5655 pd=4.48 ps=4.48 nrd=0.148717948717949 nrs=0.148717948717949 sa=0 sb=0 sd=0 mult=1 m=1
+XMPLQ_0 q set_b VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=1.0 nf=1 ad=0.29 as=0.29 pd=2.58 ps=2.58 nrd=0.29 nrs=0.29 sa=0 sb=0 sd=0 mult=1 m=1
+XMPLQ_1 q qb VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=1.0 nf=1 ad=0.29 as=0.29 pd=2.58 ps=2.58 nrd=0.29 nrs=0.29 sa=0 sb=0 sd=0 mult=1 m=1
+XMNLQ_0 q set_b LQ_s0 VSS sky130_fd_pr__nfet_01v8 L=0.15 W=1.3 nf=1 ad=0.377 as=0.377 pd=3.18 ps=3.18 nrd=0.223076923076923 nrs=0.223076923076923 sa=0 sb=0 sd=0 mult=1 m=1
+XMNLQ_1 LQ_s0 qb VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=1.3 nf=1 ad=0.377 as=0.377 pd=3.18 ps=3.18 nrd=0.223076923076923 nrs=0.223076923076923 sa=0 sb=0 sd=0 mult=1 m=1
+XMPLQB_0 qb q VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=1.0 nf=1 ad=0.29 as=0.29 pd=2.58 ps=2.58 nrd=0.29 nrs=0.29 sa=0 sb=0 sd=0 mult=1 m=1
+XMPLQB_1 qb rst_b VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=1.0 nf=1 ad=0.29 as=0.29 pd=2.58 ps=2.58 nrd=0.29 nrs=0.29 sa=0 sb=0 sd=0 mult=1 m=1
+XMNLQB_0 qb q LQB_s0 VSS sky130_fd_pr__nfet_01v8 L=0.15 W=1.3 nf=1 ad=0.377 as=0.377 pd=3.18 ps=3.18 nrd=0.223076923076923 nrs=0.223076923076923 sa=0 sb=0 sd=0 mult=1 m=1
+XMNLQB_1 LQB_s0 rst_b VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=1.3 nf=1 ad=0.377 as=0.377 pd=3.18 ps=3.18 nrd=0.223076923076923 nrs=0.223076923076923 sa=0 sb=0 sd=0 mult=1 m=1
+XMPDN1_0 x1 q VDD VDD sky130_fd_pr__pfet_01v8 L=0.5 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619 nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+XMPDN1_1 x1 q VDD VDD sky130_fd_pr__pfet_01v8 L=0.5 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619 nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+XMNDN1_0 x1 q DN1_s0 VSS sky130_fd_pr__nfet_01v8 L=0.5 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619 nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+XMNDN1_1 DN1_s0 q VSS VSS sky130_fd_pr__nfet_01v8 L=0.5 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619 nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+XMPDI1 t1 x1 VDD VDD sky130_fd_pr__pfet_01v8 L=0.5 W=0.84 nf=1 ad=0.2436 as=0.2436 pd=2.26 ps=2.26 nrd=0.345238095238095 nrs=0.345238095238095 sa=0 sb=0 sd=0 mult=1 m=1
+XMNDI1 t1 x1 VSS VSS sky130_fd_pr__nfet_01v8 L=0.5 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619 nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+XMPDN2_0 x2 t1 VDD VDD sky130_fd_pr__pfet_01v8 L=0.5 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619 nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+XMPDN2_1 x2 q VDD VDD sky130_fd_pr__pfet_01v8 L=0.5 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619 nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+XMNDN2_0 x2 t1 DN2_s0 VSS sky130_fd_pr__nfet_01v8 L=0.5 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619 nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+XMNDN2_1 DN2_s0 q VSS VSS sky130_fd_pr__nfet_01v8 L=0.5 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619 nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+XMPDI2 t2 x2 VDD VDD sky130_fd_pr__pfet_01v8 L=0.5 W=0.84 nf=1 ad=0.2436 as=0.2436 pd=2.26 ps=2.26 nrd=0.345238095238095 nrs=0.345238095238095 sa=0 sb=0 sd=0 mult=1 m=1
+XMNDI2 t2 x2 VSS VSS sky130_fd_pr__nfet_01v8 L=0.5 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619 nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+XMPDN3_0 x3 t2 VDD VDD sky130_fd_pr__pfet_01v8 L=0.5 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619 nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+XMPDN3_1 x3 q VDD VDD sky130_fd_pr__pfet_01v8 L=0.5 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619 nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+XMNDN3_0 x3 t2 DN3_s0 VSS sky130_fd_pr__nfet_01v8 L=0.5 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619 nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+XMNDN3_1 DN3_s0 q VSS VSS sky130_fd_pr__nfet_01v8 L=0.5 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619 nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+XMPDI3 t3 x3 VDD VDD sky130_fd_pr__pfet_01v8 L=0.5 W=0.84 nf=1 ad=0.2436 as=0.2436 pd=2.26 ps=2.26 nrd=0.345238095238095 nrs=0.345238095238095 sa=0 sb=0 sd=0 mult=1 m=1
+XMNDI3 t3 x3 VSS VSS sky130_fd_pr__nfet_01v8 L=0.5 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619 nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+XMPDN4_0 x4 t3 VDD VDD sky130_fd_pr__pfet_01v8 L=0.5 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619 nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+XMPDN4_1 x4 q VDD VDD sky130_fd_pr__pfet_01v8 L=0.5 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619 nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+XMNDN4_0 x4 t3 DN4_s0 VSS sky130_fd_pr__nfet_01v8 L=0.5 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619 nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+XMNDN4_1 DN4_s0 q VSS VSS sky130_fd_pr__nfet_01v8 L=0.5 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619 nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+XMPDI4 t4 x4 VDD VDD sky130_fd_pr__pfet_01v8 L=0.5 W=0.84 nf=1 ad=0.2436 as=0.2436 pd=2.26 ps=2.26 nrd=0.345238095238095 nrs=0.345238095238095 sa=0 sb=0 sd=0 mult=1 m=1
+XMNDI4 t4 x4 VSS VSS sky130_fd_pr__nfet_01v8 L=0.5 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619 nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+XMPDN5_0 x5 t4 VDD VDD sky130_fd_pr__pfet_01v8 L=0.5 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619 nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+XMPDN5_1 x5 q VDD VDD sky130_fd_pr__pfet_01v8 L=0.5 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619 nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+XMNDN5_0 x5 t4 DN5_s0 VSS sky130_fd_pr__nfet_01v8 L=0.5 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619 nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+XMNDN5_1 DN5_s0 q VSS VSS sky130_fd_pr__nfet_01v8 L=0.5 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619 nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+XMPDI5 t5 x5 VDD VDD sky130_fd_pr__pfet_01v8 L=0.5 W=0.84 nf=1 ad=0.2436 as=0.2436 pd=2.26 ps=2.26 nrd=0.345238095238095 nrs=0.345238095238095 sa=0 sb=0 sd=0 mult=1 m=1
+XMNDI5 t5 x5 VSS VSS sky130_fd_pr__nfet_01v8 L=0.5 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619 nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+XMPDN6_0 x6 t5 VDD VDD sky130_fd_pr__pfet_01v8 L=0.5 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619 nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+XMPDN6_1 x6 q VDD VDD sky130_fd_pr__pfet_01v8 L=0.5 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619 nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+XMNDN6_0 x6 t5 DN6_s0 VSS sky130_fd_pr__nfet_01v8 L=0.5 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619 nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+XMNDN6_1 DN6_s0 q VSS VSS sky130_fd_pr__nfet_01v8 L=0.5 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619 nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+XMPDI6 t6 x6 VDD VDD sky130_fd_pr__pfet_01v8 L=0.5 W=0.84 nf=1 ad=0.2436 as=0.2436 pd=2.26 ps=2.26 nrd=0.345238095238095 nrs=0.345238095238095 sa=0 sb=0 sd=0 mult=1 m=1
+XMNDI6 t6 x6 VSS VSS sky130_fd_pr__nfet_01v8 L=0.5 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619 nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+XMPDN7_0 x7 t6 VDD VDD sky130_fd_pr__pfet_01v8 L=0.5 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619 nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+XMPDN7_1 x7 q VDD VDD sky130_fd_pr__pfet_01v8 L=0.5 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619 nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+XMNDN7_0 x7 t6 DN7_s0 VSS sky130_fd_pr__nfet_01v8 L=0.5 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619 nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+XMNDN7_1 DN7_s0 q VSS VSS sky130_fd_pr__nfet_01v8 L=0.5 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619 nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+XMPDI7 t7 x7 VDD VDD sky130_fd_pr__pfet_01v8 L=0.5 W=0.84 nf=1 ad=0.2436 as=0.2436 pd=2.26 ps=2.26 nrd=0.345238095238095 nrs=0.345238095238095 sa=0 sb=0 sd=0 mult=1 m=1
+XMNDI7 t7 x7 VSS VSS sky130_fd_pr__nfet_01v8 L=0.5 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619 nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+XMPDN8_0 x8 t7 VDD VDD sky130_fd_pr__pfet_01v8 L=0.5 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619 nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+XMPDN8_1 x8 q VDD VDD sky130_fd_pr__pfet_01v8 L=0.5 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619 nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+XMNDN8_0 x8 t7 DN8_s0 VSS sky130_fd_pr__nfet_01v8 L=0.5 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619 nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+XMNDN8_1 DN8_s0 q VSS VSS sky130_fd_pr__nfet_01v8 L=0.5 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619 nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+XMPDI8 t8 x8 VDD VDD sky130_fd_pr__pfet_01v8 L=0.5 W=0.84 nf=1 ad=0.2436 as=0.2436 pd=2.26 ps=2.26 nrd=0.345238095238095 nrs=0.345238095238095 sa=0 sb=0 sd=0 mult=1 m=1
+XMNDI8 t8 x8 VSS VSS sky130_fd_pr__nfet_01v8 L=0.5 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619 nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+XMPRST rst_b t8 VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=1.0 nf=1 ad=0.29 as=0.29 pd=2.58 ps=2.58 nrd=0.29 nrs=0.29 sa=0 sb=0 sd=0 mult=2 m=2
+XMNRST rst_b t8 VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=0.65 nf=1 ad=0.1885 as=0.1885 pd=1.88 ps=1.88 nrd=0.446153846153846 nrs=0.446153846153846 sa=0 sb=0 sd=0 mult=2 m=2
+XMPT1 qd1 q VDD VDD sky130_fd_pr__pfet_01v8 L=0.5 W=0.84 nf=1 ad=0.2436 as=0.2436 pd=2.26 ps=2.26 nrd=0.345238095238095 nrs=0.345238095238095 sa=0 sb=0 sd=0 mult=1 m=1
+XMNT1 qd1 q VSS VSS sky130_fd_pr__nfet_01v8 L=0.5 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619 nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+XMPT2 qd2 qd1 VDD VDD sky130_fd_pr__pfet_01v8 L=0.5 W=0.84 nf=1 ad=0.2436 as=0.2436 pd=2.26 ps=2.26 nrd=0.345238095238095 nrs=0.345238095238095 sa=0 sb=0 sd=0 mult=1 m=1
+XMNT2 qd2 qd1 VSS VSS sky130_fd_pr__nfet_01v8 L=0.5 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619 nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+XMPT3 qd3 qd2 VDD VDD sky130_fd_pr__pfet_01v8 L=0.5 W=0.84 nf=1 ad=0.2436 as=0.2436 pd=2.26 ps=2.26 nrd=0.345238095238095 nrs=0.345238095238095 sa=0 sb=0 sd=0 mult=1 m=1
+XMNT3 qd3 qd2 VSS VSS sky130_fd_pr__nfet_01v8 L=0.5 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619 nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+XMPT4 qd4 qd3 VDD VDD sky130_fd_pr__pfet_01v8 L=0.5 W=0.84 nf=1 ad=0.2436 as=0.2436 pd=2.26 ps=2.26 nrd=0.345238095238095 nrs=0.345238095238095 sa=0 sb=0 sd=0 mult=1 m=1
+XMNT4 qd4 qd3 VSS VSS sky130_fd_pr__nfet_01v8 L=0.5 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619 nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+XMPT5 qd5 qd4 VDD VDD sky130_fd_pr__pfet_01v8 L=0.5 W=0.84 nf=1 ad=0.2436 as=0.2436 pd=2.26 ps=2.26 nrd=0.345238095238095 nrs=0.345238095238095 sa=0 sb=0 sd=0 mult=1 m=1
+XMNT5 qd5 qd4 VSS VSS sky130_fd_pr__nfet_01v8 L=0.5 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619 nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+XMPT6 qd6 qd5 VDD VDD sky130_fd_pr__pfet_01v8 L=0.5 W=0.84 nf=1 ad=0.2436 as=0.2436 pd=2.26 ps=2.26 nrd=0.345238095238095 nrs=0.345238095238095 sa=0 sb=0 sd=0 mult=1 m=1
+XMNT6 qd6 qd5 VSS VSS sky130_fd_pr__nfet_01v8 L=0.5 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619 nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+XMPEN0 en_b q VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=1.0 nf=1 ad=0.29 as=0.29 pd=2.58 ps=2.58 nrd=0.29 nrs=0.29 sa=0 sb=0 sd=0 mult=2 m=2
+XMNEN0 en_b q VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=0.65 nf=1 ad=0.1885 as=0.1885 pd=1.88 ps=1.88 nrd=0.446153846153846 nrs=0.446153846153846 sa=0 sb=0 sd=0 mult=2 m=2
+XMPEN1 EN en_b VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=1.0 nf=1 ad=0.29 as=0.29 pd=2.58 ps=2.58 nrd=0.29 nrs=0.29 sa=0 sb=0 sd=0 mult=8 m=8
+XMNEN1 EN en_b VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=0.65 nf=1 ad=0.1885 as=0.1885 pd=1.88 ps=1.88 nrd=0.446153846153846 nrs=0.446153846153846 sa=0 sb=0 sd=0 mult=8 m=8
+XMPPRE_0 PRE_s q VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=2.0 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0 sd=0 mult=1 m=1
+XMPPRE_1 pre_n qd6 PRE_s VDD sky130_fd_pr__pfet_01v8 L=0.15 W=2.0 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0 sd=0 mult=1 m=1
+XMNPRE_0 pre_n q VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=0.65 nf=1 ad=0.1885 as=0.1885 pd=1.88 ps=1.88 nrd=0.446153846153846 nrs=0.446153846153846 sa=0 sb=0 sd=0 mult=1 m=1
+XMNPRE_1 pre_n qd6 VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=0.65 nf=1 ad=0.1885 as=0.1885 pd=1.88 ps=1.88 nrd=0.446153846153846 nrs=0.446153846153846 sa=0 sb=0 sd=0 mult=1 m=1
+XMPPB0 pb0 pre_n VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=1.0 nf=1 ad=0.29 as=0.29 pd=2.58 ps=2.58 nrd=0.29 nrs=0.29 sa=0 sb=0 sd=0 mult=4 m=4
+XMNPB0 pb0 pre_n VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=0.65 nf=1 ad=0.1885 as=0.1885 pd=1.88 ps=1.88 nrd=0.446153846153846 nrs=0.446153846153846 sa=0 sb=0 sd=0 mult=4 m=4
+XMPPB1 pb1 pb0 VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=1.0 nf=1 ad=0.29 as=0.29 pd=2.58 ps=2.58 nrd=0.29 nrs=0.29 sa=0 sb=0 sd=0 mult=12 m=12
+XMNPB1 pb1 pb0 VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=0.65 nf=1 ad=0.1885 as=0.1885 pd=1.88 ps=1.88 nrd=0.446153846153846 nrs=0.446153846153846 sa=0 sb=0 sd=0 mult=12 m=12
+XMPPB2 PRE_B pb1 VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=1.0 nf=1 ad=0.29 as=0.29 pd=2.58 ps=2.58 nrd=0.29 nrs=0.29 sa=0 sb=0 sd=0 mult=40 m=40
+XMNPB2 PRE_B pb1 VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=0.65 nf=1 ad=0.1885 as=0.1885 pd=1.88 ps=1.88 nrd=0.446153846153846 nrs=0.446153846153846 sa=0 sb=0 sd=0 mult=40 m=40
+XMPSA_0 sae_n q VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=1.0 nf=1 ad=0.29 as=0.29 pd=2.58 ps=2.58 nrd=0.29 nrs=0.29 sa=0 sb=0 sd=0 mult=1 m=1
+XMPSA_1 sae_n t2 VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=1.0 nf=1 ad=0.29 as=0.29 pd=2.58 ps=2.58 nrd=0.29 nrs=0.29 sa=0 sb=0 sd=0 mult=1 m=1
+XMPSA_2 sae_n WEB_Q VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=1.0 nf=1 ad=0.29 as=0.29 pd=2.58 ps=2.58 nrd=0.29 nrs=0.29 sa=0 sb=0 sd=0 mult=1 m=1
+XMNSA_0 sae_n q SA_s0 VSS sky130_fd_pr__nfet_01v8 L=0.15 W=1.9500000000000002 nf=1 ad=0.5655 as=0.5655 pd=4.48 ps=4.48 nrd=0.148717948717949 nrs=0.148717948717949 sa=0 sb=0 sd=0 mult=1 m=1
+XMNSA_1 SA_s0 t2 SA_s1 VSS sky130_fd_pr__nfet_01v8 L=0.15 W=1.9500000000000002 nf=1 ad=0.5655 as=0.5655 pd=4.48 ps=4.48 nrd=0.148717948717949 nrs=0.148717948717949 sa=0 sb=0 sd=0 mult=1 m=1
+XMNSA_2 SA_s1 WEB_Q VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=1.9500000000000002 nf=1 ad=0.5655 as=0.5655 pd=4.48 ps=4.48 nrd=0.148717948717949 nrs=0.148717948717949 sa=0 sb=0 sd=0 mult=1 m=1
+XMPSB0 sb0 sae_n VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=1.0 nf=1 ad=0.29 as=0.29 pd=2.58 ps=2.58 nrd=0.29 nrs=0.29 sa=0 sb=0 sd=0 mult=4 m=4
+XMNSB0 sb0 sae_n VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=0.65 nf=1 ad=0.1885 as=0.1885 pd=1.88 ps=1.88 nrd=0.446153846153846 nrs=0.446153846153846 sa=0 sb=0 sd=0 mult=4 m=4
+XMPSB1 sb1 sb0 VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=1.0 nf=1 ad=0.29 as=0.29 pd=2.58 ps=2.58 nrd=0.29 nrs=0.29 sa=0 sb=0 sd=0 mult=12 m=12
+XMNSB1 sb1 sb0 VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=0.65 nf=1 ad=0.1885 as=0.1885 pd=1.88 ps=1.88 nrd=0.446153846153846 nrs=0.446153846153846 sa=0 sb=0 sd=0 mult=12 m=12
+XMPSB2 SAE sb1 VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=1.0 nf=1 ad=0.29 as=0.29 pd=2.58 ps=2.58 nrd=0.29 nrs=0.29 sa=0 sb=0 sd=0 mult=40 m=40
+XMNSB2 SAE sb1 VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=0.65 nf=1 ad=0.1885 as=0.1885 pd=1.88 ps=1.88 nrd=0.446153846153846 nrs=0.446153846153846 sa=0 sb=0 sd=0 mult=40 m=40
+XMPWA_0 WA_s qd2 VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=2.0 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0 sd=0 mult=1 m=1
+XMPWA_1 wr_n qd4 WA_s VDD sky130_fd_pr__pfet_01v8 L=0.15 W=2.0 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0 sd=0 mult=1 m=1
+XMNWA_0 wr_n qd2 VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=0.65 nf=1 ad=0.1885 as=0.1885 pd=1.88 ps=1.88 nrd=0.446153846153846 nrs=0.446153846153846 sa=0 sb=0 sd=0 mult=1 m=1
+XMNWA_1 wr_n qd4 VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=0.65 nf=1 ad=0.1885 as=0.1885 pd=1.88 ps=1.88 nrd=0.446153846153846 nrs=0.446153846153846 sa=0 sb=0 sd=0 mult=1 m=1
+XMPWB_0 WB_s wr_n VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=2.0 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0 sd=0 mult=1 m=1
+XMPWB_1 wr_i WEB_Q WB_s VDD sky130_fd_pr__pfet_01v8 L=0.15 W=2.0 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0 sd=0 mult=1 m=1
+XMNWB_0 wr_i wr_n VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=0.65 nf=1 ad=0.1885 as=0.1885 pd=1.88 ps=1.88 nrd=0.446153846153846 nrs=0.446153846153846 sa=0 sb=0 sd=0 mult=1 m=1
+XMNWB_1 wr_i WEB_Q VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=0.65 nf=1 ad=0.1885 as=0.1885 pd=1.88 ps=1.88 nrd=0.446153846153846 nrs=0.446153846153846 sa=0 sb=0 sd=0 mult=1 m=1
+XMPWD0 wd0 wr_i VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=1.0 nf=1 ad=0.29 as=0.29 pd=2.58 ps=2.58 nrd=0.29 nrs=0.29 sa=0 sb=0 sd=0 mult=5 m=5
+XMNWD0 wd0 wr_i VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=0.65 nf=1 ad=0.1885 as=0.1885 pd=1.88 ps=1.88 nrd=0.446153846153846 nrs=0.446153846153846 sa=0 sb=0 sd=0 mult=5 m=5
+XMPWD1 WR wd0 VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=1.0 nf=1 ad=0.29 as=0.29 pd=2.58 ps=2.58 nrd=0.29 nrs=0.29 sa=0 sb=0 sd=0 mult=20 m=20
+XMNWD1 WR wd0 VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=0.65 nf=1 ad=0.1885 as=0.1885 pd=1.88 ps=1.88 nrd=0.446153846153846 nrs=0.446153846153846 sa=0 sb=0 sd=0 mult=20 m=20
+XMPCS0 cs0 ADDR7_Q VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=1.0 nf=1 ad=0.29 as=0.29 pd=2.58 ps=2.58 nrd=0.29 nrs=0.29 sa=0 sb=0 sd=0 mult=2 m=2
+XMNCS0 cs0 ADDR7_Q VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=0.65 nf=1 ad=0.1885 as=0.1885 pd=1.88 ps=1.88 nrd=0.446153846153846 nrs=0.446153846153846 sa=0 sb=0 sd=0 mult=2 m=2
+XMPCS1 cs1 cs0 VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=1.0 nf=1 ad=0.29 as=0.29 pd=2.58 ps=2.58 nrd=0.29 nrs=0.29 sa=0 sb=0 sd=0 mult=8 m=8
+XMNCS1 cs1 cs0 VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=0.65 nf=1 ad=0.1885 as=0.1885 pd=1.88 ps=1.88 nrd=0.446153846153846 nrs=0.446153846153846 sa=0 sb=0 sd=0 mult=8 m=8
+XMPCS2 cs2 cs1 VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=1.0 nf=1 ad=0.29 as=0.29 pd=2.58 ps=2.58 nrd=0.29 nrs=0.29 sa=0 sb=0 sd=0 mult=24 m=24
+XMNCS2 cs2 cs1 VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=0.65 nf=1 ad=0.1885 as=0.1885 pd=1.88 ps=1.88 nrd=0.446153846153846 nrs=0.446153846153846 sa=0 sb=0 sd=0 mult=24 m=24
+XMPCS3 SEL cs2 VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=1.0 nf=1 ad=0.29 as=0.29 pd=2.58 ps=2.58 nrd=0.29 nrs=0.29 sa=0 sb=0 sd=0 mult=64 m=64
+XMNCS3 SEL cs2 VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=0.65 nf=1 ad=0.1885 as=0.1885 pd=1.88 ps=1.88 nrd=0.446153846153846 nrs=0.446153846153846 sa=0 sb=0 sd=0 mult=64 m=64
+.ends
+
+* ---- design/bitline/precharge.spice
+* From design/bitline/precharge.sch
+.subckt precharge PRE_B BL BLB VDD
+*.PININFO PRE_B:I BL:B BLB:B VDD:B
+XMBL BL PRE_B VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=1 nf=1 ad=0.29 as=0.29 pd=2.58 ps=2.58 nrd=0.29 nrs=0.29 sa=0 sb=0 sd=0
++ mult=1 m=1
+XMBLB BLB PRE_B VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=1 nf=1 ad=0.29 as=0.29 pd=2.58 ps=2.58 nrd=0.29 nrs=0.29 sa=0 sb=0 sd=0
++ mult=1 m=1
+XMeq BLB PRE_B BL VDD sky130_fd_pr__pfet_01v8 L=0.15 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619
++ nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+.ends
+
+* ---- design/bitline/column_mux.spice
+* From design/bitline/column_mux.sch
+.subckt column_mux SEL BL0 BLB0 BL1 BLB1 IO IOB VDD VSS
+*.PININFO SEL:I BL0:B BLB0:B BL1:B BLB1:B IO:B IOB:B VDD:B VSS:B
+XMpSELB SELB SEL VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=1 nf=1 ad=0.29 as=0.29 pd=2.58 ps=2.58 nrd=0.29 nrs=0.29 sa=0 sb=0 sd=0
++ mult=1 m=1
+XMnSELB SELB SEL VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=0.65 nf=1 ad=0.1885 as=0.1885 pd=1.88 ps=1.88 nrd=0.446153846153846
++ nrs=0.446153846153846 sa=0 sb=0 sd=0 mult=1 m=1
+XMnBL0 BL0 SELB IO VSS sky130_fd_pr__nfet_01v8 L=0.30 W=2 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0 sd=0
++ mult=1 m=1
+XMpBL0 IO SEL BL0 VDD sky130_fd_pr__pfet_01v8 L=0.30 W=3 nf=1 ad=0.87 as=0.87 pd=6.58 ps=6.58 nrd=0.0966666666666667
++ nrs=0.0966666666666667 sa=0 sb=0 sd=0 mult=1 m=1
+XMnBLB0 BLB0 SELB IOB VSS sky130_fd_pr__nfet_01v8 L=0.30 W=2 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0
++ sd=0 mult=1 m=1
+XMpBLB0 IOB SEL BLB0 VDD sky130_fd_pr__pfet_01v8 L=0.30 W=3 nf=1 ad=0.87 as=0.87 pd=6.58 ps=6.58 nrd=0.0966666666666667
++ nrs=0.0966666666666667 sa=0 sb=0 sd=0 mult=1 m=1
+XMnBL1 BL1 SEL IO VSS sky130_fd_pr__nfet_01v8 L=0.30 W=2 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0 sd=0
++ mult=1 m=1
+XMpBL1 IO SELB BL1 VDD sky130_fd_pr__pfet_01v8 L=0.30 W=3 nf=1 ad=0.87 as=0.87 pd=6.58 ps=6.58 nrd=0.0966666666666667
++ nrs=0.0966666666666667 sa=0 sb=0 sd=0 mult=1 m=1
+XMnBLB1 BLB1 SEL IOB VSS sky130_fd_pr__nfet_01v8 L=0.30 W=2 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0
++ sd=0 mult=1 m=1
+XMpBLB1 IOB SELB BLB1 VDD sky130_fd_pr__pfet_01v8 L=0.30 W=3 nf=1 ad=0.87 as=0.87 pd=6.58 ps=6.58 nrd=0.0966666666666667
++ nrs=0.0966666666666667 sa=0 sb=0 sd=0 mult=1 m=1
+.ends
+
+* ---- design/bitline/write_driver.spice
+* From design/bitline/write_driver.sch
+.subckt write_driver WR MASK DIN IO IOB VDD VSS
+*.PININFO WR:I MASK:I DIN:I IO:B IOB:B VDD:B VSS:B
+XMpINHIBIT0 INHIBIT WR VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=1.5 nf=1 ad=0.435 as=0.435 pd=3.58 ps=3.58 nrd=0.193333333333333
++ nrs=0.193333333333333 sa=0 sb=0 sd=0 mult=1 m=1
+XMpINHIBIT1 INHIBIT MASK VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=1.5 nf=1 ad=0.435 as=0.435 pd=3.58 ps=3.58 nrd=0.193333333333333
++ nrs=0.193333333333333 sa=0 sb=0 sd=0 mult=1 m=1
+XMnINHIBIT0 INHIBIT WR net1 VSS sky130_fd_pr__nfet_01v8 L=0.15 W=1 nf=1 ad=0.29 as=0.29 pd=2.58 ps=2.58 nrd=0.29 nrs=0.29 sa=0
++ sb=0 sd=0 mult=1 m=1
+XMnINHIBIT1 net1 MASK VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=1 nf=1 ad=0.29 as=0.29 pd=2.58 ps=2.58 nrd=0.29 nrs=0.29 sa=0 sb=0
++ sd=0 mult=1 m=1
+XMpDINB DINB DIN VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=1 nf=1 ad=0.29 as=0.29 pd=2.58 ps=2.58 nrd=0.29 nrs=0.29 sa=0 sb=0 sd=0
++ mult=1 m=1
+XMnDINB DINB DIN VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=0.65 nf=1 ad=0.1885 as=0.1885 pd=1.88 ps=1.88 nrd=0.446153846153846
++ nrs=0.446153846153846 sa=0 sb=0 sd=0 mult=1 m=1
+XMpLOW00 net2 INHIBIT VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=2 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0
++ sb=0 sd=0 mult=1 m=1
+XMpLOW01 LOW0 DIN net2 VDD sky130_fd_pr__pfet_01v8 L=0.15 W=2 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0
++ sd=0 mult=1 m=1
+XMnLOW00 LOW0 INHIBIT VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=0.65 nf=1 ad=0.1885 as=0.1885 pd=1.88 ps=1.88 nrd=0.446153846153846
++ nrs=0.446153846153846 sa=0 sb=0 sd=0 mult=1 m=1
+XMnLOW01 LOW0 DIN VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=0.65 nf=1 ad=0.1885 as=0.1885 pd=1.88 ps=1.88 nrd=0.446153846153846
++ nrs=0.446153846153846 sa=0 sb=0 sd=0 mult=1 m=1
+XMpLOW10 net3 INHIBIT VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=2 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0
++ sb=0 sd=0 mult=1 m=1
+XMpLOW11 LOW1 DINB net3 VDD sky130_fd_pr__pfet_01v8 L=0.15 W=2 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0
++ sd=0 mult=1 m=1
+XMnLOW10 LOW1 INHIBIT VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=0.65 nf=1 ad=0.1885 as=0.1885 pd=1.88 ps=1.88 nrd=0.446153846153846
++ nrs=0.446153846153846 sa=0 sb=0 sd=0 mult=1 m=1
+XMnLOW11 LOW1 DINB VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=0.65 nf=1 ad=0.1885 as=0.1885 pd=1.88 ps=1.88 nrd=0.446153846153846
++ nrs=0.446153846153846 sa=0 sb=0 sd=0 mult=1 m=1
+XMIO IO LOW0 VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619
++ nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=drive_units m=drive_units
+XMIOB IOB LOW1 VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619
++ nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=drive_units m=drive_units
+.param drive_units=8
+.ends
+
+* ---- design/netlist/sense_amp.spice
+** klt-netlist-inputs: {"pdk_variant": null, "rcfile": "xschemrc", "xschem_version": "3.4.7"}
+** sch_path: design/sense_amp.sch
+.subckt sense_amp BL BLB SAE VDD VSS outp outn DOUT
+*.ipin BL
+*.ipin BLB
+*.ipin SAE
+*.iopin VDD
+*.iopin VSS
+*.opin outp
+*.opin outn
+*.opin DOUT
+XMTAIL tail SAE VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=2 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0 sd=0
++ mult=1 m=1
+XMINP x BL tail VSS sky130_fd_pr__nfet_01v8 L=0.15 W=8 nf=1 ad=2.32 as=2.32 pd=16.58 ps=16.58 nrd=0.03625 nrs=0.03625 sa=0 sb=0
++ sd=0 mult=1 m=1
+XMINN y BLB tail VSS sky130_fd_pr__nfet_01v8 L=0.15 W=8 nf=1 ad=2.32 as=2.32 pd=16.58 ps=16.58 nrd=0.03625 nrs=0.03625 sa=0 sb=0
++ sd=0 mult=1 m=1
+XMNC1 outn outp x VSS sky130_fd_pr__nfet_01v8 L=0.15 W=8 nf=1 ad=2.32 as=2.32 pd=16.58 ps=16.58 nrd=0.03625 nrs=0.03625 sa=0 sb=0
++ sd=0 mult=1 m=1
+XMNC2 outp outn y VSS sky130_fd_pr__nfet_01v8 L=0.15 W=8 nf=1 ad=2.32 as=2.32 pd=16.58 ps=16.58 nrd=0.03625 nrs=0.03625 sa=0 sb=0
++ sd=0 mult=1 m=1
+XMPC1 outn outp VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=2 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0 sd=0
++ mult=1 m=1
+XMPC2 outp outn VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=2 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0 sd=0
++ mult=1 m=1
+XMPRE1 outn SAE VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=2 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0 sd=0
++ mult=1 m=1
+XMPRE2 outp SAE VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=2 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0 sd=0
++ mult=1 m=1
+XMPRE3 x SAE VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=2 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0 sd=0
++ mult=1 m=1
+XMPRE4 y SAE VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=2 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0 sd=0
++ mult=1 m=1
+XMBSP set outn VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=1 nf=1 ad=0.29 as=0.29 pd=2.58 ps=2.58 nrd=0.29 nrs=0.29 sa=0 sb=0 sd=0
++ mult=1 m=1
+XMBSN set outn VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=0.65 nf=1 ad=0.1885 as=0.1885 pd=1.88 ps=1.88 nrd=0.446153846153846
++ nrs=0.446153846153846 sa=0 sb=0 sd=0 mult=1 m=1
+XMBRP rst outp VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=1 nf=1 ad=0.29 as=0.29 pd=2.58 ps=2.58 nrd=0.29 nrs=0.29 sa=0 sb=0 sd=0
++ mult=1 m=1
+XMBRN rst outp VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=0.65 nf=1 ad=0.1885 as=0.1885 pd=1.88 ps=1.88 nrd=0.446153846153846
++ nrs=0.446153846153846 sa=0 sb=0 sd=0 mult=1 m=1
+XMAP1 pa rst VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=2 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0 sd=0
++ mult=1 m=1
+XMAP2 q qb pa VDD sky130_fd_pr__pfet_01v8 L=0.15 W=2 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0 sd=0
++ mult=1 m=1
+XMAN1 q rst VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=0.65 nf=1 ad=0.1885 as=0.1885 pd=1.88 ps=1.88 nrd=0.446153846153846
++ nrs=0.446153846153846 sa=0 sb=0 sd=0 mult=1 m=1
+XMAN2 q qb VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=0.65 nf=1 ad=0.1885 as=0.1885 pd=1.88 ps=1.88 nrd=0.446153846153846
++ nrs=0.446153846153846 sa=0 sb=0 sd=0 mult=1 m=1
+XMBP1 pb set VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=2 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0 sd=0
++ mult=1 m=1
+XMBP2 qb q pb VDD sky130_fd_pr__pfet_01v8 L=0.15 W=2 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0 sd=0
++ mult=1 m=1
+XMBN1 qb set VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=0.65 nf=1 ad=0.1885 as=0.1885 pd=1.88 ps=1.88 nrd=0.446153846153846
++ nrs=0.446153846153846 sa=0 sb=0 sd=0 mult=1 m=1
+XMBN2 qb q VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=0.65 nf=1 ad=0.1885 as=0.1885 pd=1.88 ps=1.88 nrd=0.446153846153846
++ nrs=0.446153846153846 sa=0 sb=0 sd=0 mult=1 m=1
+XMI1P qn q VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=1 nf=1 ad=0.29 as=0.29 pd=2.58 ps=2.58 nrd=0.29 nrs=0.29 sa=0 sb=0 sd=0 mult=1
++ m=1
+XMI1N qn q VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=0.65 nf=1 ad=0.1885 as=0.1885 pd=1.88 ps=1.88 nrd=0.446153846153846
++ nrs=0.446153846153846 sa=0 sb=0 sd=0 mult=1 m=1
+XMI2P DOUT qn VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=3 nf=1 ad=0.87 as=0.87 pd=6.58 ps=6.58 nrd=0.0966666666666667
++ nrs=0.0966666666666667 sa=0 sb=0 sd=0 mult=1 m=1
+XMI2N DOUT qn VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=2 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0 sd=0
++ mult=1 m=1
+.ends

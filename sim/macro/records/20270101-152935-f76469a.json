@@ -1,0 +1,178 @@
+[
+ {
+  "id": "smoke_tt_25c_1.80v",
+  "kind": "smoke",
+  "point": "tt_25c_1.80v",
+  "vdd": 1.8,
+  "deck_sha256": "d4a34ccb0daca7012977edf1c0e17c4a34e63544daa24a61e48984ba734ea805",
+  "netlist": "sram_256x32.spice",
+  "netlist_sha256": "d88d532de4291f215ff181c0e4a85901403397457c994c363e7e9d510d319d06",
+  "waves_sha256": "45eea5661fbb3eadc401bf12ab69e4383bce69efcf1770d723b84fb5c5dedda1",
+  "duration_s": 962.166,
+  "initial": [
+   {
+    "address": "A7",
+    "sample_ns": 0.9,
+    "expected": "21524110",
+    "observed": "21524110"
+   },
+   {
+    "address": "11",
+    "sample_ns": 0.9,
+    "expected": "35014541",
+    "observed": "35014541"
+   }
+  ],
+  "reads": [
+   {
+    "cycle": 4,
+    "address": "A7",
+    "sample_ns": 46.235,
+    "expected": "DEADBEEF",
+    "observed": "DEADBEEF",
+    "min_high_v": 1.799999904556,
+    "max_low_v": 9.82630235028289e-08
+   },
+   {
+    "cycle": 5,
+    "address": "11",
+    "sample_ns": 56.235,
+    "expected": "CA34BA78",
+    "observed": "CA34BA78",
+    "min_high_v": 1.799999773558,
+    "max_low_v": 9.768820938107582e-08
+   }
+  ],
+  "failures": [],
+  "pass": true
+ },
+ {
+  "id": "mask_swap_tt_25c_1.80v",
+  "kind": "mask_swap",
+  "point": "tt_25c_1.80v",
+  "vdd": 1.8,
+  "deck_sha256": "2f44a2f5b3c37971113cf2d1b8dac8869b002d374c078f157a694ac059c20261",
+  "netlist": "sram_256x32_mask_swap.spice",
+  "netlist_sha256": "d7b1eafe2635d923831fcf9b146bdbff0191324e8c6b31f94465a4c31f5e312f",
+  "waves_sha256": "cd16cdb3ac5e2dd6ce444c8bbe1c8a5d6684b6c0dc1b018bdfbd89eb9b42e976",
+  "duration_s": 941.591,
+  "initial": [
+   {
+    "address": "A7",
+    "sample_ns": 0.9,
+    "expected": "21524110",
+    "observed": "21524110"
+   },
+   {
+    "address": "11",
+    "sample_ns": 0.9,
+    "expected": "35014541",
+    "observed": "35014541"
+   }
+  ],
+  "reads": [
+   {
+    "cycle": 4,
+    "address": "A7",
+    "sample_ns": 46.235,
+    "expected": "DEADBEEF",
+    "observed": "DEADBEEF",
+    "min_high_v": 1.799999904556,
+    "max_low_v": 9.826944487594887e-08
+   },
+   {
+    "cycle": 5,
+    "address": "11",
+    "sample_ns": 56.235,
+    "expected": "CA34BA78",
+    "observed": "CA3456BE",
+    "min_high_v": 1.799999773558,
+    "max_low_v": 9.769223070175581e-08
+   }
+  ],
+  "failures": [
+   {
+    "check": "read_data",
+    "cycle": 5,
+    "address": 17,
+    "bit": 1,
+    "expected": 0,
+    "observed": 1,
+    "observed_v": 1.799999949588
+   },
+   {
+    "check": "read_data",
+    "cycle": 5,
+    "address": 17,
+    "bit": 2,
+    "expected": 0,
+    "observed": 1,
+    "observed_v": 1.799999949588
+   },
+   {
+    "check": "read_data",
+    "cycle": 5,
+    "address": 17,
+    "bit": 6,
+    "expected": 1,
+    "observed": 0,
+    "observed_v": -4.0261577515817516e-08
+   },
+   {
+    "check": "read_data",
+    "cycle": 5,
+    "address": 17,
+    "bit": 7,
+    "expected": 0,
+    "observed": 1,
+    "observed_v": 1.799999949588
+   },
+   {
+    "check": "read_data",
+    "cycle": 5,
+    "address": 17,
+    "bit": 10,
+    "expected": 0,
+    "observed": 1,
+    "observed_v": 1.799999949588
+   },
+   {
+    "check": "read_data",
+    "cycle": 5,
+    "address": 17,
+    "bit": 11,
+    "expected": 1,
+    "observed": 0,
+    "observed_v": -4.033796773421754e-08
+   },
+   {
+    "check": "read_data",
+    "cycle": 5,
+    "address": 17,
+    "bit": 13,
+    "expected": 1,
+    "observed": 0,
+    "observed_v": -4.0337980213617534e-08
+   },
+   {
+    "check": "read_data",
+    "cycle": 5,
+    "address": 17,
+    "bit": 14,
+    "expected": 0,
+    "observed": 1,
+    "observed_v": 1.799999773558
+   },
+   {
+    "check": "read_data",
+    "cycle": 5,
+    "address": 17,
+    "bit": 15,
+    "expected": 1,
+    "observed": 0,
+    "observed_v": -4.0338015502017557e-08
+   }
+  ],
+  "pass": false
+ }
+]

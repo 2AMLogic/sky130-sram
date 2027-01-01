@@ -1,0 +1,2 @@
+# Fold the derived netlist in the PR file list.
+sram_256x32.spice linguist-generated=true

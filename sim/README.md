@@ -15,3 +15,7 @@ The [sense-amplifier offset and decision bench](sense_amp/README.md) measures th
 
 The [self-timed control bench](control/README.md) sequences one loaded column
 and the row path over the 45-point matrix and estimates clock-to-data time.
+
+The [full-macro smoke](macro/README.md) writes two words, partly overwrites one
+under the byte mask and reads both back through the pins of the whole
+transistor-level macro at nominal TT.

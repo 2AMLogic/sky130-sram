@@ -1,6 +1,6 @@
 """Check that every view of the macro names the same pins.
 
-Four kinds of source, each read by its own parser into one pin list (a name,
+Five kinds of source, each read by its own parser into one pin list (a name,
 an ``input`` / ``output`` / ``inout`` direction and, for a bus, its ``[hi:lo]``
 range):
 
@@ -11,7 +11,9 @@ range):
 * ``lef`` -- the ``PIN`` blocks of a ``MACRO`` (``A[0]``, ``A[1]`` ... group
   into the bus ``A`` through ``BUSBITCHARS``);
 * ``liberty`` -- the ``pin ()``, ``bus ()`` (through its ``type``) and
-  ``pg_pin ()`` groups of the one ``cell ()``.
+  ``pg_pin ()`` groups of the one ``cell ()``;
+* ``spice`` -- the ports of ``.subckt sram_256x32``, one per bus bit, with
+  directions from the ``*.PININFO`` comment cards inside it.
 
 Each source that is *missing* is an explicit skip carrying its reason -- never
 a silent pass -- and the sources that are present must agree with the first of
@@ -40,12 +42,13 @@ from collections.abc import Callable, Iterable, Sequence
 from pathlib import Path
 from typing import NamedTuple
 
-KINDS = ("markdown", "verilog", "lef", "liberty")
+KINDS = ("markdown", "verilog", "lef", "liberty", "spice")
 DIRECTIONS = ("input", "output", "inout")
 MODULE = "sram_256x32"
 README = "views/README.md"
 MODEL = "views/sram_256x32.v"
 BENCH = "views/tb_sram_256x32.v"
+NETLIST = "design/macro/sram_256x32.spice"
 SPEC = "spec/target-spec.md"
 ROOT = Path(__file__).resolve().parent.parent
 PASS_MARK = "TB-RESULT: PASS"
@@ -514,11 +517,71 @@ def liberty_pins(text: str, label: str = "liberty") -> list[Pin]:
     return _assemble(entries, label)
 
 
+_SPICE_DIRECTIONS = {"I": "input", "O": "output", "B": "inout"}
+
+
+def spice_pins(text: str, label: str = "spice") -> list[Pin]:
+    """The ports of ``.subckt sram_256x32``, every bus bit a port of its own
+    (``ADDR[3]``). SPICE carries no direction, so each port needs one from a
+    ``*.PININFO NAME:I|O|B`` comment card inside the subcircuit. A ``+`` line
+    continues the last card that is not a comment, as a simulator reads it."""
+    ports: list[str] | None = None
+    info: dict[str, str] = {}
+    inside = header = False
+    for raw in text.splitlines():
+        line = raw.strip()
+        words = line.split()
+        if not words:
+            continue
+        keyword = words[0].lower()
+        if line.startswith("*"):
+            if inside and keyword == "*.pininfo":
+                for word in words[1:]:
+                    name, _, letter = word.rpartition(":")
+                    if not name or letter not in _SPICE_DIRECTIONS or name in info:
+                        raise PinError(
+                            f"{label}: *.PININFO entry {word!r} is repeated or not "
+                            "NAME:I, NAME:O or NAME:B"
+                        )
+                    info[name] = _SPICE_DIRECTIONS[letter]
+            continue
+        if line.startswith("+"):
+            if header:
+                ports += line[1:].split()
+            continue
+        header = False
+        if keyword == ".subckt":
+            inside = header = len(words) > 1 and words[1] == MODULE
+            if inside:
+                if ports is not None:
+                    raise PinError(f"{label}: .subckt {MODULE} is defined twice")
+                ports = words[2:]
+        elif keyword == ".ends":
+            inside = False
+    if ports is None:
+        raise PinError(f"{label}: no .subckt {MODULE}")
+    undirected = [name for name in ports if name not in info]
+    if undirected:
+        raise PinError(
+            f"{label}: no *.PININFO direction for {', '.join(undirected)}"
+        )
+    unknown = [name for name in info if name not in ports]
+    if unknown:
+        raise PinError(
+            f"{label}: *.PININFO names {', '.join(unknown)}, not a port of {MODULE}"
+        )
+    return _assemble(
+        [(name, info[name], "bit" if _split_bit(name) else None) for name in ports],
+        label,
+    )
+
+
 PARSERS: dict[str, Callable[..., list[Pin]]] = {
     "markdown": markdown_pins,
     "verilog": verilog_pins,
     "lef": lef_pins,
     "liberty": liberty_pins,
+    "spice": spice_pins,
 }
 
 
@@ -649,8 +712,9 @@ def smoke_iverilog(
 
 def collect(root: Path, specs: Sequence[str] = ()) -> list[Source]:
     """The sources under ``root``, in reference order: the spec pin table(s),
-    the views README, the model, every ``views/*.lef`` and every ``views/**/*.lib``.
-    Each one that is absent comes back as a skip with its reason."""
+    the views README, the model, the macro netlist, every ``views/*.lef`` and
+    every ``views/**/*.lib``. Each one that is absent comes back as a skip with
+    its reason."""
     sources = []
 
     def read(kind: str, path: Path, label: str, reason: str) -> None:
@@ -672,6 +736,12 @@ def collect(root: Path, specs: Sequence[str] = ()) -> list[Source]:
         root / MODEL,
         f"verilog:{MODEL}",
         f"{MODEL} not found -- no behavioural model",
+    )
+    read(
+        "spice",
+        root / NETLIST,
+        f"spice:{NETLIST}",
+        f"{NETLIST} not found -- no macro netlist generated yet",
     )
     views = root / "views"
     lefs = sorted(views.glob("*.lef"))
