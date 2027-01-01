@@ -55,7 +55,7 @@ class GenerateTests(unittest.TestCase):
     def test_check_fails_on_a_stale_or_missing_export(self):
         export = generate.EXPORT
         self.addCleanup(setattr, generate, "EXPORT", export)
-        with tempfile.TemporaryDirectory(dir=generate.DESIGN.parent / "design/macro") as tmp:
+        with tempfile.TemporaryDirectory() as tmp:
             generate.EXPORT = Path(tmp) / "sram_256x32.spice"
             code, out = run(generate.main, ["--check"])
             self.assertEqual(code, 1)
@@ -145,6 +145,10 @@ class TraceTests(unittest.TestCase):
     def test_the_simulated_mask_fault_also_fails_the_trace(self):
         problems, _ = trace.trace(macro_bench.plant_mask_swap(self.text))
         self.assertTrue(any("write driver" in p for p in problems), problems)
+
+    def test_a_pair_without_its_precharger_fails(self):
+        out = self.planted("Xpre_11 pre_b bl_11 blb_11 VDD precharge", "Xpre_11 pre_b bl_10 blb_10 VDD precharge")
+        self.assertIn("not driven high by precharge", out)
 
     def test_a_dropped_cell_fails(self):
         self.planted("Xcell_7 BL BLB wl_7 q_7 qb_7 VDD VSS bitcell\n", "")

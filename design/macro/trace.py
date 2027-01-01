@@ -12,6 +12,7 @@ the result follows what the devices connect and not what instances are called:
 - for each value of the registered `ADDR[7]`, each data bit's common lines
   conduct to one complete bitline pair and to nothing else, the two values
   reach different pairs, and BL and BLB stay on their own sides;
+- with precharge asserted, every bitline is driven high;
 - each cell is a six-transistor latch whose storage nodes no other device
   touches, and the 256 x 32 address map reaches all 8,192 cells exactly once.
 
@@ -264,6 +265,13 @@ def trace(text):
             else:
                 claimed[bl] = (way, bit)
                 pairs[way, bit] = bl
+
+    # Precharge: with it asserted, every bitline of every pair is driven high.
+    charging, memo = {**quiet, control["pre_b"]: 0, q["addr[7]"]: 0}, {}
+    floating = [line for pair in partner.items() for line in pair
+                if switches.value(line, charging, memo) != 1]
+    if floating:
+        problems.append(f"{len(floating)} bitlines are not driven high by precharge, first {floating[0]}")
 
     # The address map: all 256 x 32 positions, each on its own cell.
     reached = {}

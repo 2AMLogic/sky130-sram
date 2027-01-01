@@ -93,9 +93,9 @@ def build(design=DESIGN):
             ports[cell] = cell_ports
 
     def instance(name, cell, nets):
-        wanted = ports[cell] if cell in ports else None
-        if wanted is None:
+        if cell not in ports:
             raise ValueError(f"no block export defines subcircuit {cell}")
+        wanted = ports[cell]
         if sorted(wanted) != sorted(nets):
             raise ValueError(f"{cell}: ports {wanted} do not match the connections {sorted(nets)}")
         return wrap([name, *[nets[port] for port in wanted], cell])
@@ -164,15 +164,15 @@ def main(argv=None):
     parser.add_argument("--check", action="store_true", help="compare with the committed export, write nothing")
     args = parser.parse_args(argv)
     text = build()
+    shown = EXPORT.relative_to(DESIGN.parent) if EXPORT.is_relative_to(DESIGN.parent) else EXPORT
     if not args.check:
         EXPORT.write_text(text, encoding="utf-8")
-        print(f"wrote {EXPORT.relative_to(DESIGN.parent)}")
+        print(f"wrote {shown}")
         return 0
     if not EXPORT.is_file() or EXPORT.read_text(encoding="utf-8") != text:
-        print(f"FAIL {EXPORT.relative_to(DESIGN.parent)} is missing or stale: "
-              "run python3 design/macro/generate.py and commit the result")
+        print(f"FAIL {shown} is missing or stale: run python3 design/macro/generate.py and commit the result")
         return 1
-    print(f"PASS {EXPORT.relative_to(DESIGN.parent)} matches its block exports")
+    print(f"PASS {shown} matches its block exports")
     return 0
 
 
