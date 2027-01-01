@@ -38,8 +38,8 @@ python3 views/check_pinlist.py                  # from the repository root
 python3 views/check_pinlist.py --spec spec/target-spec.md --spec spec/other.md
 ```
 
-It reads the spec and README pin tables, the Verilog header, the LEF and the
-Liberty view, each into one pin list (a name, an `input` / `output` / `inout`
+It reads the spec and README pin tables, the Verilog header, the macro SPICE
+netlist, the LEF and the Liberty view, each into one pin list (a name, an `input` / `output` / `inout`
 direction and, for a bus, its `[hi:lo]` range), and every source that is
 present must agree with the first of them:
 
@@ -48,6 +48,7 @@ present must agree with the first of them:
 | spec | a Markdown pin table | `spec/target-spec.md` (`--spec` adds or replaces) |
 | README | a Markdown pin table | this file's table above |
 | Verilog | the ANSI header of `module sram_256x32 (...)` | `views/sram_256x32.v` |
+| SPICE | the ports of `.subckt sram_256x32`, one per bus bit (`ADDR[3]`), grouped into buses, with directions from its `*.PININFO NAME:I\|O\|B` comment cards | [`design/macro/sram_256x32.spice`](../design/README.md#256--32-macro) |
 | LEF | the `PIN` blocks of the `MACRO`; `A[0]`, `A[1]` ... group into the bus `A` through `BUSBITCHARS` | every `views/*.lef` |
 | Liberty | the `pin ()`, `bus ()` (through its `type`) and `pg_pin ()` groups of the one `cell ()` | every `views/**/*.lib` |
 
@@ -60,14 +61,15 @@ the smoke did not fail; exit 1 otherwise.
 `SKIP <source>: <reason>` line and takes no part in the comparison; a source
 that is present but does not read as the shape its row above describes is a
 `FAIL`, never a skip. Fewer than two sources present and readable prints a
-`NOTE` that nothing was cross-checked. The spec, view README and model
-produce this output:
+`NOTE` that nothing was cross-checked. The spec, view README, model and macro
+netlist produce this output:
 
 ```
 SKIP lef:views: no *.lef under views/ -- no abstract view generated yet
 SKIP liberty:views: no *.lib under views/ -- no Liberty view generated yet
 PASS spec:spec/target-spec.md <-> readme:views/README.md: pins agree
 PASS spec:spec/target-spec.md <-> verilog:views/sram_256x32.v: pins agree
+PASS spec:spec/target-spec.md <-> spice:design/macro/sram_256x32.spice: pins agree
 PASS iverilog: TB-RESULT: PASS (all sram_256x32 model checks)
 ```
 
@@ -85,6 +87,11 @@ fixed together.
 run), and with `vvp` too the bench beside it is run and must print `TB-RESULT:
 PASS`. A tool missing from `PATH` prints `SKIP iverilog: ...` naming it, so a
 unit-test CI without the simulator has nothing to fail on.
+
+**The SPICE top.** Every one of the 81 scalar ports takes part: a bus with a
+missing inner bit is refused as not contiguous, a missing end bit is a width
+difference, and a dropped or renamed port, `VDD` and `VSS` included, is
+reported as missing or extra. A port with no `*.PININFO` direction is an error.
 
 ## Tests
 

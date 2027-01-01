@@ -1,5 +1,52 @@
 # Design
 
+## 256 × 32 macro
+
+[`macro/sram_256x32.spice`](macro/sram_256x32.spice) is the transistor-level
+netlist of the whole macro. [`macro/generate.py`](macro/generate.py) derives it
+from the block exports described below, so it is never edited by hand. The file
+is self-contained: the top, one 128-cell column, and a verbatim copy of each
+block export with its SHA-256 in the header.
+
+| Subcircuit | Instances | Connections |
+|---|---|---|
+| `sram_256x32` | 1 `clock_buffer` | `CLK` to the internal clock `clki` |
+| | 46 `input_register` | `CSB`, `WEB`, `ADDR[7:0]`, `WMASK[3:0]` and `DIN[31:0]`, each to a registered net on `clki` |
+| | 1 `control` | `clki` and the registered `CSB`, `WEB` and `ADDR[7]` to `en`, `pre_b`, `sae`, `wr` and `sel` |
+| | 1 `row_decoder` | the registered `ADDR[6:0]` and `en` to word lines `wl_0` to `wl_127` |
+| | 64 `precharge`, 64 `bitcell_column` | one bitline pair `bl_c`, `blb_c` per column, all on `pre_b` and the 128 word lines |
+| | 32 `column_mux` | data bit `b` selects column `2b` when `ADDR[7] = 0` and column `2b + 1` when it is 1, onto `io_b`, `iob_b` |
+| | 32 `write_driver` | `io_b`, `iob_b` from the registered `DIN[b]`, gated by `wr` and the registered `WMASK[b / 8]` |
+| | 32 `sense_amp` | `io_b`, `iob_b` to `DOUT[b]` on `sae` |
+| `bitcell_column` | 128 `bitcell` | one bitline pair and one word line each, with storage nodes `q_r`, `qb_r` private to the cell |
+
+The top has 81 scalar ports: `CLK`, `CSB`, `WEB`, `WMASK[3:0]`, `ADDR[7:0]`,
+`DIN[31:0]`, `DOUT[31:0]`, `VDD` and `VSS`. The netlist holds 53,536
+transistors, 49,152 of them in the 8,192 cells. It is schematic level: it
+has no wire resistance or capacitance, and no sizing in it is ratified.
+
+Run these from the repository root. The first three need only Python, and
+[CI](../.github/workflows/ci.yml) runs them on every pull request.
+
+```sh
+python3 design/macro/generate.py --check   # the committed export matches its block exports
+python3 views/check_pinlist.py             # its 81 ports match the spec and the Verilog model
+python3 design/macro/trace.py              # every address and bit reaches its own cell
+python3 design/macro/generate.py           # rewrite the export after a block export changes
+```
+
+[`macro/trace.py`](macro/trace.py) flattens the export to transistors and
+evaluates it at switch level. It requires one word line per `ADDR[6:0]` code,
+one isolated bitline pair per data bit for each value of `ADDR[7]` with BL and
+BLB on their own sides, every bitline driven high under precharge, and a
+different six-transistor cell with private storage nodes behind each of the
+8,192 positions.
+[Planted wiring defects](../tests/test_macro_netlist.py) ·
+[Pin-list validator](../views/README.md#the-pin-list-validator)
+
+The [full-macro smoke](../sim/macro/README.md) writes and reads the netlist
+through its pins in ngspice at nominal TT.
+
 ## Candidate 6T bitcell
 
 The candidate uses standard 1.8 V sky130 devices with pull-down, access and
