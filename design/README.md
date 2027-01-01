@@ -25,8 +25,11 @@ The top has 81 scalar ports: `CLK`, `CSB`, `WEB`, `WMASK[3:0]`, `ADDR[7:0]`,
 transistors, 49,152 of them in the 8,192 cells. It is schematic level: it
 has no wire resistance or capacitance, and no sizing in it is ratified.
 
-Run these from the repository root. The first three need only Python, and
-[CI](../.github/workflows/ci.yml) runs them on every pull request.
+Run these from the repository root. The first three need only Python. The
+hygiene job of [CI](../.github/workflows/ci.yml) runs the same three checks on
+every pull request, through the unit tests in
+[`tests/test_macro_netlist.py`](../tests/test_macro_netlist.py) and
+[`views/test_check_pinlist.py`](../views/test_check_pinlist.py).
 
 ```sh
 python3 design/macro/generate.py --check   # the committed export matches its block exports

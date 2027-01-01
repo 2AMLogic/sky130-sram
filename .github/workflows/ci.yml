@@ -26,22 +26,6 @@ jobs:
       - name: Python syntax and tests, JSON, placeholders, README status fence
         run: python3 scripts/check_repo_hygiene.py
 
-  macro-netlist:
-    name: Macro netlist
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: Regenerate the macro netlist and compare it with the committed export
-        run: python3 design/macro/generate.py --check
-      - name: Top-level ports against the spec, the views README and the Verilog model
-        run: python3 views/check_pinlist.py
-      - name: Trace every address and bit of the elaborated netlist to its own cell
-        run: python3 design/macro/trace.py
-
   signoff:
     name: klt signoff
     runs-on: ubuntu-latest
