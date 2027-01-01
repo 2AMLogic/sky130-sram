@@ -10,8 +10,10 @@
   "klt_install": "git+https://github.com/2AMLogic/klayout-tools@7e828bd942921e45841a7eec6bd02011212700d8",
   "klt_required_commands": [
     "drc",
+    "erc",
     "lvs",
-    "stats"
+    "stats",
+    "tap-distance"
   ],
   "klt_last_verified_commit": "7e828bd942921e45841a7eec6bd02011212700d8",
   "klayout_package_min": "klayout>=0.30",

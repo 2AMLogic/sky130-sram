@@ -1,0 +1,181 @@
+{
+  "layout": "array_128x64.gds",
+  "scope": "array only: no periphery. The area budget applies to the finished macro.",
+  "sha256": {
+    "array_128x64.gds": "ab2fd33b88eec1c7f582e27df3a360b7eb5c4c6a316e800defa2e73794e72a18",
+    "array_128x64.spice": "c3ba879736ea6ed447d8d873e6616d801bebb80492f0482e3b4a8452c91f4db8",
+    "supply_erc.json": "e530ad37d92dcaa17b2b4c2f547ac6206c6b9c64254c52812b3004b03a587d6f",
+    "tap_nets.json": "efec2b3feceedc983cb67543df024c6d513644cf0275eb23b53b22d431a31802",
+    "upstream/bitcell_6t.gds": "1890ea99a7c2e4cade2e00223dd6aa36ca0590492335093707c9f68ed3fea309",
+    "upstream/bitcell_6t.spice": "a283a8edd5f9ed027c79a285e638f648e02bae7b9520777f62102992d7dfee80"
+  },
+  "tools": {
+    "klt_git_commit": "7e828bd942921e45841a7eec6bd02011212700d8",
+    "klayout_version": "0.30.14",
+    "klayout_binary_sha256": "6d0720c097fe3426d821ee6ca40caea17494b329467010aae6af9aee8c0ef743",
+    "pdk": "sky130A open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7"
+  },
+  "drc": {
+    "curated": {
+      "deck": {
+        "name": "sky130",
+        "content_hash": "sha256:4c9f613f8c991fb5bac882b4db0ee4a22cb6b8a6b8c93bc7e7869c2c8ceefc7a",
+        "released": false
+      },
+      "status": "clean",
+      "violation_count": 0,
+      "width_control": [
+        "met1.width.1"
+      ]
+    },
+    "mr": {
+      "deck": {
+        "name": "sky130A_mr.drc",
+        "content_hash": "sha256:caf4a6b08cb12f78d6bb2d120737424c786b3bae8d6489234b9b269e91107bfc",
+        "released": false,
+        "options": {
+          "feol": "true",
+          "beol": "true",
+          "offgrid": "true",
+          "floating_met": "true",
+          "thr": "1"
+        }
+      },
+      "status": "clean",
+      "violation_count": 0,
+      "width_control": [
+        "m1.1"
+      ]
+    },
+    "lydrc": {
+      "deck": {
+        "name": "sky130A_feol.lydrc",
+        "content_hash": "sha256:efa5c6c99d43d7311219f4ca62e8ae27d726f816aa967941eac5dffe4d0b7f30",
+        "released": false
+      },
+      "status": "clean",
+      "violation_count": 0,
+      "width_control": [
+        "m1.1"
+      ]
+    }
+  },
+  "lvs": {
+    "status": "match",
+    "counts": {
+      "nets": {
+        "layout": 16642,
+        "reference": 16642,
+        "matched": 16642
+      },
+      "devices": {
+        "layout": 49152,
+        "reference": 49152,
+        "matched": 49152
+      },
+      "pins": {
+        "layout": 258,
+        "reference": 258,
+        "matched": 258
+      }
+    },
+    "bodies_verified": 49152,
+    "anchored_pins": 258
+  },
+  "planted_short_bl": {
+    "layout_sha256": "50fd272cbef6f52776ef619dc4caeeaa26b67a637179612e2fb76fac27bf2a28",
+    "status": "mismatch",
+    "counts": {
+      "nets": {
+        "layout": 16641,
+        "reference": 16642,
+        "matched": 16256
+      },
+      "devices": {
+        "layout": 49152,
+        "reference": 49152,
+        "matched": 48384
+      },
+      "pins": {
+        "layout": 257,
+        "reference": 258,
+        "matched": 258
+      }
+    },
+    "category_error_counts": {
+      "device.unmatched": 1536,
+      "hints.rejected": 128,
+      "net.merged": 257,
+      "net.split": 256,
+      "pin.count": 1
+    }
+  },
+  "supply_erc": {
+    "erc_status": "clean",
+    "erc_finding_count": 0,
+    "nets": [
+      {
+        "name": "VDD",
+        "matched_islands": 1,
+        "expected_islands": 1,
+        "roles": [],
+        "unlabelled_islands": null,
+        "unlabelled_area_um2": null,
+        "unlabelled_bbox": null,
+        "unlabelled_allowed_islands": null
+      },
+      {
+        "name": "VSS",
+        "matched_islands": 1,
+        "expected_islands": 1,
+        "roles": [],
+        "unlabelled_islands": null,
+        "unlabelled_area_um2": null,
+        "unlabelled_bbox": null,
+        "unlabelled_allowed_islands": null
+      }
+    ],
+    "checked": [
+      "erc.missing_tie:[\"nwell\"]",
+      "erc.missing_tie:[\"substrate\"]",
+      "erc.net_connectivity:[\"VDD\"]",
+      "erc.net_connectivity:[\"VSS\"]",
+      "erc.supply_short",
+      "erc.supply_short.substrate"
+    ],
+    "skipped": [],
+    "inapplicable": [],
+    "well_bodies": 64
+  },
+  "latchup": {
+    "limit_um": 15,
+    "lu2": {
+      "net": "VSS",
+      "islands": 1,
+      "contacted_taps_per_island": 8192,
+      "worst_distance_um": 3.654
+    },
+    "lu3": {
+      "net": "VDD",
+      "islands": 64,
+      "contacted_taps_per_island": 128,
+      "worst_distance_um": 2.045
+    }
+  },
+  "area": {
+    "bits": 8192,
+    "bbox_um": {
+      "left": -0.885,
+      "bottom": -0.44,
+      "right": 344.12,
+      "top": 262.615,
+      "width": 345.005,
+      "height": 263.055
+    },
+    "bbox_area_um2": 90755.290275,
+    "um2_per_bit": 11.078526645,
+    "macro_budget_um2_per_bit": 21.97,
+    "headroom_um2_per_bit": 10.891473355,
+    "layout_sha256": "ab2fd33b88eec1c7f582e27df3a360b7eb5c4c6a316e800defa2e73794e72a18"
+  }
+}
