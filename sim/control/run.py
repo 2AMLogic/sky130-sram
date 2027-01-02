@@ -94,15 +94,24 @@ def grade_run(work):
     return results
 
 
+def matrix_problems(results):
+    """Check membership alone so a complete run with failed checks can be recorded."""
+    def points(kind):
+        return sorted(r["point"] for r in results if r["kind"] == kind)
+
+    problems = []
+    if points("graded") != sorted(p.corner_id for p in grid()):
+        problems.append("the graded points are not the 45-point matrix")
+    if points("early_sae") != sorted(FAULT_POINTS):
+        problems.append("the planted-fault points are missing")
+    return problems
+
+
 def verdict(results, require_matrix=True):
     """Every graded corner passes, and every planted fault is caught for its cause."""
-    problems = []
+    problems = matrix_problems(results) if require_matrix else []
     graded = [r for r in results if r["kind"] == "graded"]
     faults = [r for r in results if r["kind"] == "early_sae"]
-    if require_matrix and sorted(r["point"] for r in graded) != sorted(p.corner_id for p in grid()):
-        problems.append("the graded points are not the 45-point matrix")
-    if require_matrix and sorted(r["point"] for r in faults) != sorted(FAULT_POINTS):
-        problems.append("the planted-fault points are missing")
     problems += [f"{r['id']}: {r['error']}" for r in results if "error" in r]
     problems += [f"{r['id']}: failed" for r in graded if not r["pass"] and "error" not in r]
     for r in faults:
@@ -216,8 +225,7 @@ def write_record(work, results, supersedes=None):
     if missing:
         print(f"Not recorded: {len(missing)} of {len(results)} decks have no usable result")
         return
-    points = {kind: sorted(r["point"] for r in results if r["kind"] == kind) for kind in ("graded", "early_sae")}
-    if points != {"graded": sorted(p.corner_id for p in grid()), "early_sae": sorted(FAULT_POINTS)}:
+    if matrix_problems(results):
         print("Not recorded: the run is not the full matrix with its planted faults")
         return
     source = json.loads((work / "provenance.json").read_text())
