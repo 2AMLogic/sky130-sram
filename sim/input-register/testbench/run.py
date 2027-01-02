@@ -15,7 +15,6 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
-import hashlib
 import json
 import platform
 import shutil
@@ -37,10 +36,6 @@ from harness import corners, pdk, runner, toolchain  # noqa: E402
 NETLIST = ROOT / "design" / "netlist" / "input_path.spice"
 NGSPICE_INIT = ["set ngbehavior=hsa", "set ng_nomodcheck"]
 UNIT_TIMEOUT_S = 900
-
-
-def sha256(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def compose(points, pdk_info, build: Path, explicit: bool) -> list[dict]:
