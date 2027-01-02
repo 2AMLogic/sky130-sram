@@ -44,9 +44,9 @@ This core deliberately does not know:
 - **This PDK's device model section names**, beyond the assumption that a
   `tt`/`ff`/`ss`/`fs`/`sf` sweep is the useful default (`corners.py`). Most
   open PDKs' ngspice model libraries use exactly these section names for the
-  MOS family; if this PDK's do not, edit the `sections` tuples on
-  `corners.CORNERS`' built-in entries — that is the one PDK-specific edit
-  most blocks need before their first run. Whatever is registered,
+  MOS family; if this PDK's do not, edit the `sections` tuples in
+  `corners.SKY130_CORNERS` — that is the one PDK-specific edit most blocks
+  need before their first run. Whatever is registered,
   `corners.check_sections()` (run by `runner.compose_deck()`) refuses a
   section the resolved model library does not define, so a wrong name is
   an error before any simulator runs. This block's own registrations — the
