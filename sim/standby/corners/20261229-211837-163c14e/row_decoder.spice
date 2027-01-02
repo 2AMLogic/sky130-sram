@@ -1,0 +1,381 @@
+** klt-netlist-inputs: {"pdk_variant": "sky130A", "rcfile": "xschemrc", "xschem_version": "3.4.7"}
+** sch_path: design/row_decoder/row_decoder.sch
+.subckt row_decoder A[6] A[5] A[4] A[3] A[2] A[1] A[0] EN
++ WL[127] WL[126] WL[125] WL[124] WL[123] WL[122] WL[121] WL[120] WL[119] WL[118] WL[117] WL[116] WL[115] WL[114] WL[113] WL[112] WL[111] WL[110] WL[109] WL[108] WL[107] WL[106] WL[105] WL[104] WL[103] WL[102] WL[101] WL[100] WL[99] WL[98] WL[97] WL[96] WL[95] WL[94] WL[93] WL[92] WL[91] WL[90] WL[89] WL[88] WL[87] WL[86] WL[85] WL[84] WL[83] WL[82] WL[81] WL[80] WL[79] WL[78] WL[77] WL[76] WL[75] WL[74] WL[73] WL[72] WL[71] WL[70] WL[69] WL[68] WL[67] WL[66] WL[65] WL[64] WL[63] WL[62] WL[61] WL[60] WL[59] WL[58] WL[57] WL[56] WL[55] WL[54] WL[53] WL[52] WL[51] WL[50] WL[49] WL[48] WL[47] WL[46] WL[45] WL[44] WL[43] WL[42] WL[41] WL[40] WL[39] WL[38] WL[37] WL[36] WL[35] WL[34] WL[33] WL[32] WL[31] WL[30] WL[29] WL[28] WL[27] WL[26] WL[25] WL[24] WL[23] WL[22] WL[21] WL[20] WL[19] WL[18] WL[17] WL[16] WL[15] WL[14] WL[13] WL[12] WL[11] WL[10] WL[9] WL[8] WL[7] WL[6] WL[5] WL[4] WL[3] WL[2] WL[1] WL[0] VDD VSS
+*.ipin A[6],A[5],A[4],A[3],A[2],A[1],A[0]
+*.ipin EN
+*.opin
+*+ WL[127],WL[126],WL[125],WL[124],WL[123],WL[122],WL[121],WL[120],WL[119],WL[118],WL[117],WL[116],WL[115],WL[114],WL[113],WL[112],WL[111],WL[110],WL[109],WL[108],WL[107],WL[106],WL[105],WL[104],WL[103],WL[102],WL[101],WL[100],WL[99],WL[98],WL[97],WL[96],WL[95],WL[94],WL[93],WL[92],WL[91],WL[90],WL[89],WL[88],WL[87],WL[86],WL[85],WL[84],WL[83],WL[82],WL[81],WL[80],WL[79],WL[78],WL[77],WL[76],WL[75],WL[74],WL[73],WL[72],WL[71],WL[70],WL[69],WL[68],WL[67],WL[66],WL[65],WL[64],WL[63],WL[62],WL[61],WL[60],WL[59],WL[58],WL[57],WL[56],WL[55],WL[54],WL[53],WL[52],WL[51],WL[50],WL[49],WL[48],WL[47],WL[46],WL[45],WL[44],WL[43],WL[42],WL[41],WL[40],WL[39],WL[38],WL[37],WL[36],WL[35],WL[34],WL[33],WL[32],WL[31],WL[30],WL[29],WL[28],WL[27],WL[26],WL[25],WL[24],WL[23],WL[22],WL[21],WL[20],WL[19],WL[18],WL[17],WL[16],WL[15],WL[14],WL[13],WL[12],WL[11],WL[10],WL[9],WL[8],WL[7],WL[6],WL[5],WL[4],WL[3],WL[2],WL[1],WL[0]
+*.iopin VDD
+*.iopin VSS
+Xa[6] A[6] AB[6] VDD VSS wl_inv
+Xa[5] A[5] AB[5] VDD VSS wl_inv
+Xa[4] A[4] AB[4] VDD VSS wl_inv
+Xa[3] A[3] AB[3] VDD VSS wl_inv
+Xa[2] A[2] AB[2] VDD VSS wl_inv
+Xa[1] A[1] AB[1] VDD VSS wl_inv
+Xa[0] A[0] AB[0] VDD VSS wl_inv
+XnL0 AB[0] AB[1] AB[2] nL0 VDD VSS wl_nand3
+XdL0 nL0 L[0] VDD VSS wl_drive
+XnL1 A[0] AB[1] AB[2] nL1 VDD VSS wl_nand3
+XdL1 nL1 L[1] VDD VSS wl_drive
+XnL2 AB[0] A[1] AB[2] nL2 VDD VSS wl_nand3
+XdL2 nL2 L[2] VDD VSS wl_drive
+XnL3 A[0] A[1] AB[2] nL3 VDD VSS wl_nand3
+XdL3 nL3 L[3] VDD VSS wl_drive
+XnL4 AB[0] AB[1] A[2] nL4 VDD VSS wl_nand3
+XdL4 nL4 L[4] VDD VSS wl_drive
+XnL5 A[0] AB[1] A[2] nL5 VDD VSS wl_nand3
+XdL5 nL5 L[5] VDD VSS wl_drive
+XnL6 AB[0] A[1] A[2] nL6 VDD VSS wl_nand3
+XdL6 nL6 L[6] VDD VSS wl_drive
+XnL7 A[0] A[1] A[2] nL7 VDD VSS wl_nand3
+XdL7 nL7 L[7] VDD VSS wl_drive
+XnM0 AB[3] AB[4] nM0 VDD VSS wl_nand2
+XdM0 nM0 M[0] VDD VSS wl_drive
+XnM1 A[3] AB[4] nM1 VDD VSS wl_nand2
+XdM1 nM1 M[1] VDD VSS wl_drive
+XnM2 AB[3] A[4] nM2 VDD VSS wl_nand2
+XdM2 nM2 M[2] VDD VSS wl_drive
+XnM3 A[3] A[4] nM3 VDD VSS wl_nand2
+XdM3 nM3 M[3] VDD VSS wl_drive
+XnH0 AB[5] AB[6] EN nH0 VDD VSS wl_nand3
+XdH0 nH0 H[0] VDD VSS wl_drive
+XnH1 A[5] AB[6] EN nH1 VDD VSS wl_nand3
+XdH1 nH1 H[1] VDD VSS wl_drive
+XnH2 AB[5] A[6] EN nH2 VDD VSS wl_nand3
+XdH2 nH2 H[2] VDD VSS wl_drive
+XnH3 A[5] A[6] EN nH3 VDD VSS wl_nand3
+XdH3 nH3 H[3] VDD VSS wl_drive
+Xnrow00[7] L[7] M[0] H[0] nrow00[7] VDD VSS wl_nand3
+Xnrow00[6] L[6] M[0] H[0] nrow00[6] VDD VSS wl_nand3
+Xnrow00[5] L[5] M[0] H[0] nrow00[5] VDD VSS wl_nand3
+Xnrow00[4] L[4] M[0] H[0] nrow00[4] VDD VSS wl_nand3
+Xnrow00[3] L[3] M[0] H[0] nrow00[3] VDD VSS wl_nand3
+Xnrow00[2] L[2] M[0] H[0] nrow00[2] VDD VSS wl_nand3
+Xnrow00[1] L[1] M[0] H[0] nrow00[1] VDD VSS wl_nand3
+Xnrow00[0] L[0] M[0] H[0] nrow00[0] VDD VSS wl_nand3
+Xdrow00[7] nrow00[7] WL[7] VDD VSS wl_drive
+Xdrow00[6] nrow00[6] WL[6] VDD VSS wl_drive
+Xdrow00[5] nrow00[5] WL[5] VDD VSS wl_drive
+Xdrow00[4] nrow00[4] WL[4] VDD VSS wl_drive
+Xdrow00[3] nrow00[3] WL[3] VDD VSS wl_drive
+Xdrow00[2] nrow00[2] WL[2] VDD VSS wl_drive
+Xdrow00[1] nrow00[1] WL[1] VDD VSS wl_drive
+Xdrow00[0] nrow00[0] WL[0] VDD VSS wl_drive
+Xnrow01[15] L[7] M[1] H[0] nrow01[15] VDD VSS wl_nand3
+Xnrow01[14] L[6] M[1] H[0] nrow01[14] VDD VSS wl_nand3
+Xnrow01[13] L[5] M[1] H[0] nrow01[13] VDD VSS wl_nand3
+Xnrow01[12] L[4] M[1] H[0] nrow01[12] VDD VSS wl_nand3
+Xnrow01[11] L[3] M[1] H[0] nrow01[11] VDD VSS wl_nand3
+Xnrow01[10] L[2] M[1] H[0] nrow01[10] VDD VSS wl_nand3
+Xnrow01[9] L[1] M[1] H[0] nrow01[9] VDD VSS wl_nand3
+Xnrow01[8] L[0] M[1] H[0] nrow01[8] VDD VSS wl_nand3
+Xdrow01[15] nrow01[15] WL[15] VDD VSS wl_drive
+Xdrow01[14] nrow01[14] WL[14] VDD VSS wl_drive
+Xdrow01[13] nrow01[13] WL[13] VDD VSS wl_drive
+Xdrow01[12] nrow01[12] WL[12] VDD VSS wl_drive
+Xdrow01[11] nrow01[11] WL[11] VDD VSS wl_drive
+Xdrow01[10] nrow01[10] WL[10] VDD VSS wl_drive
+Xdrow01[9] nrow01[9] WL[9] VDD VSS wl_drive
+Xdrow01[8] nrow01[8] WL[8] VDD VSS wl_drive
+Xnrow02[23] L[7] M[2] H[0] nrow02[23] VDD VSS wl_nand3
+Xnrow02[22] L[6] M[2] H[0] nrow02[22] VDD VSS wl_nand3
+Xnrow02[21] L[5] M[2] H[0] nrow02[21] VDD VSS wl_nand3
+Xnrow02[20] L[4] M[2] H[0] nrow02[20] VDD VSS wl_nand3
+Xnrow02[19] L[3] M[2] H[0] nrow02[19] VDD VSS wl_nand3
+Xnrow02[18] L[2] M[2] H[0] nrow02[18] VDD VSS wl_nand3
+Xnrow02[17] L[1] M[2] H[0] nrow02[17] VDD VSS wl_nand3
+Xnrow02[16] L[0] M[2] H[0] nrow02[16] VDD VSS wl_nand3
+Xdrow02[23] nrow02[23] WL[23] VDD VSS wl_drive
+Xdrow02[22] nrow02[22] WL[22] VDD VSS wl_drive
+Xdrow02[21] nrow02[21] WL[21] VDD VSS wl_drive
+Xdrow02[20] nrow02[20] WL[20] VDD VSS wl_drive
+Xdrow02[19] nrow02[19] WL[19] VDD VSS wl_drive
+Xdrow02[18] nrow02[18] WL[18] VDD VSS wl_drive
+Xdrow02[17] nrow02[17] WL[17] VDD VSS wl_drive
+Xdrow02[16] nrow02[16] WL[16] VDD VSS wl_drive
+Xnrow03[31] L[7] M[3] H[0] nrow03[31] VDD VSS wl_nand3
+Xnrow03[30] L[6] M[3] H[0] nrow03[30] VDD VSS wl_nand3
+Xnrow03[29] L[5] M[3] H[0] nrow03[29] VDD VSS wl_nand3
+Xnrow03[28] L[4] M[3] H[0] nrow03[28] VDD VSS wl_nand3
+Xnrow03[27] L[3] M[3] H[0] nrow03[27] VDD VSS wl_nand3
+Xnrow03[26] L[2] M[3] H[0] nrow03[26] VDD VSS wl_nand3
+Xnrow03[25] L[1] M[3] H[0] nrow03[25] VDD VSS wl_nand3
+Xnrow03[24] L[0] M[3] H[0] nrow03[24] VDD VSS wl_nand3
+Xdrow03[31] nrow03[31] WL[31] VDD VSS wl_drive
+Xdrow03[30] nrow03[30] WL[30] VDD VSS wl_drive
+Xdrow03[29] nrow03[29] WL[29] VDD VSS wl_drive
+Xdrow03[28] nrow03[28] WL[28] VDD VSS wl_drive
+Xdrow03[27] nrow03[27] WL[27] VDD VSS wl_drive
+Xdrow03[26] nrow03[26] WL[26] VDD VSS wl_drive
+Xdrow03[25] nrow03[25] WL[25] VDD VSS wl_drive
+Xdrow03[24] nrow03[24] WL[24] VDD VSS wl_drive
+Xnrow10[39] L[7] M[0] H[1] nrow10[39] VDD VSS wl_nand3
+Xnrow10[38] L[6] M[0] H[1] nrow10[38] VDD VSS wl_nand3
+Xnrow10[37] L[5] M[0] H[1] nrow10[37] VDD VSS wl_nand3
+Xnrow10[36] L[4] M[0] H[1] nrow10[36] VDD VSS wl_nand3
+Xnrow10[35] L[3] M[0] H[1] nrow10[35] VDD VSS wl_nand3
+Xnrow10[34] L[2] M[0] H[1] nrow10[34] VDD VSS wl_nand3
+Xnrow10[33] L[1] M[0] H[1] nrow10[33] VDD VSS wl_nand3
+Xnrow10[32] L[0] M[0] H[1] nrow10[32] VDD VSS wl_nand3
+Xdrow10[39] nrow10[39] WL[39] VDD VSS wl_drive
+Xdrow10[38] nrow10[38] WL[38] VDD VSS wl_drive
+Xdrow10[37] nrow10[37] WL[37] VDD VSS wl_drive
+Xdrow10[36] nrow10[36] WL[36] VDD VSS wl_drive
+Xdrow10[35] nrow10[35] WL[35] VDD VSS wl_drive
+Xdrow10[34] nrow10[34] WL[34] VDD VSS wl_drive
+Xdrow10[33] nrow10[33] WL[33] VDD VSS wl_drive
+Xdrow10[32] nrow10[32] WL[32] VDD VSS wl_drive
+Xnrow11[47] L[7] M[1] H[1] nrow11[47] VDD VSS wl_nand3
+Xnrow11[46] L[6] M[1] H[1] nrow11[46] VDD VSS wl_nand3
+Xnrow11[45] L[5] M[1] H[1] nrow11[45] VDD VSS wl_nand3
+Xnrow11[44] L[4] M[1] H[1] nrow11[44] VDD VSS wl_nand3
+Xnrow11[43] L[3] M[1] H[1] nrow11[43] VDD VSS wl_nand3
+Xnrow11[42] L[2] M[1] H[1] nrow11[42] VDD VSS wl_nand3
+Xnrow11[41] L[1] M[1] H[1] nrow11[41] VDD VSS wl_nand3
+Xnrow11[40] L[0] M[1] H[1] nrow11[40] VDD VSS wl_nand3
+Xdrow11[47] nrow11[47] WL[47] VDD VSS wl_drive
+Xdrow11[46] nrow11[46] WL[46] VDD VSS wl_drive
+Xdrow11[45] nrow11[45] WL[45] VDD VSS wl_drive
+Xdrow11[44] nrow11[44] WL[44] VDD VSS wl_drive
+Xdrow11[43] nrow11[43] WL[43] VDD VSS wl_drive
+Xdrow11[42] nrow11[42] WL[42] VDD VSS wl_drive
+Xdrow11[41] nrow11[41] WL[41] VDD VSS wl_drive
+Xdrow11[40] nrow11[40] WL[40] VDD VSS wl_drive
+Xnrow12[55] L[7] M[2] H[1] nrow12[55] VDD VSS wl_nand3
+Xnrow12[54] L[6] M[2] H[1] nrow12[54] VDD VSS wl_nand3
+Xnrow12[53] L[5] M[2] H[1] nrow12[53] VDD VSS wl_nand3
+Xnrow12[52] L[4] M[2] H[1] nrow12[52] VDD VSS wl_nand3
+Xnrow12[51] L[3] M[2] H[1] nrow12[51] VDD VSS wl_nand3
+Xnrow12[50] L[2] M[2] H[1] nrow12[50] VDD VSS wl_nand3
+Xnrow12[49] L[1] M[2] H[1] nrow12[49] VDD VSS wl_nand3
+Xnrow12[48] L[0] M[2] H[1] nrow12[48] VDD VSS wl_nand3
+Xdrow12[55] nrow12[55] WL[55] VDD VSS wl_drive
+Xdrow12[54] nrow12[54] WL[54] VDD VSS wl_drive
+Xdrow12[53] nrow12[53] WL[53] VDD VSS wl_drive
+Xdrow12[52] nrow12[52] WL[52] VDD VSS wl_drive
+Xdrow12[51] nrow12[51] WL[51] VDD VSS wl_drive
+Xdrow12[50] nrow12[50] WL[50] VDD VSS wl_drive
+Xdrow12[49] nrow12[49] WL[49] VDD VSS wl_drive
+Xdrow12[48] nrow12[48] WL[48] VDD VSS wl_drive
+Xnrow13[63] L[7] M[3] H[1] nrow13[63] VDD VSS wl_nand3
+Xnrow13[62] L[6] M[3] H[1] nrow13[62] VDD VSS wl_nand3
+Xnrow13[61] L[5] M[3] H[1] nrow13[61] VDD VSS wl_nand3
+Xnrow13[60] L[4] M[3] H[1] nrow13[60] VDD VSS wl_nand3
+Xnrow13[59] L[3] M[3] H[1] nrow13[59] VDD VSS wl_nand3
+Xnrow13[58] L[2] M[3] H[1] nrow13[58] VDD VSS wl_nand3
+Xnrow13[57] L[1] M[3] H[1] nrow13[57] VDD VSS wl_nand3
+Xnrow13[56] L[0] M[3] H[1] nrow13[56] VDD VSS wl_nand3
+Xdrow13[63] nrow13[63] WL[63] VDD VSS wl_drive
+Xdrow13[62] nrow13[62] WL[62] VDD VSS wl_drive
+Xdrow13[61] nrow13[61] WL[61] VDD VSS wl_drive
+Xdrow13[60] nrow13[60] WL[60] VDD VSS wl_drive
+Xdrow13[59] nrow13[59] WL[59] VDD VSS wl_drive
+Xdrow13[58] nrow13[58] WL[58] VDD VSS wl_drive
+Xdrow13[57] nrow13[57] WL[57] VDD VSS wl_drive
+Xdrow13[56] nrow13[56] WL[56] VDD VSS wl_drive
+Xnrow20[71] L[7] M[0] H[2] nrow20[71] VDD VSS wl_nand3
+Xnrow20[70] L[6] M[0] H[2] nrow20[70] VDD VSS wl_nand3
+Xnrow20[69] L[5] M[0] H[2] nrow20[69] VDD VSS wl_nand3
+Xnrow20[68] L[4] M[0] H[2] nrow20[68] VDD VSS wl_nand3
+Xnrow20[67] L[3] M[0] H[2] nrow20[67] VDD VSS wl_nand3
+Xnrow20[66] L[2] M[0] H[2] nrow20[66] VDD VSS wl_nand3
+Xnrow20[65] L[1] M[0] H[2] nrow20[65] VDD VSS wl_nand3
+Xnrow20[64] L[0] M[0] H[2] nrow20[64] VDD VSS wl_nand3
+Xdrow20[71] nrow20[71] WL[71] VDD VSS wl_drive
+Xdrow20[70] nrow20[70] WL[70] VDD VSS wl_drive
+Xdrow20[69] nrow20[69] WL[69] VDD VSS wl_drive
+Xdrow20[68] nrow20[68] WL[68] VDD VSS wl_drive
+Xdrow20[67] nrow20[67] WL[67] VDD VSS wl_drive
+Xdrow20[66] nrow20[66] WL[66] VDD VSS wl_drive
+Xdrow20[65] nrow20[65] WL[65] VDD VSS wl_drive
+Xdrow20[64] nrow20[64] WL[64] VDD VSS wl_drive
+Xnrow21[79] L[7] M[1] H[2] nrow21[79] VDD VSS wl_nand3
+Xnrow21[78] L[6] M[1] H[2] nrow21[78] VDD VSS wl_nand3
+Xnrow21[77] L[5] M[1] H[2] nrow21[77] VDD VSS wl_nand3
+Xnrow21[76] L[4] M[1] H[2] nrow21[76] VDD VSS wl_nand3
+Xnrow21[75] L[3] M[1] H[2] nrow21[75] VDD VSS wl_nand3
+Xnrow21[74] L[2] M[1] H[2] nrow21[74] VDD VSS wl_nand3
+Xnrow21[73] L[1] M[1] H[2] nrow21[73] VDD VSS wl_nand3
+Xnrow21[72] L[0] M[1] H[2] nrow21[72] VDD VSS wl_nand3
+Xdrow21[79] nrow21[79] WL[79] VDD VSS wl_drive
+Xdrow21[78] nrow21[78] WL[78] VDD VSS wl_drive
+Xdrow21[77] nrow21[77] WL[77] VDD VSS wl_drive
+Xdrow21[76] nrow21[76] WL[76] VDD VSS wl_drive
+Xdrow21[75] nrow21[75] WL[75] VDD VSS wl_drive
+Xdrow21[74] nrow21[74] WL[74] VDD VSS wl_drive
+Xdrow21[73] nrow21[73] WL[73] VDD VSS wl_drive
+Xdrow21[72] nrow21[72] WL[72] VDD VSS wl_drive
+Xnrow22[87] L[7] M[2] H[2] nrow22[87] VDD VSS wl_nand3
+Xnrow22[86] L[6] M[2] H[2] nrow22[86] VDD VSS wl_nand3
+Xnrow22[85] L[5] M[2] H[2] nrow22[85] VDD VSS wl_nand3
+Xnrow22[84] L[4] M[2] H[2] nrow22[84] VDD VSS wl_nand3
+Xnrow22[83] L[3] M[2] H[2] nrow22[83] VDD VSS wl_nand3
+Xnrow22[82] L[2] M[2] H[2] nrow22[82] VDD VSS wl_nand3
+Xnrow22[81] L[1] M[2] H[2] nrow22[81] VDD VSS wl_nand3
+Xnrow22[80] L[0] M[2] H[2] nrow22[80] VDD VSS wl_nand3
+Xdrow22[87] nrow22[87] WL[87] VDD VSS wl_drive
+Xdrow22[86] nrow22[86] WL[86] VDD VSS wl_drive
+Xdrow22[85] nrow22[85] WL[85] VDD VSS wl_drive
+Xdrow22[84] nrow22[84] WL[84] VDD VSS wl_drive
+Xdrow22[83] nrow22[83] WL[83] VDD VSS wl_drive
+Xdrow22[82] nrow22[82] WL[82] VDD VSS wl_drive
+Xdrow22[81] nrow22[81] WL[81] VDD VSS wl_drive
+Xdrow22[80] nrow22[80] WL[80] VDD VSS wl_drive
+Xnrow23[95] L[7] M[3] H[2] nrow23[95] VDD VSS wl_nand3
+Xnrow23[94] L[6] M[3] H[2] nrow23[94] VDD VSS wl_nand3
+Xnrow23[93] L[5] M[3] H[2] nrow23[93] VDD VSS wl_nand3
+Xnrow23[92] L[4] M[3] H[2] nrow23[92] VDD VSS wl_nand3
+Xnrow23[91] L[3] M[3] H[2] nrow23[91] VDD VSS wl_nand3
+Xnrow23[90] L[2] M[3] H[2] nrow23[90] VDD VSS wl_nand3
+Xnrow23[89] L[1] M[3] H[2] nrow23[89] VDD VSS wl_nand3
+Xnrow23[88] L[0] M[3] H[2] nrow23[88] VDD VSS wl_nand3
+Xdrow23[95] nrow23[95] WL[95] VDD VSS wl_drive
+Xdrow23[94] nrow23[94] WL[94] VDD VSS wl_drive
+Xdrow23[93] nrow23[93] WL[93] VDD VSS wl_drive
+Xdrow23[92] nrow23[92] WL[92] VDD VSS wl_drive
+Xdrow23[91] nrow23[91] WL[91] VDD VSS wl_drive
+Xdrow23[90] nrow23[90] WL[90] VDD VSS wl_drive
+Xdrow23[89] nrow23[89] WL[89] VDD VSS wl_drive
+Xdrow23[88] nrow23[88] WL[88] VDD VSS wl_drive
+Xnrow30[103] L[7] M[0] H[3] nrow30[103] VDD VSS wl_nand3
+Xnrow30[102] L[6] M[0] H[3] nrow30[102] VDD VSS wl_nand3
+Xnrow30[101] L[5] M[0] H[3] nrow30[101] VDD VSS wl_nand3
+Xnrow30[100] L[4] M[0] H[3] nrow30[100] VDD VSS wl_nand3
+Xnrow30[99] L[3] M[0] H[3] nrow30[99] VDD VSS wl_nand3
+Xnrow30[98] L[2] M[0] H[3] nrow30[98] VDD VSS wl_nand3
+Xnrow30[97] L[1] M[0] H[3] nrow30[97] VDD VSS wl_nand3
+Xnrow30[96] L[0] M[0] H[3] nrow30[96] VDD VSS wl_nand3
+Xdrow30[103] nrow30[103] WL[103] VDD VSS wl_drive
+Xdrow30[102] nrow30[102] WL[102] VDD VSS wl_drive
+Xdrow30[101] nrow30[101] WL[101] VDD VSS wl_drive
+Xdrow30[100] nrow30[100] WL[100] VDD VSS wl_drive
+Xdrow30[99] nrow30[99] WL[99] VDD VSS wl_drive
+Xdrow30[98] nrow30[98] WL[98] VDD VSS wl_drive
+Xdrow30[97] nrow30[97] WL[97] VDD VSS wl_drive
+Xdrow30[96] nrow30[96] WL[96] VDD VSS wl_drive
+Xnrow31[111] L[7] M[1] H[3] nrow31[111] VDD VSS wl_nand3
+Xnrow31[110] L[6] M[1] H[3] nrow31[110] VDD VSS wl_nand3
+Xnrow31[109] L[5] M[1] H[3] nrow31[109] VDD VSS wl_nand3
+Xnrow31[108] L[4] M[1] H[3] nrow31[108] VDD VSS wl_nand3
+Xnrow31[107] L[3] M[1] H[3] nrow31[107] VDD VSS wl_nand3
+Xnrow31[106] L[2] M[1] H[3] nrow31[106] VDD VSS wl_nand3
+Xnrow31[105] L[1] M[1] H[3] nrow31[105] VDD VSS wl_nand3
+Xnrow31[104] L[0] M[1] H[3] nrow31[104] VDD VSS wl_nand3
+Xdrow31[111] nrow31[111] WL[111] VDD VSS wl_drive
+Xdrow31[110] nrow31[110] WL[110] VDD VSS wl_drive
+Xdrow31[109] nrow31[109] WL[109] VDD VSS wl_drive
+Xdrow31[108] nrow31[108] WL[108] VDD VSS wl_drive
+Xdrow31[107] nrow31[107] WL[107] VDD VSS wl_drive
+Xdrow31[106] nrow31[106] WL[106] VDD VSS wl_drive
+Xdrow31[105] nrow31[105] WL[105] VDD VSS wl_drive
+Xdrow31[104] nrow31[104] WL[104] VDD VSS wl_drive
+Xnrow32[119] L[7] M[2] H[3] nrow32[119] VDD VSS wl_nand3
+Xnrow32[118] L[6] M[2] H[3] nrow32[118] VDD VSS wl_nand3
+Xnrow32[117] L[5] M[2] H[3] nrow32[117] VDD VSS wl_nand3
+Xnrow32[116] L[4] M[2] H[3] nrow32[116] VDD VSS wl_nand3
+Xnrow32[115] L[3] M[2] H[3] nrow32[115] VDD VSS wl_nand3
+Xnrow32[114] L[2] M[2] H[3] nrow32[114] VDD VSS wl_nand3
+Xnrow32[113] L[1] M[2] H[3] nrow32[113] VDD VSS wl_nand3
+Xnrow32[112] L[0] M[2] H[3] nrow32[112] VDD VSS wl_nand3
+Xdrow32[119] nrow32[119] WL[119] VDD VSS wl_drive
+Xdrow32[118] nrow32[118] WL[118] VDD VSS wl_drive
+Xdrow32[117] nrow32[117] WL[117] VDD VSS wl_drive
+Xdrow32[116] nrow32[116] WL[116] VDD VSS wl_drive
+Xdrow32[115] nrow32[115] WL[115] VDD VSS wl_drive
+Xdrow32[114] nrow32[114] WL[114] VDD VSS wl_drive
+Xdrow32[113] nrow32[113] WL[113] VDD VSS wl_drive
+Xdrow32[112] nrow32[112] WL[112] VDD VSS wl_drive
+Xnrow33[127] L[7] M[3] H[3] nrow33[127] VDD VSS wl_nand3
+Xnrow33[126] L[6] M[3] H[3] nrow33[126] VDD VSS wl_nand3
+Xnrow33[125] L[5] M[3] H[3] nrow33[125] VDD VSS wl_nand3
+Xnrow33[124] L[4] M[3] H[3] nrow33[124] VDD VSS wl_nand3
+Xnrow33[123] L[3] M[3] H[3] nrow33[123] VDD VSS wl_nand3
+Xnrow33[122] L[2] M[3] H[3] nrow33[122] VDD VSS wl_nand3
+Xnrow33[121] L[1] M[3] H[3] nrow33[121] VDD VSS wl_nand3
+Xnrow33[120] L[0] M[3] H[3] nrow33[120] VDD VSS wl_nand3
+Xdrow33[127] nrow33[127] WL[127] VDD VSS wl_drive
+Xdrow33[126] nrow33[126] WL[126] VDD VSS wl_drive
+Xdrow33[125] nrow33[125] WL[125] VDD VSS wl_drive
+Xdrow33[124] nrow33[124] WL[124] VDD VSS wl_drive
+Xdrow33[123] nrow33[123] WL[123] VDD VSS wl_drive
+Xdrow33[122] nrow33[122] WL[122] VDD VSS wl_drive
+Xdrow33[121] nrow33[121] WL[121] VDD VSS wl_drive
+Xdrow33[120] nrow33[120] WL[120] VDD VSS wl_drive
+.ends
+
+* expanding   symbol:  row_decoder/wl_inv.sym # of pins=4
+** sym_path: design/row_decoder/wl_inv.sym
+** sch_path: design/row_decoder/wl_inv.sch
+.subckt wl_inv A Y VDD VSS
+*.ipin A
+*.iopin VDD
+*.opin Y
+*.iopin VSS
+XMp0 Y A VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=0.84 nf=1 ad=0.2436 as=0.2436 pd=2.26 ps=2.26 nrd=0.345238095238095
++ nrs=0.345238095238095 sa=0 sb=0 sd=0 mult=1 m=1
+XMn0 Y A VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619
++ nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1 m=1
+.ends
+
+
+* expanding   symbol:  row_decoder/wl_nand3.sym # of pins=6
+** sym_path: design/row_decoder/wl_nand3.sym
+** sch_path: design/row_decoder/wl_nand3.sch
+.subckt wl_nand3 A B C Y VDD VSS
+*.ipin A
+*.ipin B
+*.ipin C
+*.iopin VDD
+*.opin Y
+*.iopin VSS
+XMp0 Y A VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=0.84 nf=1 ad=0.2436 as=0.2436 pd=2.26 ps=2.26 nrd=0.345238095238095
++ nrs=0.345238095238095 sa=0 sb=0 sd=0 mult=1 m=1
+XMn0 Y A net1 VSS sky130_fd_pr__nfet_01v8 L=0.15 W=1.26 nf=1 ad=0.3654 as=0.3654 pd=3.1 ps=3.1 nrd=0.23015873015873
++ nrs=0.23015873015873 sa=0 sb=0 sd=0 mult=1 m=1
+XMp1 Y B VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=0.84 nf=1 ad=0.2436 as=0.2436 pd=2.26 ps=2.26 nrd=0.345238095238095
++ nrs=0.345238095238095 sa=0 sb=0 sd=0 mult=1 m=1
+XMn1 net1 B net2 VSS sky130_fd_pr__nfet_01v8 L=0.15 W=1.26 nf=1 ad=0.3654 as=0.3654 pd=3.1 ps=3.1 nrd=0.23015873015873
++ nrs=0.23015873015873 sa=0 sb=0 sd=0 mult=1 m=1
+XMp2 Y C VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=0.84 nf=1 ad=0.2436 as=0.2436 pd=2.26 ps=2.26 nrd=0.345238095238095
++ nrs=0.345238095238095 sa=0 sb=0 sd=0 mult=1 m=1
+XMn2 net2 C VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=1.26 nf=1 ad=0.3654 as=0.3654 pd=3.1 ps=3.1 nrd=0.23015873015873
++ nrs=0.23015873015873 sa=0 sb=0 sd=0 mult=1 m=1
+.ends
+
+
+* expanding   symbol:  row_decoder/wl_drive.sym # of pins=4
+** sym_path: design/row_decoder/wl_drive.sym
+** sch_path: design/row_decoder/wl_drive.sch
+.subckt wl_drive A Y VDD VSS
+*.ipin A
+*.iopin VDD
+*.opin Y
+*.iopin VSS
+XMp0 Y A VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=6.72 nf=1 ad=1.9488 as=1.9488 pd=14.02 ps=14.02 nrd=0.0431547619047619
++ nrs=0.0431547619047619 sa=0 sb=0 sd=0 mult=1 m=1
+XMn0 Y A VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=3.36 nf=1 ad=0.9744 as=0.9744 pd=7.3 ps=7.3 nrd=0.0863095238095238
++ nrs=0.0863095238095238 sa=0 sb=0 sd=0 mult=1 m=1
+.ends
+
+
+* expanding   symbol:  row_decoder/wl_nand2.sym # of pins=5
+** sym_path: design/row_decoder/wl_nand2.sym
+** sch_path: design/row_decoder/wl_nand2.sch
+.subckt wl_nand2 A B Y VDD VSS
+*.ipin A
+*.ipin B
+*.iopin VDD
+*.opin Y
+*.iopin VSS
+XMp0 Y A VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=0.84 nf=1 ad=0.2436 as=0.2436 pd=2.26 ps=2.26 nrd=0.345238095238095
++ nrs=0.345238095238095 sa=0 sb=0 sd=0 mult=1 m=1
+XMn0 Y A net1 VSS sky130_fd_pr__nfet_01v8 L=0.15 W=0.84 nf=1 ad=0.2436 as=0.2436 pd=2.26 ps=2.26 nrd=0.345238095238095
++ nrs=0.345238095238095 sa=0 sb=0 sd=0 mult=1 m=1
+XMp1 Y B VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=0.84 nf=1 ad=0.2436 as=0.2436 pd=2.26 ps=2.26 nrd=0.345238095238095
++ nrs=0.345238095238095 sa=0 sb=0 sd=0 mult=1 m=1
+XMn1 net1 B VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=0.84 nf=1 ad=0.2436 as=0.2436 pd=2.26 ps=2.26 nrd=0.345238095238095
++ nrs=0.345238095238095 sa=0 sb=0 sd=0 mult=1 m=1
+.ends
+

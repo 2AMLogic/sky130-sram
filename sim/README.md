@@ -13,6 +13,8 @@ and column isolation across the 45-point PVT matrix.
 
 The [sense-amplifier offset and decision bench](sense_amp/README.md) measures the read amplifier under local mismatch at two points.
 
+The [standby leakage bench](standby/README.md) solves one bit cell and each idle periphery block at DC and scales them to a partial array-plus-periphery total that does not yet include the control block or its delay line.
+
 The [self-timed control bench](control/README.md) sequences one loaded column
 and the row path over the 45-point matrix and estimates clock-to-data time.
 
