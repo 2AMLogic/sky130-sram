@@ -3,9 +3,10 @@
 GENERIC CORE:
 
 - The classic five-corner MOS process sweep (``tt``, ``ff``, ``ss``, ``fs``,
-  ``sf``) most open PDKs ship a ``.lib`` section for, registered below as the
-  default ``CORNER_SETS["mos"]``. ``CORNER_SETS["tt"]`` is the reduced,
-  single-corner smoke-test set (not a valid evidence matrix on its own).
+  ``sf``) most open PDKs ship a ``.lib`` section for, selected by the default
+  ``CORNER_SETS["mos"]``; the block registers the corners themselves.
+  ``CORNER_SETS["tt"]`` is the reduced, single-corner smoke-test set (not a
+  valid evidence matrix on its own).
 - :class:`Corner`, :class:`PvtPoint`, :func:`build_grid`, :func:`supply_points`,
   :func:`resolve_corners` -- the PVT-grid arithmetic itself (a corner ×
   temperature × supply full factorial, in a stable order).
@@ -32,8 +33,8 @@ are PDK-specific), and *which* additional corners matter is block-specific
 resistor and BJT corners; plenty of blocks need only the five MOS corners
 as-is). Two ways to extend:
 
-1. Edit the ``sections`` tuple on the built-in :data:`CORNERS` entries if
-   this PDK's model library uses different section names than the
+1. Edit the ``sections`` tuples in :data:`SKY130_CORNERS` if this PDK's
+   model library uses different section names than the
    ``tt``/``ff``/``ss``/``fs``/``sf`` default (most open PDKs use exactly
    these names; if not, this is the one edit new to this PDK).
 2. Call :func:`register_corner` (and optionally :func:`register_corner_set`)
@@ -72,17 +73,11 @@ class Corner:
     description: str = ""
 
 
-#: The classic five MOS corners. Section names match FAMILIES = ("mos",);
-#: most open PDKs use exactly these strings as their `.lib` section names --
-#: if this PDK's model library uses different ones, edit the tuples below
-#: rather than the surrounding mechanics.
-CORNERS: dict[str, Corner] = {
-    "tt": Corner("tt", ("tt",), "typical NMOS / typical PMOS"),
-    "ff": Corner("ff", ("ff",), "fast NMOS / fast PMOS"),
-    "ss": Corner("ss", ("ss",), "slow NMOS / slow PMOS"),
-    "fs": Corner("fs", ("fs",), "fast NMOS / slow PMOS"),
-    "sf": Corner("sf", ("sf",), "slow NMOS / fast PMOS"),
-}
+#: Every registered corner by name, in registration order. Filled only through
+#: :func:`register_corner`: this block's process and mismatch corners come from
+#: :func:`register_sky130` at the bottom of the module. To change a process
+#: corner's ``.lib`` section, edit :data:`SKY130_CORNERS`.
+CORNERS: dict[str, Corner] = {}
 
 CORNER_SETS: dict[str, tuple[str, ...]] = {
     # Minimum bar for a quick smoke run. Not a valid evidence matrix on its own.
@@ -468,8 +463,8 @@ def configured_grid(config: Mapping[str, object], source: str = "sim/pdk.json") 
 # ---------------------------------------------------------------------------
 
 #: The five MOS process sections of ``libs.tech/ngspice/sky130.lib.spice``.
-#: sky130 names its mixed corners PMOS first, the opposite of the generic
-#: descriptions above: the NFET / PFET drive currents measured on sky130A
+#: sky130 names its mixed corners PMOS first, the opposite of the common
+#: NMOS-first convention: the NFET / PFET drive currents measured on sky130A
 #: (open_pdks c6d73a3; Vgs = Vds = 1.8 V, W/L = 1.0/0.15 um, 27 C) are
 #: sf = 0.584 / 0.251 mA and fs = 0.419 / 0.311 mA against tt = 0.501 / 0.297
 #: mA, i.e. a fast NFET with a slow PFET in ``sf``.
@@ -503,8 +498,8 @@ SKY130_MISMATCH_CORNER_SET = "sky130_mm"
 def register_sky130() -> None:
     """Register this block's sky130 corners and corner sets (idempotent).
 
-    Re-registers the five MOS sections with their sky130 descriptions, adds
-    the ``tt_mm`` mismatch corner, and names the sets ``sky130`` (the five
+    Registers the five MOS process corners, the ``tt_mm`` mismatch corner and
+    the skewed mismatch corners, and names the sets ``sky130`` (the five
     process corners) and ``sky130_mm`` (``tt_mm`` alone) for a manifest's
     ``corners`` selection.
     """
