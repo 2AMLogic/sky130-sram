@@ -73,6 +73,18 @@ def checks(**knobs):
     return {f["check"] for f in bench.grade(times, waves, VDD)["failures"]}
 
 
+def complete_campaign():
+    results = [
+        {"id": f"graded_{p.corner_id}", "point": p.corner_id, "kind": "graded",
+         "pass": True, "summary": {"max_recovery_error_v": 0.010, "min_gap_release_ns": 0.330}}
+        for p in run.grid()
+    ]
+    results.extend({"id": f"early_sae_{point}", "point": point, "kind": "early_sae",
+                    "pass": False, "failures": [{"check": "sense_differential"}]}
+                   for point in run.FAULT_POINTS)
+    return results
+
+
 class GraderTest(unittest.TestCase):
     def test_correct_run_passes(self):
         self.assertEqual(checks(), set())
@@ -196,19 +208,13 @@ class RecordTest(unittest.TestCase):
         self.assertIn("FAIL: dout_transition, read_data", markdown)
 
     def test_regrade_record_uses_fresh_results_and_preserves_simulation_inputs(self):
-        results = [
-            {"id": f"graded_{p.corner_id}", "point": p.corner_id, "kind": "graded",
-             "pass": True, "summary": {"max_recovery_error_v": 0.010, "min_gap_release_ns": 0.330}}
-            for p in run.grid()
-        ]
+        results = complete_campaign()
         gap_limit, recovery_limit = results[1:3]
         gap_limit["summary"]["min_gap_release_ns"] = -0.003
         recovery_limit["pass"] = False
         recovery_limit["summary"]["max_recovery_error_v"] = 0.035
         recovery_limit["failures"] = [{"check": "bitline_recovery"}]
-        results.extend({"id": f"early_sae_{point}", "point": point, "kind": "early_sae",
-                        "pass": False, "failures": [{"check": "sense_differential"}]}
-                       for point in run.FAULT_POINTS)
+        results.reverse()  # Recording must accept either order within each group.
         grader = {"commit": "2" * 40, "short": "2222222", "dirty": True}
 
         with tempfile.TemporaryDirectory() as tmp:
@@ -250,8 +256,27 @@ class RecordTest(unittest.TestCase):
             for name, content in original.items():
                 self.assertEqual((work / name).read_bytes(), content)
 
+    def test_matrix_membership_in_verdict_and_record(self):
+        results = complete_campaign()
+        self.assertEqual(run.verdict(results[::-1]), [])
+        for kind, message in (("graded", "the graded points are not the 45-point matrix"),
+                              ("early_sae", "the planted-fault points are missing")):
+            case = next(r for r in results if r["kind"] == kind)
+            remaining = results.copy()
+            remaining.remove(case)
+            unexpected = {**case, "id": f"{kind}_unexpected", "point": "unexpected"}
+            for change, rows in (("missing", remaining), ("duplicate", results + [case]),
+                                 ("unexpected", remaining + [unexpected])):
+                with self.subTest(kind=kind, change=change):
+                    self.assertEqual(run.verdict(rows), [message])
+                    with contextlib.redirect_stdout(io.StringIO()) as out:
+                        run.write_record(None, rows)
+                    self.assertEqual(out.getvalue().strip(),
+                                     "Not recorded: the run is not the full matrix with its planted faults")
+
     def test_partial_matrix_is_not_recorded(self):
         results = [{"id": "graded_x", "kind": "graded", "point": "x", "pass": True, "failures": []}]
+        self.assertEqual(run.verdict(results, require_matrix=False), [])
         with contextlib.redirect_stdout(io.StringIO()) as out:
             run.write_record(None, results)
         self.assertIn("not the full matrix", out.getvalue())
